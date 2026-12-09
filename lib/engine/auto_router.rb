@@ -39,6 +39,7 @@ module Engine
     def real_revenue(routes)
       routes.each { |route| route.routes = routes }
       routes.each { |route| route.clear_cache!(only_routes: true) }
+      @game.check_auto_router_routes(routes)
       @game.routes_revenue(routes)
     rescue GameError
       -1
