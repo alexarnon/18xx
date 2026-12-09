@@ -42,6 +42,7 @@ module Engine
         route.routes = routes
         route.revenue
       end
+      @game.check_auto_router_routes(routes)
       @game.routes_revenue(routes)
     rescue GameError
       -1
