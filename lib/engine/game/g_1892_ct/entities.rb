@@ -168,7 +168,10 @@ module Engine
             revenue: 0,
             desc: 'Blocks Abu Rudeis (H25) until closed. When bought, the owner immediately lays a yellow '\
                   'city tile (#6, #57 or #115) on Abu Rudeis for free, and an Oil Fields token is placed '\
-                  'in its city. The token fills the slot but does not block routes. Then the company closes.',
+                  'in its city. The token fills the slot but does not block routes. Then the company closes. '\
+                  'Oil Bonus: routes that stop at Abu Rudeis, and routes linked to them by a shared city or town, '\
+                  'earn +10 for each stop that is a destination of the corporation, +10 for each with its token, '\
+                  'and +10 for each of Alexandria, Cairo, Ismailia, Jerusalem, Haifa, Damascus and Tripoli.',
             sym: 'SSSC',
             type: :brown,
             color: nil,
@@ -313,6 +316,17 @@ module Engine
             text_color: 'black',
           },
         ].freeze
+
+        DESTINATIONS = {
+          'ENR' => %w[D25 G24],
+          'DHR' => %w[P3 P9],
+          'JJR' => %w[I22 M18],
+          'ER' => %w[L25 N21],
+          'TSL' => %w[P3 M12],
+          'HJZ' => %w[N17 P27],
+          'JVR' => %w[O14 M18],
+          'PR' => %w[L17 G24],
+        }.freeze
       end
     end
   end
