@@ -9,7 +9,7 @@ module Engine
           '4' => 8,
           '6' => 5,
           '7' => 8,
-          '8' => 13,
+          '8' => 12,
           '9' => 12,
           '12' => 3,
           '13' => 3,
@@ -29,7 +29,7 @@ module Engine
           '47' => 3,
           '51' => 3,
           '57' => 5,
-          '58' => 8,
+          '58' => 9,
           '70' => 2,
           '115' => 2,
           '141' => 7,
@@ -113,7 +113,7 @@ module Engine
 
         HEXES = {
           white: {
-            %w[C22 E22 N7 N15 N19 N23 O4 O6 O18 F25 G24] => '',
+            %w[C22 E22 N7 N15 N19 N23 O4 O6 O18 F25] => '',
             %w[B7 B23 C24 C26 E26 E28 F27 F29 H21 H23 I26 J21 J23 J25
                K22 K24 L21 L23 M22 N25 N27 O20 O22 O24] => 'upgrade=cost:20,terrain:desert',
             %w[B9 C20 D19 D21 D27 E20 F21 L19] => 'upgrade=cost:50,terrain:swamp',
@@ -130,6 +130,7 @@ module Engine
             %w[M12 N17] => 'city=revenue:0;label=Y',
             %w[K20 L25 N21 O16 D29] => 'town=revenue:0',
             ['G22'] => 'town=revenue:0;icon=image:port',
+            ['G24'] => 'town=revenue:0',
             %w[I22 I24 E24] => 'town=revenue:0;upgrade=cost:20,terrain:desert',
             %w[D23 K18 M16] => 'town=revenue:0;upgrade=cost:50,terrain:swamp',
             %w[M14 O8 O12] => 'town=revenue:0;upgrade=cost:40,terrain:mountain',
