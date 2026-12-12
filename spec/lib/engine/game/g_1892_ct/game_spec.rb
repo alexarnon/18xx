@@ -895,6 +895,100 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'trains between corporations' do
+    let(:corporation) { game.corporation_by_id('ENR') }
+    let(:seller) { game.corporation_by_id('DHR') }
+    let(:seller_president) { (game.players - [corporation.owner]).first }
+
+    def step
+      game.round.active_step
+    end
+
+    def reach_buy_train
+      pass_all
+      advance_to_phase('B')
+      game.players.each { |p| game.bank.spend(500, p) }
+      start_in_stock_round(corporation)
+      until corporation.floated?
+        share = corporation.shares_of(corporation).reject(&:president).first
+        game.process_action(Engine::Action::BuyShares.new(game.current_entity, shares: share, share_price: share.price))
+      end
+      pass_turn until step.is_a?(Engine::Game::G1892CT::Step::BuyTrain)
+    end
+
+    def start_seller
+      game.par_corporation(seller, game.stock_market.par_prices.find { |price| price.price == 67 })
+      seller.ipoed = true
+      game.share_pool.transfer_shares(seller.presidents_share.to_bundle, seller_president)
+    end
+
+    def seller_train
+      start_seller
+      train = game.depot.depot_trains.find { |t| t.name == '2T' }
+      game.buy_train(seller, train, :free)
+      train
+    end
+
+    def seller_permanent_train
+      start_seller
+      company = game.company_by_id('2PT')
+      company.owner.companies.delete(company) if company.owner.respond_to?(:companies)
+      company.owner = seller
+      seller.companies << company
+      game.convert_permanent_train!
+      game.permanent_train
+    end
+
+    def buy_action(train, price)
+      Engine::Action::BuyTrain.new(corporation, train: train, price: price)
+    end
+
+    before { reach_buy_train }
+
+    it 'buys from a corporation with a different president' do
+      train = seller_train
+      expect(seller.owner).not_to eq(corporation.owner)
+      expect(step.buyable_trains(corporation)).to include(train)
+
+      step.process_buy_train(buy_action(train, 1))
+      expect(train.owner).to eq(corporation)
+    end
+
+    it 'accepts any price from 1 up to the cash of the buying corporation' do
+      train = seller_train
+      cash = corporation.cash
+      expect(step.spend_minmax(corporation, train)).to eq([1, cash])
+
+      [0, cash + 1].each do |price|
+        expect { step.process_buy_train(buy_action(train, price)) }.to raise_error(Engine::GameError)
+      end
+
+      step.process_buy_train(buy_action(train, cash))
+      expect(train.owner).to eq(corporation)
+      expect(corporation.cash).to eq(0)
+    end
+
+    it 'never offers the 2P train' do
+      train = seller_permanent_train
+      expect(train.owner).to eq(seller)
+
+      expect(step.buyable_trains(corporation)).not_to include(train)
+      expect { step.process_buy_train(buy_action(train, 1)) }.to raise_error(Engine::GameError)
+    end
+
+    it 'caps a forced purchase from another corporation at face value' do
+      train = seller_train
+      allow(game).to receive(:must_buy_train?).and_return(true)
+      corporation.spend(corporation.cash - 10, game.bank)
+      expect(corporation.owner.cash).to be > train.price
+      expect(step.spend_minmax(corporation, train)).to eq([1, train.price])
+
+      expect { step.process_buy_train(buy_action(train, train.price + 1)) }.to raise_error(Engine::GameError)
+      step.process_buy_train(buy_action(train, train.price))
+      expect(train.owner).to eq(corporation)
+    end
+  end
+
   describe '4E express trains' do
     let(:express) { game.depot.trains.find { |train| train.name == '4E' } }
     let(:city) { game.hex_by_id('B21').tile.cities.first }
