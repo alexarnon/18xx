@@ -7,6 +7,12 @@ module Engine
     module G1892CT
       module Step
         class Dividend < Engine::Step::Dividend
+          def process_dividend(action)
+            run_routes = routes
+            super
+            @game.pay_city_privates!(run_routes)
+          end
+
           def share_price_change(entity, revenue)
             return { share_direction: :left, share_times: 1 } unless revenue.positive?
 
