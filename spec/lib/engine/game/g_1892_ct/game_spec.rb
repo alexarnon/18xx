@@ -1087,6 +1087,37 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'destination markers' do
+    def marker_names(hex_id)
+      game.hex_by_id(hex_id).tile.icons.map(&:name)
+    end
+
+    it 'marks each destination of each corporation on the map' do
+      game.corporations.each do |corporation|
+        game.destinations(corporation).each do |hex_id|
+          expect(marker_names(hex_id)).to include("#{corporation.id}_destination")
+        end
+      end
+    end
+
+    it 'shows every destination of a shared hex' do
+      expect(marker_names('G24')).to include('ENR_destination', 'PR_destination')
+    end
+
+    it 'uses a destination icon that exists for every corporation with destinations' do
+      game.corporations.reject { |corporation| game.destinations(corporation).empty? }.each do |corporation|
+        expect(File).to exist("public/icons/#{game.destination_icon(corporation)}.svg")
+      end
+    end
+
+    it 'keeps the markers when a tile is laid on the hex' do
+      hex = game.hex_by_id('M18')
+      hex.lay(game.tiles.find { |tile| tile.name == '57' })
+
+      expect(marker_names('M18')).to include('JJR_destination', 'JVR_destination')
+    end
+  end
+
   describe 'Oil Bonus' do
     let(:corporation) { game.corporation_by_id('ENR') }
     let(:abu_rudeis) { game.hex_by_id('H25') }
