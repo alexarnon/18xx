@@ -8,6 +8,21 @@ module Engine
     module G1892CT
       class Company < Engine::Company
         include Engine::ShareHolder
+
+        MIN_PRICE = 1
+        MAX_PRICE_MULTIPLIER = 2
+
+        def value
+          shares.empty? ? super : shares.sum(&:price)
+        end
+
+        def min_price
+          self.class::MIN_PRICE
+        end
+
+        def max_price(_buyer = nil)
+          value * self.class::MAX_PRICE_MULTIPLIER
+        end
       end
     end
   end
