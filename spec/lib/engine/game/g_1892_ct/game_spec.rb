@@ -476,6 +476,62 @@ describe Engine::Game::G1892CT::Game do
       expect(game.hex_bonus_revenue(route, stops)).to eq(30)
     end
 
+    describe 'city privates' do
+      def route_to(*hex_ids)
+        stops = hex_ids.map { |id| double(hex: game.hex_by_id(id)) }
+        double(train: double, connection_hexes: [], halts: nil, node_signatures: [], stops: stops)
+      end
+
+      it 'pays the player owner 10 per train with revenue from the city' do
+        transfer(game.company_by_id('CTCo'), player)
+        cash = player.cash
+        game.pay_city_privates!([route_to('D25', 'B21'), route_to('B21'), route_to('D25')])
+
+        expect(player.cash).to eq(cash + 20)
+      end
+
+      it 'pays a corporation owner into its treasury' do
+        transfer(game.company_by_id('BTLC'), corporation)
+        cash = corporation.cash
+        game.pay_city_privates!([route_to('M12')])
+
+        expect(corporation.cash).to eq(cash + 10)
+      end
+
+      it 'pays each city private for its own city only' do
+        transfer(game.company_by_id('CTCo'), player)
+        transfer(game.company_by_id('DT&E'), corporation)
+        player_cash = player.cash
+        corporation_cash = corporation.cash
+        game.pay_city_privates!([route_to('P13', 'M12'), route_to('P13')])
+
+        expect(player.cash).to eq(player_cash)
+        expect(corporation.cash).to eq(corporation_cash + 20)
+      end
+
+      it 'pays nothing while the bank owns the private' do
+        bank_cash = game.bank.cash
+        game.pay_city_privates!([route_to('D25', 'M12', 'P13')])
+
+        expect(game.bank.cash).to eq(bank_cash)
+      end
+
+      it 'pays when the operating corporation runs' do
+        transfer(game.company_by_id('CTCo'), player)
+        cash = player.cash
+        round = game.operating_round(1)
+        round.routes = [route_to('D25')]
+        step = Engine::Game::G1892CT::Step::Dividend.new(game, round)
+        allow(game).to receive(:routes_revenue).and_return(30)
+        allow(game).to receive(:routes_subsidy).and_return(0)
+        corporation.share_price = game.stock_market.par_prices.first
+        step.process_dividend(Engine::Action::Dividend.new(corporation, kind: 'withhold'))
+
+        expect(round.routes).to be_empty
+        expect(player.cash).to eq(cash + 10)
+      end
+    end
+
     it 'keeps the 2P train out of the depot' do
       expect(game.depot.upcoming.map(&:name)).not_to include('2P')
       expect(game.depot.depot_trains.map(&:name)).not_to include('2P')
