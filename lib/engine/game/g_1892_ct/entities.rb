@@ -33,6 +33,10 @@ module Engine
             sym: 'PhSN',
             type: :yellow,
             color: nil,
+            abilities: [
+              { type: 'close', on_phase: 'F' },
+              { type: 'hex_bonus', owner_type: 'corporation', hexes: %w[B21 M12 L17 L15 G22], amount: 10 },
+            ],
           },
           {
             name: '2P Train',
@@ -154,6 +158,9 @@ module Engine
             sym: 'ANCo',
             type: :gray,
             color: nil,
+            abilities: [
+              { type: 'hex_bonus', owner_type: 'corporation', hexes: %w[B21 L17 L15 G22], amount: 10 },
+            ],
           },
         ].freeze
 
