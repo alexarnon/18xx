@@ -277,6 +277,23 @@ module Engine
           @auctioned_items = false
           @wwi = false
           setup_bom
+          setup_destinations
+        end
+
+        def setup_destinations
+          corporations.each do |corporation|
+            destinations(corporation).each do |hex_id|
+              hex_by_id(hex_id).tile.icons << Part::Icon.new(destination_icon(corporation), destination_icon_name(corporation))
+            end
+          end
+        end
+
+        def destination_icon(corporation)
+          "1892CT/#{destination_icon_name(corporation)}"
+        end
+
+        def destination_icon_name(corporation)
+          "#{corporation.id}_destination"
         end
 
         def setup_bom
