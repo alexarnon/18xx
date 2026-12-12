@@ -1087,6 +1087,142 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'Oil Bonus' do
+    let(:corporation) { game.corporation_by_id('ENR') }
+    let(:abu_rudeis) { game.hex_by_id('H25') }
+
+    def stop(hex_id)
+      tile = game.hex_by_id(hex_id).tile
+      (tile.cities + tile.towns + tile.offboards).first
+    end
+
+    def route(*hex_ids)
+      double('route', corporation: corporation, stops: hex_ids.map { |hex_id| stop(hex_id) }, routes: [])
+    end
+
+    def run(*routes)
+      routes.each { |r| allow(r).to receive(:routes).and_return(routes) }
+      routes.map { |r| game.oil_bonus(r) }
+    end
+
+    def place_token(hex_id)
+      stop(hex_id).place_token(corporation, corporation.next_token, free: true, check_tokenable: false)
+    end
+
+    it 'pays nothing before the Oil Fields token is placed' do
+      expect(run(route('H25', 'D25'))).to eq([0])
+    end
+
+    context 'with the Oil Fields token on Abu Rudeis' do
+      before { game.place_oil_fields_token!(abu_rudeis) }
+
+      it 'adds 10 each for a destination, a listed city and a token, on the same stop' do
+        expect(run(route('H25', 'D25'))).to eq([20])
+
+        place_token('D25')
+
+        expect(run(route('H25', 'D25'))).to eq([30])
+      end
+
+      it 'pays for a destination that is not a listed city' do
+        expect(run(route('H25', 'G24'))).to eq([10])
+      end
+
+      it 'pays nothing for routes that do not stop at Abu Rudeis' do
+        expect(run(route('F23', 'D25'))).to eq([0])
+      end
+
+      it 'counts routes linked by a shared city, paying the set bonus on the first route' do
+        expect(run(route('H25', 'F23'), route('F23', 'B21'))).to eq([20, 0])
+      end
+
+      it 'does not link routes that share only an offboard' do
+        expect(run(route('H25', 'D31'), route('D31', 'B21'))).to eq([0, 0])
+      end
+
+      it 'leaves the stops of a disconnected route out of the set' do
+        expect(run(route('H25', 'G24'), route('F23', 'D25'))).to eq([10, 0])
+      end
+
+      it 'counts each hex once for the whole set' do
+        expect(run(route('H25', 'F23', 'D25'), route('F23', 'D25'))).to eq([30, 0])
+      end
+    end
+
+    context 'with trains running on laid track' do
+      let(:trains) { game.depot.upcoming.select { |train| train.name == '3T' }.take(2) }
+
+      def lay(hex_id, name, rotation)
+        hex = game.hex_by_id(hex_id)
+        tile = game.tiles.find { |t| t.name == name }
+        tile.rotate!(rotation)
+        game.update_tile_lists(tile, hex.tile)
+        hex.lay(tile)
+      end
+
+      def real_route(train, routes, *hex_ids)
+        Engine::Route.new(game, game.phase, train, routes: routes).tap do |route|
+          hex_ids.each { |hex_id| route.touch_node(stop(hex_id)) }
+        end
+      end
+
+      def linked_routes
+        routes = []
+        routes << real_route(trains[0], routes, 'H25', 'G24', 'F23')
+        routes << real_route(trains[1], routes, 'F23', 'E24', 'D25')
+      end
+
+      before do
+        lay('H25', '57', 2)
+        lay('G24', '4', 2)
+        lay('F23', '6', 5)
+        lay('E24', '4', 1)
+        lay('D25', '57', 1)
+        game.graph.clear
+        stop('F23').place_token(corporation, corporation.tokens.first, free: true, check_tokenable: false)
+        game.place_oil_fields_token!(abu_rudeis)
+        trains.each { |train| game.buy_train(corporation, train, :free) }
+      end
+
+      it 'adds the bonus of the whole set to the revenue of the route that stops at Abu Rudeis' do
+        abu_route, linked_route = linked_routes
+
+        expect(abu_route.revenue).to eq(50 + 50)
+        expect(linked_route.revenue).to eq(50)
+      end
+
+      it 'shows the bonus in the revenue string of that route only' do
+        abu_route, linked_route = linked_routes
+
+        expect(abu_route.revenue_str).to end_with('+ Oil 50 L')
+        expect(linked_route.revenue_str).not_to include('Oil')
+      end
+
+      it 'counts only its own stops for a route without linked routes' do
+        abu_route = real_route(trains[0], [], 'H25', 'G24', 'F23')
+
+        expect(abu_route.revenue).to eq(50 + 30)
+      end
+
+      it 'leaves the stops of a disconnected route out of the bonus' do
+        stop('D25').place_token(corporation, corporation.next_token, free: true, check_tokenable: false)
+        routes = []
+        routes << real_route(trains[0], routes, 'H25', 'G24', 'F23')
+        routes << real_route(trains[1], routes, 'E24', 'D25')
+
+        expect(routes.map(&:revenue)).to eq([50 + 30, 30])
+      end
+
+      it 'includes the bonus when the auto-router scores route combinations' do
+        router = Engine::AutoRouter.new(game)
+        abu_route, linked_route = linked_routes
+
+        expect(router.real_revenue([abu_route, linked_route])).to eq(150)
+        expect(router.real_revenue([linked_route])).to eq(50)
+      end
+    end
+  end
+
   describe 'bridge tiles' do
     def take_all_but_one(name)
       game.tiles.select { |tile| tile.name == name }.drop(1).each { |tile| game.tiles.delete(tile) }
