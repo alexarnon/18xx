@@ -543,6 +543,43 @@ describe Engine::Game::G1892CT::Game do
       end
     end
 
+    it 'closes PhSN in Black phase' do
+      advance_to_phase('E')
+      expect(game.company_by_id('PhSN')).not_to be_closed
+
+      advance_to_phase('F')
+      expect(game.company_by_id('PhSN')).to be_closed
+    end
+
+    it 'adds 10 per port visited, including Port Sayid, to routes of the corporation owning PhSN' do
+      route = double(corporation: corporation)
+      stops = %w[B21 D25 G22 L15 L15 L17 M12].map { |id| double(hex: game.hex_by_id(id)) }
+      expect(game.hex_bonus_revenue(route, stops)).to eq(0)
+
+      transfer(game.company_by_id('PhSN'), corporation)
+      expect(game.hex_bonus_revenue(route, stops)).to eq(50)
+    end
+
+    it 'offers ANCo from Grey phase and never closes it' do
+      advance_to_phase('F')
+      expect(available_syms).not_to include('ANCo')
+
+      advance_to_phase('G')
+      expect(available_syms).to include('ANCo')
+
+      advance_to_phase('I')
+      expect(game.company_by_id('ANCo')).not_to be_closed
+    end
+
+    it 'adds 10 per port visited, excluding Beirut, to routes of the corporation owning ANCo' do
+      route = double(corporation: corporation)
+      stops = %w[B21 D25 G22 L15 L15 L17 M12].map { |id| double(hex: game.hex_by_id(id)) }
+      expect(game.hex_bonus_revenue(route, stops)).to eq(0)
+
+      transfer(game.company_by_id('ANCo'), corporation)
+      expect(game.hex_bonus_revenue(route, stops)).to eq(40)
+    end
+
     it 'keeps the 2P train out of the depot' do
       expect(game.depot.upcoming.map(&:name)).not_to include('2P')
       expect(game.depot.depot_trains.map(&:name)).not_to include('2P')
