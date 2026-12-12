@@ -589,6 +589,17 @@ describe Engine::Game::G1892CT::Game do
       end
     end
 
+    it 'does not let the 2P train satisfy the minimum train requirement' do
+      transfer(game.company_by_id('2PT'), corporation)
+      advance_to_phase('D')
+      allow(game.graph).to receive(:route_info).with(corporation).and_return(route_train_purchase: true)
+      expect(corporation.trains.map(&:name)).to eq(['2P'])
+      expect(game.must_buy_train?(corporation)).to be(true)
+
+      game.buy_train(corporation, game.depot.depot_trains.first, :free)
+      expect(game.must_buy_train?(corporation)).to be(false)
+    end
+
     it 'leaves 2PT held by a player unchanged in Brown phase' do
       transfer(game.company_by_id('2PT'), player)
       advance_to_phase('D')
@@ -834,6 +845,14 @@ describe Engine::Game::G1892CT::Game do
         .not_to raise_error
       expect { game.check_home_station([route_through([elsewhere])]) }
         .to raise_error(Engine::GameError, /home station/)
+    end
+
+    it 'accepts a 2P train route as the one running to or through the home station' do
+      two_p = route_through([elsewhere, home])
+      allow(two_p).to receive(:train).and_return(game.permanent_train)
+
+      expect { game.check_home_station([two_p, route_through([elsewhere])]) }.not_to raise_error
+      expect { game.check_home_station([two_p]) }.not_to raise_error
     end
 
     it 'accepts having no routes' do
