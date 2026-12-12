@@ -875,7 +875,7 @@ describe Engine::Game::G1892CT::Game do
     describe sym do
       let(:company) { game.company_by_id(sym) }
       let(:hex) { game.hex_by_id(bridge_hex) }
-      let(:bridge_step_class) { Engine::Game::G1892CT::Step::BuildBridge }
+      let(:purchase_build_step_class) { Engine::Game::G1892CT::Step::PurchaseBuild }
 
       def track_step
         Engine::Step::Track.new(game, game.round)
@@ -885,11 +885,11 @@ describe Engine::Game::G1892CT::Game do
         track_step.ability_blocking_hex(game.corporation_by_id('ENR'), hex)&.owner
       end
 
-      def win_bridge_company(phase)
+      def win_company(phase)
         pass_all
         advance_to_phase(phase)
         place_company(company.sym)
-        pass_turn until game.round.active_step.is_a?(bridge_step_class)
+        pass_turn until game.round.active_step.is_a?(purchase_build_step_class)
         company.owner
       end
 
@@ -924,7 +924,7 @@ describe Engine::Game::G1892CT::Game do
       end
 
       it 'makes the auction winner build the bridge before the round goes on, with no pass' do
-        winner = win_bridge_company(phase)
+        winner = win_company(phase)
         step = game.round.active_step
 
         expect(winner).to be_a(Engine::Player)
@@ -934,13 +934,13 @@ describe Engine::Game::G1892CT::Game do
       end
 
       it 'keeps its hex blocked for corporations until the bridge is built' do
-        win_bridge_company(phase)
+        win_company(phase)
 
         expect(blocker).to eq(company)
       end
 
       it 'allows only rotations that cross the canal' do
-        win_bridge_company(phase)
+        win_company(phase)
 
         expect(crossings.keys.to_h { |tile_name| [tile_name, legal_exits(tile_name)] }).to eq(crossings)
       end
@@ -948,7 +948,7 @@ describe Engine::Game::G1892CT::Game do
       uncrossings.each do |tile_name, tile_uncrossings|
         tile_uncrossings.each do |exits|
           it "rejects tile ##{tile_name} with exits #{exits}, which does not cross the canal" do
-            win_bridge_company(phase)
+            win_company(phase)
 
             expect { lay_bridge(tile_name, rotation_for(tile_name, exits)) }
               .to raise_error(Engine::GameError, /not legally rotated/)
@@ -958,7 +958,7 @@ describe Engine::Game::G1892CT::Game do
 
       crossings.each do |tile_name, tile_crossings|
         it "builds tile ##{tile_name} for free, pays 50 to the winner and closes" do
-          winner = win_bridge_company(phase)
+          winner = win_company(phase)
           cash = winner.cash
           lay_bridge(tile_name, rotation_for(tile_name, tile_crossings.first))
 
@@ -966,7 +966,7 @@ describe Engine::Game::G1892CT::Game do
           expect(winner.cash).to eq(cash + 50)
           expect(company).to be_closed
           expect(blocker).to be_nil
-          expect(game.round.active_step).not_to be_a(bridge_step_class)
+          expect(game.round.active_step).not_to be_a(purchase_build_step_class)
         end
       end
     end
@@ -1008,7 +1008,77 @@ describe Engine::Game::G1892CT::Game do
       expect(winner.cash).to eq(cash - 100 + 50)
       expect(company).to be_closed
       expect(blocker).to be_nil
-      expect(game.round.active_step).not_to be_a(Engine::Game::G1892CT::Step::BuildBridge)
+      expect(game.round.active_step).not_to be_a(Engine::Game::G1892CT::Step::PurchaseBuild)
+    end
+  end
+
+  describe 'SSSC' do
+    let(:company) { game.company_by_id('SSSC') }
+    let(:abu_rudeis) { game.hex_by_id('H25') }
+    let(:corporation) { game.corporation_by_id('ENR') }
+
+    def blocker
+      Engine::Step::Track.new(game, game.round).ability_blocking_hex(corporation, abu_rudeis)&.owner
+    end
+
+    def win_sssc
+      pass_all
+      advance_to_phase('D')
+      winner = game.current_entity
+      place_company('SSSC')
+      pass_turn until game.round.active_step.is_a?(Engine::Game::G1892CT::Step::PurchaseBuild)
+      winner
+    end
+
+    def lay_city(tile_name)
+      step = game.round.active_step
+      tile = game.tiles.find { |t| t.name == tile_name }
+      rotation = (0..5).find { |r| tile.rotate!(r) && step.legal_tile_rotation?(company, abu_rudeis, tile) }
+      game.process_action(Engine::Action::LayTile.new(company, tile: tile, hex: abu_rudeis, rotation: rotation))
+      raise game.exception if game.exception
+    end
+
+    it 'has a face value of 50 and no revenue' do
+      expect([company.value, company.revenue]).to eq([50, 0])
+    end
+
+    it 'blocks Abu Rudeis while the bank owns it' do
+      expect(company.owner).to eq(game.bank)
+      expect(blocker).to eq(company)
+    end
+
+    it 'makes the auction winner lay a yellow city tile, with no pass' do
+      winner = win_sssc
+      step = game.round.active_step
+
+      expect(company.owner).to eq(winner)
+      expect(step.actions(company)).to eq(%w[lay_tile])
+      expect(step.potential_tiles(company, abu_rudeis).map(&:name)).to match_array(%w[6 57 115])
+      expect(blocker).to eq(company)
+    end
+
+    %w[6 57 115].each do |tile_name|
+      it "lays tile ##{tile_name} for free with the Oil Fields token in its slot, then closes" do
+        winner = win_sssc
+        cash = winner.cash
+        lay_city(tile_name)
+        city = abu_rudeis.tile.cities.first
+
+        expect(abu_rudeis.tile.name).to eq(tile_name)
+        expect(city.tokens.map { |token| token&.type }).to eq([:neutral])
+        expect(winner.cash).to eq(cash)
+        expect(company).to be_closed
+        expect(blocker).to be_nil
+      end
+    end
+
+    it 'lets routes run through the Oil Fields city but leaves no slot for a station token' do
+      win_sssc
+      lay_city('57')
+      city = abu_rudeis.tile.cities.first
+
+      expect(city.blocks?(corporation)).to be(false)
+      expect(city.tokenable?(corporation)).to be(false)
     end
   end
 
@@ -1028,6 +1098,9 @@ describe Engine::Game::G1892CT::Game do
       '4' => %w[CdCS K20],
       '58' => %w[CdCS K20],
       '8' => %w[DLEg C22],
+      '6' => %w[SSSC H25],
+      '57' => %w[SSSC H25],
+      '115' => %w[SSSC H25],
     }.each do |name, (sym, hex_id)|
       it "keeps the last ##{name} for #{sym} while #{sym} is open" do
         last = take_all_but_one(name)
