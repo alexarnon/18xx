@@ -103,21 +103,27 @@ module Engine
             name: 'Swamp Drainage & Overbuild Specialists',
             value: 20,
             revenue: 10,
-            desc: 'Owner builds over swamps for 10 instead of terrain cost. '\
-                  'Other players can pay owner 20 for the service.',
+            desc: 'Owner receives 10 from the bank whenever any yellow tile is built on a swamp hex.',
             sym: 'SD&O',
             type: :green,
             color: nil,
+            abilities: [
+              { type: 'tile_income', terrain: 'swamp', income: 10, owner_type: 'player' },
+              { type: 'tile_income', terrain: 'swamp', income: 10, owner_type: 'corporation' },
+            ],
           },
           {
             name: 'Mountain & Bridge Specialists',
             value: 20,
             revenue: 10,
-            desc: 'Owner builds over mountains and rivers for 10 instead of terrain cost. '\
-                  'Other players can pay owner 20 for the service.',
-            sym: 'MB&S',
+            desc: 'Owner receives 10 from the bank whenever any yellow tile is built on a mountain hex.',
+            sym: 'Mt&B',
             type: :green,
             color: nil,
+            abilities: [
+              { type: 'tile_income', terrain: 'mountain', income: 10, owner_type: 'player' },
+              { type: 'tile_income', terrain: 'mountain', income: 10, owner_type: 'corporation' },
+            ],
           },
           {
             name: 'Deutsche Atlas Linie',
@@ -149,10 +155,12 @@ module Engine
             name: 'Dorman Long Egypt Co.',
             value: 100,
             revenue: 0,
-            desc: 'Builds bridge over south Suez Canal. Pays 50 to owner and closes company.',
+            desc: 'Blocks Suez (G24) until closed. When bought, a bridge (tile #8 from F25 to H25) is built '\
+                  'on Suez for free, the owner receives 50 from the bank, then the company closes.',
             sym: 'DLEg',
             type: :brown,
             color: nil,
+            abilities: [{ type: 'blocks_hexes', hexes: ['G24'] }],
           },
           {
             name: 'Sinai-Suez Survey Co.',
