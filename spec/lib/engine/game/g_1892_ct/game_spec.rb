@@ -564,14 +564,29 @@ describe Engine::Game::G1892CT::Game do
       expect(game.num_corp_trains(corporation)).to eq(0)
     end
 
-    it 'turns 2PT bought by a corporation during Brown phase into the 2P train' do
-      advance_to_phase('D')
+    it 'closes 2PT bought by a corporation before Brown phase when Brown phase starts' do
+      advance_to_phase('C')
       company = game.company_by_id('2PT')
       transfer(company, player)
       sell_to_corporation(company)
+      expect(company).not_to be_closed
+      expect(corporation.trains).to be_empty
 
+      advance_to_phase('D')
       expect(company).to be_closed
       expect(corporation.trains.map(&:name)).to eq(['2P'])
+    end
+
+    %w[D E F G H I].each do |phase|
+      it "closes 2PT bought by a corporation in phase #{phase} and turns it into the 2P train" do
+        advance_to_phase(phase)
+        company = game.company_by_id('2PT')
+        transfer(company, player)
+        sell_to_corporation(company)
+
+        expect(company).to be_closed
+        expect(corporation.trains.map(&:name)).to eq(['2P'])
+      end
     end
 
     it 'leaves 2PT held by a player unchanged in Brown phase' do
