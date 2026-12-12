@@ -236,7 +236,7 @@ module Engine
         PURCHASE_BUILD_REFUNDS = { 'CdCS' => 50, 'DLEg' => 50, 'SSSC' => 0 }.freeze
         FIXED_PURCHASE_BUILDS = { 'DLEg' => { hex: 'G24', tile: '58', rotation: 5 } }.freeze
         OIL_FIELDS_COMPANY = 'SSSC'
-        OIL_FIELDS_LOGO = '/logos/1858_india/oil.svg'
+        OIL_FIELDS_LOGO = '/logos/1892CT/oil-derrick.svg'
         OIL_BONUS_HEXES = %w[B21 D25 F23 M18 L15 P13 N9].freeze
         OIL_BONUS = 10
         RESERVABLE_TRAINS = %w[3T 3+1].freeze
