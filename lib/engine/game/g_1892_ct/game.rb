@@ -233,8 +233,10 @@ module Engine
         CITY_PRIVATE_HEXES = { 'CTCo' => 'D25', 'BTLC' => 'M12', 'DT&E' => 'P13' }.freeze
         CITY_PRIVATE_BONUS = 10
 
-        BRIDGE_REFUNDS = { 'CdCS' => 50, 'DLEg' => 50 }.freeze
-        FIXED_BRIDGES = { 'DLEg' => { hex: 'G24', tile: '8', rotation: 5 } }.freeze
+        PURCHASE_BUILD_REFUNDS = { 'CdCS' => 50, 'DLEg' => 50, 'SSSC' => 0 }.freeze
+        FIXED_PURCHASE_BUILDS = { 'DLEg' => { hex: 'G24', tile: '8', rotation: 5 } }.freeze
+        OIL_FIELDS_COMPANY = 'SSSC'
+        OIL_FIELDS_LOGO = '/logos/1858_india/oil.svg'
         RESERVABLE_TRAINS = %w[3T 3+1].freeze
         TRAIN_PRIVATES_PHASE_COLOR = :brown
         WWI_PHASE_COLOR = :black
@@ -305,7 +307,7 @@ module Engine
         def after_buy_company(player, company, price)
           super
           reserve_train! if company == train_reserve_company && !@reserved_train
-          build_fixed_bridge!(company) if self.class::FIXED_BRIDGES.include?(company.id)
+          build_fixed_purchase_tile!(company) if self.class::FIXED_PURCHASE_BUILDS.include?(company.id)
         end
 
         def after_sell_company(buyer, company, _price, _seller)
@@ -389,42 +391,45 @@ module Engine
           self.class::CITY_PRIVATE_BONUS
         end
 
-        def bridge_company?(company)
-          self.class::BRIDGE_REFUNDS.include?(company.id)
+        def purchase_build_company?(company)
+          self.class::PURCHASE_BUILD_REFUNDS.include?(company.id)
         end
 
-        def pending_bridge_company
-          companies.find { |company| bridge_company?(company) && !company.closed? && company.owner&.player? }
+        def pending_purchase_build_company
+          companies.find { |company| purchase_build_company?(company) && !company.closed? && company.owner&.player? }
         end
 
         def bridge_crosses_canal?(hex, tile)
           crossing = self.class::CANAL_CROSSINGS[hex.id]
+          return true unless crossing
+
           exits = tile.exits
           exits.intersect?(crossing[:west]) && exits.intersect?(crossing[:east])
         end
 
         def upgrades_to?(from, to, special = false, selected_company: nil)
-          return false if last_reserved_bridge_tile?(to, selected_company)
+          return false if last_reserved_purchase_build_tile?(to, selected_company)
 
           super
         end
 
-        def last_reserved_bridge_tile?(tile, selected_company)
+        def last_reserved_purchase_build_tile?(tile, selected_company)
           reserved = companies.any? do |company|
-            company != selected_company && bridge_company?(company) && !company.closed? &&
-              bridge_tile_names(company).include?(tile.name)
+            company != selected_company && purchase_build_company?(company) && !company.closed? &&
+              purchase_build_tile_names(company).include?(tile.name)
           end
           reserved && tiles.count { |t| t.name == tile.name } <= 1
         end
 
-        def bridge_tile_names(company)
-          return [self.class::FIXED_BRIDGES[company.id][:tile]] if self.class::FIXED_BRIDGES.include?(company.id)
+        def purchase_build_tile_names(company)
+          fixed = self.class::FIXED_PURCHASE_BUILDS[company.id]
+          return [fixed[:tile]] if fixed
 
           company.all_abilities.select { |ability| ability.type == :tile_lay }.flat_map(&:tiles)
         end
 
-        def build_fixed_bridge!(company)
-          bridge = self.class::FIXED_BRIDGES[company.id]
+        def build_fixed_purchase_tile!(company)
+          bridge = self.class::FIXED_PURCHASE_BUILDS[company.id]
           hex = hex_by_id(bridge[:hex])
           tile = tiles.find { |t| t.name == bridge[:tile] }
           tile.rotate!(bridge[:rotation])
@@ -432,16 +437,31 @@ module Engine
           hex.lay(tile)
           @graph.clear
           @log << "#{company.name} builds a bridge (tile ##{tile.name}) on #{hex.location_name} (#{hex.id})"
-          complete_bridge!(company)
+          complete_purchase_build!(company, hex)
         end
 
-        def complete_bridge!(company)
-          owner = company.owner
-          refund = self.class::BRIDGE_REFUNDS[company.id]
-          @bank.spend(refund, owner)
-          @log << "#{owner.name} receives #{format_currency(refund)} from #{company.name}"
+        def complete_purchase_build!(company, hex)
+          place_oil_fields_token!(hex) if company.id == self.class::OIL_FIELDS_COMPANY
+          refund_purchase_build!(company)
           company.close!
           @log << "#{company.name} closes"
+        end
+
+        def refund_purchase_build!(company)
+          owner = company.owner
+          refund = self.class::PURCHASE_BUILD_REFUNDS[company.id]
+          return unless refund.positive?
+
+          @bank.spend(refund, owner)
+          @log << "#{owner.name} receives #{format_currency(refund)} from #{company.name}"
+        end
+
+        def place_oil_fields_token!(hex)
+          logo = self.class::OIL_FIELDS_LOGO
+          token = Token.new(nil, price: 0, logo: logo, simple_logo: logo, type: :neutral)
+          hex.tile.cities.first.exchange_token(token)
+          @graph.clear
+          @log << "Oil Fields token is placed on #{hex.location_name} (#{hex.id})"
         end
 
         def pay_city_privates!(routes)
@@ -1094,7 +1114,7 @@ module Engine
         def auction_round
           G1892CT::Round::Auction.new(self, [
             G1892CT::Step::AuctionBid,
-            G1892CT::Step::BuildBridge,
+            G1892CT::Step::PurchaseBuild,
             G1892CT::Step::InvestorSize,
             G1892CT::Step::AuctionPar,
           ])
