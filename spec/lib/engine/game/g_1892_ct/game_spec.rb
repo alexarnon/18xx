@@ -770,8 +770,128 @@ describe Engine::Game::G1892CT::Game do
       expect(game.reserved_train).to be_nil
     end
 
-    it 'lets corporations buy privates in operating rounds' do
-      expect(described_class::PHASES.map { |phase| phase[:status] }.uniq).to eq([%w[can_buy_companies]])
+    it 'lets corporations buy privates in operating rounds and players buy them from each other' do
+      expect(described_class::PHASES.map { |phase| phase[:status] }.uniq)
+        .to eq([%w[can_buy_companies can_buy_companies_from_other_players]])
+    end
+  end
+
+  describe 'private sales' do
+    let(:seller) { game.players.last }
+    let(:corporation) { game.corporation_by_id('ENR') }
+    let(:other_corporation) { game.corporation_by_id('DHR') }
+
+    def give(sym, entity)
+      company = game.company_by_id(sym)
+      company.owner.companies.delete(company) if company.owner.respond_to?(:companies)
+      company.owner = entity
+      entity.companies << company
+      company
+    end
+
+    def buy(buyer, company, price)
+      game.process_action(Engine::Action::BuyCompany.new(buyer, company: company, price: price))
+      raise game.exception if game.exception
+    end
+
+    it 'prices every private from 1 to twice its face value' do
+      privates = game.companies.reject { |company| game.investor?(company) }
+
+      expect(privates.map(&:min_price).uniq).to eq([1])
+      expect(privates.map { |company| company.max_price - (company.value * 2) }.uniq).to eq([0])
+    end
+
+    it 'values an Investor Private at the current market value of its shares' do
+      pass_all
+      share_price = game.stock_market.par_prices.find { |price| price.price == 67 }
+      game.process_action(Engine::Action::Bid.new(game.current_entity, corporation: corporation, price: 135))
+      game.close_auctions!
+      game.start_corporation!(game.pending_presidents_shares.first, share_price)
+      game.start_investor!(corporation, 2)
+      investor = game.investor_company(corporation)
+      expect(investor.value).to eq(134)
+
+      game.stock_market.move_right(corporation)
+      expect(investor.value).to eq(corporation.share_price.price * 2)
+      expect([investor.min_price, investor.max_price]).to eq([1, investor.value * 2])
+    end
+
+    it 'never offers a private held by a corporation to another corporation' do
+      give('ATCo', corporation)
+      give('CTCo', seller)
+
+      expect(game.purchasable_companies(other_corporation).map(&:sym)).to eq(['CTCo'])
+    end
+
+    it 'lets a corporation buy from any player for 1 up to twice face value' do
+      company = give('ATCo', seller)
+      step = Engine::Step::BuyCompany.new(game, game.round)
+      game.round.define_singleton_method(:just_sold_company=) { |_| nil }
+      game.round.define_singleton_method(:company_sellers) { @company_sellers ||= {} }
+      game.bank.spend(500, corporation)
+
+      expect { step.buy_company(corporation, company, 0, seller) }.to raise_error(Engine::GameError, /between/)
+      expect { step.buy_company(corporation, company, 101, seller) }.to raise_error(Engine::GameError, /between/)
+      step.buy_company(corporation, company, 1, seller)
+      expect(company.owner).to eq(corporation)
+    end
+
+    describe 'between players in the stock round' do
+      before { pass_all }
+
+      let(:buyer) { game.current_entity }
+
+      it 'offers privates of other players only' do
+        give('ATCo', seller)
+        give('CTCo', buyer)
+        step = game.round.active_step
+
+        expect(step.actions(buyer)).to include('buy_company')
+        expect(step.purchasable_companies(buyer).map(&:sym)).to eq(['ATCo'])
+        expect(step.price_range(buyer, game.company_by_id('ATCo'))).to eq([1, 100])
+      end
+
+      it 'transfers the private for a price from 1 up to twice face value' do
+        company = give('ATCo', seller)
+        cash = [buyer.cash, seller.cash]
+        buy(buyer, company, 100)
+
+        expect(company.owner).to eq(buyer)
+        expect([buyer.cash, seller.cash]).to eq([cash[0] - 100, cash[1] + 100])
+      end
+
+      it 'rejects prices outside 1 to twice face value' do
+        company = give('ATCo', seller)
+
+        [0, 101].each do |price|
+          expect { buy(buyer, company, price) }.to raise_error(Engine::GameError, /between/)
+          game.instance_variable_set(:@exception, nil)
+        end
+      end
+
+      it 'does not sell bank-owned privates directly' do
+        give('CTCo', seller)
+        company = game.company_by_id('ATCo')
+
+        expect(game.round.active_step.can_buy_company?(buyer, company)).to be(false)
+        expect { buy(buyer, company, company.value) }.to raise_error(Engine::GameError, /Cannot buy/)
+      end
+
+      it 'keeps the original 3TR reservation and reserves no other train when 3TR changes hands' do
+        advance_to_phase('B')
+        upcoming = game.depot.upcoming.map(&:name).tally
+        company = give('3TR', seller)
+        game.after_buy_company(seller, company, company.value)
+        reserved = game.reserved_train
+        expect(reserved.name).to eq('3T')
+        expect(game.depot.upcoming.map(&:name).tally).to eq(upcoming.merge('3T' => upcoming['3T'] - 1))
+
+        buy(buyer, company, 1)
+        expect(company.owner).to eq(buyer)
+        expect(game.reserved_train).to be(reserved)
+        expect(game.depot.upcoming).not_to include(reserved)
+        expect(game.depot.upcoming.map(&:name).tally).to eq(upcoming.merge('3T' => upcoming['3T'] - 1))
+      end
     end
   end
 
