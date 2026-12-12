@@ -66,7 +66,7 @@ module Engine
             train_limit: 4,
             tiles: [:yellow],
             operating_rounds: 2,
-            status: %w[can_buy_companies],
+            status: %w[can_buy_companies can_buy_companies_from_other_players],
           },
           {
             name: 'B',
@@ -74,7 +74,7 @@ module Engine
             train_limit: 4,
             tiles: %i[yellow green],
             operating_rounds: 2,
-            status: %w[can_buy_companies],
+            status: %w[can_buy_companies can_buy_companies_from_other_players],
           },
           {
             name: 'C',
@@ -82,7 +82,7 @@ module Engine
             train_limit: 4,
             tiles: %i[yellow green],
             operating_rounds: 2,
-            status: %w[can_buy_companies],
+            status: %w[can_buy_companies can_buy_companies_from_other_players],
           },
           {
             name: 'D',
@@ -90,7 +90,7 @@ module Engine
             train_limit: 3,
             tiles: %i[yellow green brown],
             operating_rounds: 2,
-            status: %w[can_buy_companies],
+            status: %w[can_buy_companies can_buy_companies_from_other_players],
           },
           {
             name: 'E',
@@ -98,7 +98,7 @@ module Engine
             train_limit: 2,
             tiles: %i[yellow green brown],
             operating_rounds: 2,
-            status: %w[can_buy_companies],
+            status: %w[can_buy_companies can_buy_companies_from_other_players],
           },
           {
             name: 'F',
@@ -106,7 +106,7 @@ module Engine
             train_limit: 2,
             tiles: %i[yellow green brown black],
             operating_rounds: 2,
-            status: %w[can_buy_companies],
+            status: %w[can_buy_companies can_buy_companies_from_other_players],
           },
           {
             name: 'G',
@@ -114,7 +114,7 @@ module Engine
             train_limit: 2,
             tiles: %i[yellow green brown black gray],
             operating_rounds: 2,
-            status: %w[can_buy_companies],
+            status: %w[can_buy_companies can_buy_companies_from_other_players],
           },
           {
             name: 'H',
@@ -122,7 +122,7 @@ module Engine
             train_limit: 2,
             tiles: %i[yellow green brown black gray],
             operating_rounds: 2,
-            status: %w[can_buy_companies],
+            status: %w[can_buy_companies can_buy_companies_from_other_players],
           },
           {
             name: 'I',
@@ -130,7 +130,7 @@ module Engine
             train_limit: 2,
             tiles: %i[yellow green brown black gray],
             operating_rounds: 2,
-            status: %w[can_buy_companies],
+            status: %w[can_buy_companies can_buy_companies_from_other_players],
           },
         ].freeze
 
@@ -301,7 +301,7 @@ module Engine
 
         def after_buy_company(player, company, price)
           super
-          reserve_train! if company == train_reserve_company
+          reserve_train! if company == train_reserve_company && !@reserved_train
         end
 
         def after_sell_company(buyer, company, _price, _seller)
@@ -690,7 +690,6 @@ module Engine
           amount = corporation.par_price.price * num_shares
           @share_pool.transfer_shares(ShareBundle.new(shares), company)
           @bank.spend(amount, corporation)
-          company.value = amount
           company.owner = @bank
           @log << "#{company.name} starts in the Bank Pool with #{num_shares * shares.first.percent}% of "\
                   "#{corporation.name}; #{corporation.name} receives #{format_currency(amount)}"
