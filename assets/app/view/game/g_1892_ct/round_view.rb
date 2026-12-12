@@ -21,7 +21,7 @@ module View
           when :bank_round
             h(BankRound, game: @game)
           when :auction_round
-            h(AuctionRound, game: @game)
+            map_action? ? h(Map, game: @game) : h(AuctionRound, game: @game)
           when :stock_round
             map_action? ? h(Map, game: @game) : h(StockRound, game: @game)
           end

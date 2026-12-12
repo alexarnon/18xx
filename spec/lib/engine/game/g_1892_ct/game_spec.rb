@@ -776,6 +776,93 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'CdCS' do
+    let(:company) { game.company_by_id('CdCS') }
+    let(:port_sayid) { game.hex_by_id('G22') }
+    let(:bridge_step_class) { Engine::Game::G1892CT::Step::BuildBridge }
+
+    def track_step
+      Engine::Step::Track.new(game, game.round)
+    end
+
+    def win_cdcs
+      pass_all
+      advance_to_phase('B')
+      place_company('CdCS')
+      pass_turn until game.round.active_step.is_a?(bridge_step_class)
+      company.owner
+    end
+
+    def bridge_tile(name)
+      game.tiles.find { |tile| tile.name == name }
+    end
+
+    def legal_rotations(tile_name)
+      tile = bridge_tile(tile_name)
+      step = game.round.active_step
+      (0..5).select { |rotation| tile.rotate!(rotation) && step.legal_tile_rotation?(company, port_sayid, tile) }
+    end
+
+    def lay_bridge(tile_name, rotation)
+      action = Engine::Action::LayTile.new(company, tile: bridge_tile(tile_name), hex: port_sayid, rotation: rotation)
+      game.process_action(action)
+      raise game.exception if game.exception
+    end
+
+    it 'has a face value of 100 and no revenue' do
+      expect([company.value, company.revenue]).to eq([100, 0])
+    end
+
+    it 'blocks Port Sayid while the bank owns it' do
+      expect(company.owner).to eq(game.bank)
+      expect(track_step.ability_blocking_hex(game.corporation_by_id('ENR'), port_sayid)&.owner).to eq(company)
+    end
+
+    it 'makes the auction winner build the bridge before the round goes on, with no pass' do
+      winner = win_cdcs
+      step = game.round.active_step
+
+      expect(winner).to be_a(Engine::Player)
+      expect(step.active_entities).to eq([company])
+      expect(step.actions(company)).to eq(%w[lay_tile])
+      expect(step.potential_tiles(company, port_sayid).map(&:name)).to match_array(%w[4 58])
+    end
+
+    it 'keeps Port Sayid blocked for corporations until the bridge is built' do
+      win_cdcs
+
+      expect(track_step.ability_blocking_hex(game.corporation_by_id('ENR'), port_sayid)&.owner).to eq(company)
+    end
+
+    it 'allows only rotations that cross the canal from west to east' do
+      win_cdcs
+
+      expect(legal_rotations('4').map { |r| bridge_tile('4').rotate!(r).exits.sort }.uniq).to match_array([[1, 4], [2, 5]])
+      expect(legal_rotations('58').map { |r| bridge_tile('58').rotate!(r).exits.sort }).to match_array([[1, 5], [2, 4]])
+    end
+
+    it 'rejects a bridge that does not cross the canal' do
+      win_cdcs
+      rotation = (0..5).find { |r| bridge_tile('4').rotate!(r).exits.sort == [0, 3] }
+
+      expect { lay_bridge('4', rotation) }.to raise_error(Engine::GameError, /not legally rotated/)
+    end
+
+    %w[4 58].each do |tile_name|
+      it "builds tile ##{tile_name} on Port Sayid for free, pays 50 to the winner and closes" do
+        winner = win_cdcs
+        cash = winner.cash
+        lay_bridge(tile_name, legal_rotations(tile_name).first)
+
+        expect(port_sayid.tile.name).to eq(tile_name)
+        expect(winner.cash).to eq(cash + 50)
+        expect(company).to be_closed
+        expect(track_step.ability_blocking_hex(game.corporation_by_id('ENR'), port_sayid)).to be_nil
+        expect(game.round.active_step).not_to be_a(bridge_step_class)
+      end
+    end
+  end
+
   describe 'private sales' do
     let(:seller) { game.players.last }
     let(:corporation) { game.corporation_by_id('ENR') }

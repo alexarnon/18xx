@@ -232,6 +232,8 @@ module Engine
         TRAIN_RESERVE_COMPANY = '3TR'
         CITY_PRIVATE_HEXES = { 'CTCo' => 'D25', 'BTLC' => 'M12', 'DT&E' => 'P13' }.freeze
         CITY_PRIVATE_BONUS = 10
+
+        BRIDGE_REFUNDS = { 'CdCS' => 50 }.freeze
         RESERVABLE_TRAINS = %w[3T 3+1].freeze
         TRAIN_PRIVATES_PHASE_COLOR = :brown
         WWI_PHASE_COLOR = :black
@@ -383,6 +385,28 @@ module Engine
 
         def city_private_bonus
           self.class::CITY_PRIVATE_BONUS
+        end
+
+        def bridge_company?(company)
+          self.class::BRIDGE_REFUNDS.include?(company.id)
+        end
+
+        def pending_bridge_company
+          companies.find { |company| bridge_company?(company) && !company.closed? && company.owner&.player? }
+        end
+
+        def bridge_crosses_canal?(tile)
+          exits = tile.exits
+          exits.intersect?(self.class::CANAL_WEST_EDGES) && exits.intersect?(self.class::CANAL_EAST_EDGES)
+        end
+
+        def complete_bridge!(company)
+          owner = company.owner
+          refund = self.class::BRIDGE_REFUNDS[company.id]
+          @bank.spend(refund, owner)
+          @log << "#{owner.name} receives #{format_currency(refund)} from #{company.name}"
+          company.close!
+          @log << "#{company.name} closes"
         end
 
         def pay_city_privates!(routes)
@@ -1035,6 +1059,7 @@ module Engine
         def auction_round
           G1892CT::Round::Auction.new(self, [
             G1892CT::Step::AuctionBid,
+            G1892CT::Step::BuildBridge,
             G1892CT::Step::InvestorSize,
             G1892CT::Step::AuctionPar,
           ])
