@@ -233,7 +233,8 @@ module Engine
         CITY_PRIVATE_HEXES = { 'CTCo' => 'D25', 'BTLC' => 'M12', 'DT&E' => 'P13' }.freeze
         CITY_PRIVATE_BONUS = 10
 
-        BRIDGE_REFUNDS = { 'CdCS' => 50 }.freeze
+        BRIDGE_REFUNDS = { 'CdCS' => 50, 'DLEg' => 50 }.freeze
+        FIXED_BRIDGES = { 'DLEg' => { hex: 'G24', tile: '8', rotation: 5 } }.freeze
         RESERVABLE_TRAINS = %w[3T 3+1].freeze
         TRAIN_PRIVATES_PHASE_COLOR = :brown
         WWI_PHASE_COLOR = :black
@@ -304,6 +305,7 @@ module Engine
         def after_buy_company(player, company, price)
           super
           reserve_train! if company == train_reserve_company && !@reserved_train
+          build_fixed_bridge!(company) if self.class::FIXED_BRIDGES.include?(company.id)
         end
 
         def after_sell_company(buyer, company, _price, _seller)
@@ -395,9 +397,42 @@ module Engine
           companies.find { |company| bridge_company?(company) && !company.closed? && company.owner&.player? }
         end
 
-        def bridge_crosses_canal?(tile)
+        def bridge_crosses_canal?(hex, tile)
+          crossing = self.class::CANAL_CROSSINGS[hex.id]
           exits = tile.exits
-          exits.intersect?(self.class::CANAL_WEST_EDGES) && exits.intersect?(self.class::CANAL_EAST_EDGES)
+          exits.intersect?(crossing[:west]) && exits.intersect?(crossing[:east])
+        end
+
+        def upgrades_to?(from, to, special = false, selected_company: nil)
+          return false if last_reserved_bridge_tile?(to, selected_company)
+
+          super
+        end
+
+        def last_reserved_bridge_tile?(tile, selected_company)
+          reserved = companies.any? do |company|
+            company != selected_company && bridge_company?(company) && !company.closed? &&
+              bridge_tile_names(company).include?(tile.name)
+          end
+          reserved && tiles.count { |t| t.name == tile.name } <= 1
+        end
+
+        def bridge_tile_names(company)
+          return [self.class::FIXED_BRIDGES[company.id][:tile]] if self.class::FIXED_BRIDGES.include?(company.id)
+
+          company.all_abilities.select { |ability| ability.type == :tile_lay }.flat_map(&:tiles)
+        end
+
+        def build_fixed_bridge!(company)
+          bridge = self.class::FIXED_BRIDGES[company.id]
+          hex = hex_by_id(bridge[:hex])
+          tile = tiles.find { |t| t.name == bridge[:tile] }
+          tile.rotate!(bridge[:rotation])
+          update_tile_lists(tile, hex.tile)
+          hex.lay(tile)
+          @graph.clear
+          @log << "#{company.name} builds a bridge (tile ##{tile.name}) on #{hex.location_name} (#{hex.id})"
+          complete_bridge!(company)
         end
 
         def complete_bridge!(company)

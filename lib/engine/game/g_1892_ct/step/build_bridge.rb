@@ -34,7 +34,7 @@ module Engine
           end
 
           def legal_tile_rotation?(entity_or_entities, hex, tile)
-            super && @game.bridge_crosses_canal?(tile)
+            super && @game.bridge_crosses_canal?(hex, tile)
           end
 
           def process_lay_tile(action)
