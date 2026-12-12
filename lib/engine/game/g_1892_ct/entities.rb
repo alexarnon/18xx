@@ -155,7 +155,7 @@ module Engine
             name: 'Dorman Long Egypt Co.',
             value: 100,
             revenue: 0,
-            desc: 'Blocks Suez (G24) until closed. When bought, a bridge (tile #8 from F25 to H25) is built '\
+            desc: 'Blocks Suez (G24) until closed. When bought, a bridge (tile #58 from F25 to H25) is built '\
                   'on Suez for free, the owner receives 50 from the bank, then the company closes.',
             sym: 'DLEg',
             type: :brown,

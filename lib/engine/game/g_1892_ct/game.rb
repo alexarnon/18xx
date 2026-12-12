@@ -234,7 +234,7 @@ module Engine
         CITY_PRIVATE_BONUS = 10
 
         PURCHASE_BUILD_REFUNDS = { 'CdCS' => 50, 'DLEg' => 50, 'SSSC' => 0 }.freeze
-        FIXED_PURCHASE_BUILDS = { 'DLEg' => { hex: 'G24', tile: '8', rotation: 5 } }.freeze
+        FIXED_PURCHASE_BUILDS = { 'DLEg' => { hex: 'G24', tile: '58', rotation: 5 } }.freeze
         OIL_FIELDS_COMPANY = 'SSSC'
         OIL_FIELDS_LOGO = '/logos/1858_india/oil.svg'
         RESERVABLE_TRAINS = %w[3T 3+1].freeze
@@ -408,17 +408,17 @@ module Engine
         end
 
         def upgrades_to?(from, to, special = false, selected_company: nil)
-          return false if last_reserved_purchase_build_tile?(to, selected_company)
+          return false if reserved_purchase_build_tile?(to, selected_company)
 
           super
         end
 
-        def last_reserved_purchase_build_tile?(tile, selected_company)
-          reserved = companies.any? do |company|
+        def reserved_purchase_build_tile?(tile, selected_company)
+          reserved = companies.count do |company|
             company != selected_company && purchase_build_company?(company) && !company.closed? &&
               purchase_build_tile_names(company).include?(tile.name)
           end
-          reserved && tiles.count { |t| t.name == tile.name } <= 1
+          reserved.positive? && tiles.count { |t| t.name == tile.name } <= reserved
         end
 
         def purchase_build_tile_names(company)
