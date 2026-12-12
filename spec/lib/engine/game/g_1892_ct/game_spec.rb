@@ -90,7 +90,7 @@ describe Engine::Game::G1892CT::Game do
       expect(available_syms).to match_array(%w[ATCo CTCo PhSN 2PT])
 
       advance_to_phase('B')
-      expect(available_syms).to match_array(%w[ATCo CTCo PhSN 2PT BTLC SCMC DT&E CdCS SD&O MB&S DALi 3TR])
+      expect(available_syms).to match_array(%w[ATCo CTCo PhSN 2PT BTLC SCMC DT&E CdCS SD&O Mt&B DALi 3TR])
 
       advance_to_phase('D')
       expect(available_syms).to include('DLEg', 'SSSC')
@@ -776,90 +776,290 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
-  describe 'CdCS' do
-    let(:company) { game.company_by_id('CdCS') }
-    let(:port_sayid) { game.hex_by_id('G22') }
-    let(:bridge_step_class) { Engine::Game::G1892CT::Step::BuildBridge }
+  [
+    { sym: 'SD&O', terrain: 'swamp', hex: 'D19', cost: 50, other_hex: 'K22' },
+    { sym: 'Mt&B', terrain: 'mountain', hex: 'J27', cost: 40, other_hex: 'D19' },
+  ].each do |terrain_private|
+    sym, terrain, hex, cost, other_hex = terrain_private.values_at(:sym, :terrain, :hex, :cost, :other_hex)
 
-    def track_step
-      Engine::Step::Track.new(game, game.round)
+    describe sym do
+      let(:company) { game.company_by_id(sym) }
+      let(:builder) { game.corporation_by_id('ENR') }
+      let(:other_corporation) { game.corporation_by_id('DHR') }
+      let(:player) { game.players.first }
+
+      def give(entity)
+        company.owner.companies.delete(company) if company.owner.respond_to?(:companies)
+        company.owner = entity
+        entity.companies << company
+      end
+
+      def build(tile_name, hex_id)
+        tile = game.tiles.find { |t| t.name == tile_name }
+        action = Engine::Action::LayTile.new(builder, tile: tile, hex: game.hex_by_id(hex_id), rotation: 0)
+        game.instance_variable_set(:@loading, true)
+        Engine::Game::G1892CT::Step::Track.new(game, game.round).lay_tile(action)
+      ensure
+        game.instance_variable_set(:@loading, false)
+      end
+
+      before { game.bank.spend(500, builder) }
+
+      it 'has a face value of 20 and revenue of 10' do
+        expect([company.value, company.revenue]).to eq([20, 10])
+      end
+
+      it "pays its player owner 10 for a yellow tile built on a #{terrain}, while the builder pays the full cost" do
+        give(player)
+        cash = [player.cash, builder.cash]
+        build('9', hex)
+
+        expect([player.cash, builder.cash]).to eq([cash[0] + 10, cash[1] - cost])
+      end
+
+      it "pays its corporation owner 10 when another corporation builds on a #{terrain}" do
+        give(other_corporation)
+        cash = other_corporation.cash
+        build('9', hex)
+
+        expect(other_corporation.cash).to eq(cash + 10)
+      end
+
+      it "pays its corporation owner 10 when it builds on a #{terrain} itself" do
+        give(builder)
+        cash = builder.cash
+        build('9', hex)
+
+        expect(builder.cash).to eq(cash - cost + 10)
+      end
+
+      it 'pays nobody while the bank holds it' do
+        cash = (game.players + [other_corporation]).map(&:cash)
+        build('9', hex)
+
+        expect((game.players + [other_corporation]).map(&:cash)).to eq(cash)
+        expect(game.log.map(&:message).grep(/earns/)).to be_empty
+      end
+
+      it "pays nothing for a build on a hex without #{terrain}" do
+        give(player)
+        cash = player.cash
+        build('9', other_hex)
+
+        expect(player.cash).to eq(cash)
+      end
+
+      it "pays nothing for an upgrade on a #{terrain} hex" do
+        give(player)
+        build('9', hex)
+        advance_to_phase('B')
+        cash = player.cash
+        build('18', hex)
+
+        expect(player.cash).to eq(cash)
+      end
+    end
+  end
+
+  [
+    {
+      sym: 'CdCS',
+      hex: 'G22',
+      phase: 'B',
+      crossings: { '4' => [[1, 4]], '58' => [[2, 4]] },
+      uncrossings: { '4' => [[0, 3], [2, 5]], '58' => [[1, 5]] },
+    },
+  ].each do |bridge|
+    sym, bridge_hex, phase, crossings, uncrossings = bridge.values_at(:sym, :hex, :phase, :crossings, :uncrossings)
+
+    describe sym do
+      let(:company) { game.company_by_id(sym) }
+      let(:hex) { game.hex_by_id(bridge_hex) }
+      let(:bridge_step_class) { Engine::Game::G1892CT::Step::BuildBridge }
+
+      def track_step
+        Engine::Step::Track.new(game, game.round)
+      end
+
+      def blocker
+        track_step.ability_blocking_hex(game.corporation_by_id('ENR'), hex)&.owner
+      end
+
+      def win_bridge_company(phase)
+        pass_all
+        advance_to_phase(phase)
+        place_company(company.sym)
+        pass_turn until game.round.active_step.is_a?(bridge_step_class)
+        company.owner
+      end
+
+      def bridge_tile(name)
+        game.tiles.find { |tile| tile.name == name }
+      end
+
+      def legal_exits(tile_name)
+        tile = bridge_tile(tile_name)
+        step = game.round.active_step
+        (0..5).select { |rotation| tile.rotate!(rotation) && step.legal_tile_rotation?(company, hex, tile) }
+          .map { |rotation| tile.rotate!(rotation).exits.sort }.uniq.sort
+      end
+
+      def rotation_for(tile_name, exits)
+        (0..5).find { |rotation| bridge_tile(tile_name).rotate!(rotation).exits.sort == exits }
+      end
+
+      def lay_bridge(tile_name, rotation)
+        action = Engine::Action::LayTile.new(company, tile: bridge_tile(tile_name), hex: hex, rotation: rotation)
+        game.process_action(action)
+        raise game.exception if game.exception
+      end
+
+      it 'has a face value of 100 and no revenue' do
+        expect([company.value, company.revenue]).to eq([100, 0])
+      end
+
+      it 'blocks its hex while the bank owns it' do
+        expect(company.owner).to eq(game.bank)
+        expect(blocker).to eq(company)
+      end
+
+      it 'makes the auction winner build the bridge before the round goes on, with no pass' do
+        winner = win_bridge_company(phase)
+        step = game.round.active_step
+
+        expect(winner).to be_a(Engine::Player)
+        expect(step.active_entities).to eq([company])
+        expect(step.actions(company)).to eq(%w[lay_tile])
+        expect(step.potential_tiles(company, hex).map(&:name)).to match_array(crossings.keys)
+      end
+
+      it 'keeps its hex blocked for corporations until the bridge is built' do
+        win_bridge_company(phase)
+
+        expect(blocker).to eq(company)
+      end
+
+      it 'allows only rotations that cross the canal' do
+        win_bridge_company(phase)
+
+        expect(crossings.keys.to_h { |tile_name| [tile_name, legal_exits(tile_name)] }).to eq(crossings)
+      end
+
+      uncrossings.each do |tile_name, tile_uncrossings|
+        tile_uncrossings.each do |exits|
+          it "rejects tile ##{tile_name} with exits #{exits}, which does not cross the canal" do
+            win_bridge_company(phase)
+
+            expect { lay_bridge(tile_name, rotation_for(tile_name, exits)) }
+              .to raise_error(Engine::GameError, /not legally rotated/)
+          end
+        end
+      end
+
+      crossings.each do |tile_name, tile_crossings|
+        it "builds tile ##{tile_name} for free, pays 50 to the winner and closes" do
+          winner = win_bridge_company(phase)
+          cash = winner.cash
+          lay_bridge(tile_name, rotation_for(tile_name, tile_crossings.first))
+
+          expect(hex.tile.name).to eq(tile_name)
+          expect(winner.cash).to eq(cash + 50)
+          expect(company).to be_closed
+          expect(blocker).to be_nil
+          expect(game.round.active_step).not_to be_a(bridge_step_class)
+        end
+      end
+    end
+  end
+
+  describe 'DLEg' do
+    let(:company) { game.company_by_id('DLEg') }
+    let(:suez) { game.hex_by_id('G24') }
+
+    def blocker
+      Engine::Step::Track.new(game, game.round).ability_blocking_hex(game.corporation_by_id('ENR'), suez)&.owner
     end
 
-    def win_cdcs
+    def win_dleg
       pass_all
-      advance_to_phase('B')
-      place_company('CdCS')
-      pass_turn until game.round.active_step.is_a?(bridge_step_class)
-      company.owner
-    end
-
-    def bridge_tile(name)
-      game.tiles.find { |tile| tile.name == name }
-    end
-
-    def legal_rotations(tile_name)
-      tile = bridge_tile(tile_name)
-      step = game.round.active_step
-      (0..5).select { |rotation| tile.rotate!(rotation) && step.legal_tile_rotation?(company, port_sayid, tile) }
-    end
-
-    def lay_bridge(tile_name, rotation)
-      action = Engine::Action::LayTile.new(company, tile: bridge_tile(tile_name), hex: port_sayid, rotation: rotation)
-      game.process_action(action)
-      raise game.exception if game.exception
+      advance_to_phase('D')
+      winner = game.current_entity
+      cash = winner.cash
+      place_company('DLEg')
+      pass_turn until company.closed?
+      [winner, cash]
     end
 
     it 'has a face value of 100 and no revenue' do
       expect([company.value, company.revenue]).to eq([100, 0])
     end
 
-    it 'blocks Port Sayid while the bank owns it' do
+    it 'blocks Suez while the bank owns it' do
       expect(company.owner).to eq(game.bank)
-      expect(track_step.ability_blocking_hex(game.corporation_by_id('ENR'), port_sayid)&.owner).to eq(company)
+      expect(blocker).to eq(company)
     end
 
-    it 'makes the auction winner build the bridge before the round goes on, with no pass' do
-      winner = win_cdcs
-      step = game.round.active_step
+    it 'builds tile #8 from F25 to H25 on Suez when a player wins it, refunds 50 and closes' do
+      winner, cash = win_dleg
 
-      expect(winner).to be_a(Engine::Player)
-      expect(step.active_entities).to eq([company])
-      expect(step.actions(company)).to eq(%w[lay_tile])
-      expect(step.potential_tiles(company, port_sayid).map(&:name)).to match_array(%w[4 58])
+      expect(suez.tile.name).to eq('8')
+      expect(suez.tile.exits.sort).to eq([1, 5])
+      expect(suez.neighbors.values_at(1, 5).map(&:id)).to eq(%w[F25 H25])
+      expect(winner.cash).to eq(cash - 100 + 50)
+      expect(company).to be_closed
+      expect(blocker).to be_nil
+      expect(game.round.active_step).not_to be_a(Engine::Game::G1892CT::Step::BuildBridge)
+    end
+  end
+
+  describe 'bridge tiles' do
+    let(:plain_hex) { game.hex_by_id('C22') }
+
+    def take_all_but_one(name)
+      game.tiles.select { |tile| tile.name == name }.drop(1).each { |tile| game.tiles.delete(tile) }
+      game.tiles.find { |tile| tile.name == name }
     end
 
-    it 'keeps Port Sayid blocked for corporations until the bridge is built' do
-      win_cdcs
-
-      expect(track_step.ability_blocking_hex(game.corporation_by_id('ENR'), port_sayid)&.owner).to eq(company)
+    def close_company(sym)
+      game.company_by_id(sym).close!
     end
 
-    it 'allows only rotations that cross the canal from west to east' do
-      win_cdcs
+    {
+      '4' => %w[CdCS K20],
+      '58' => %w[CdCS K20],
+      '8' => %w[DLEg C22],
+    }.each do |name, (sym, hex_id)|
+      it "keeps the last ##{name} for #{sym} while #{sym} is open" do
+        last = take_all_but_one(name)
+        hex = game.hex_by_id(hex_id)
 
-      expect(legal_rotations('4').map { |r| bridge_tile('4').rotate!(r).exits.sort }.uniq).to match_array([[1, 4], [2, 5]])
-      expect(legal_rotations('58').map { |r| bridge_tile('58').rotate!(r).exits.sort }).to match_array([[1, 5], [2, 4]])
-    end
-
-    it 'rejects a bridge that does not cross the canal' do
-      win_cdcs
-      rotation = (0..5).find { |r| bridge_tile('4').rotate!(r).exits.sort == [0, 3] }
-
-      expect { lay_bridge('4', rotation) }.to raise_error(Engine::GameError, /not legally rotated/)
-    end
-
-    %w[4 58].each do |tile_name|
-      it "builds tile ##{tile_name} on Port Sayid for free, pays 50 to the winner and closes" do
-        winner = win_cdcs
-        cash = winner.cash
-        lay_bridge(tile_name, legal_rotations(tile_name).first)
-
-        expect(port_sayid.tile.name).to eq(tile_name)
-        expect(winner.cash).to eq(cash + 50)
-        expect(company).to be_closed
-        expect(track_step.ability_blocking_hex(game.corporation_by_id('ENR'), port_sayid)).to be_nil
-        expect(game.round.active_step).not_to be_a(bridge_step_class)
+        expect(game.upgrades_to?(hex.tile, last)).to be(false)
+        expect(game.upgrades_to?(hex.tile, last, selected_company: game.company_by_id(sym))).to be(true)
       end
+
+      it "releases the last ##{name} once #{sym} closes" do
+        last = take_all_but_one(name)
+        close_company(sym)
+
+        expect(game.upgrades_to?(game.hex_by_id(hex_id).tile, last)).to be(true)
+      end
+    end
+
+    it 'does not restrict #8 while more than one is left' do
+      tile = game.tiles.find { |t| t.name == '8' }
+
+      expect(game.upgrades_to?(plain_hex.tile, tile)).to be(true)
+    end
+
+    it 'builds the DLEg bridge with the reserved #8' do
+      take_all_but_one('8')
+      pass_all
+      advance_to_phase('D')
+      place_company('DLEg')
+      pass_turn until game.company_by_id('DLEg').closed?
+
+      expect(game.hex_by_id('G24').tile.name).to eq('8')
+      expect(game.tiles.count { |tile| tile.name == '8' }).to eq(0)
     end
   end
 
