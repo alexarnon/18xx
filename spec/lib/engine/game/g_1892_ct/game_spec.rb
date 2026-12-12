@@ -509,6 +509,17 @@ describe Engine::Game::G1892CT::Game do
         expect(corporation.cash).to eq(corporation_cash + 20)
       end
 
+      it 'pays nothing for a train that visits the city without taking revenue from it' do
+        transfer(game.company_by_id('CTCo'), player)
+        cash = player.cash
+        cairo = game.hex_by_id('D25').tile.cities.first
+        alexandria = game.hex_by_id('B21').tile.cities.first
+        route = double(visited_stops: [alexandria, cairo], stops: [alexandria])
+        game.pay_city_privates!([route])
+
+        expect(player.cash).to eq(cash)
+      end
+
       it 'pays nothing while the bank owns the private' do
         bank_cash = game.bank.cash
         game.pay_city_privates!([route_to('D25', 'M12', 'P13')])
