@@ -165,6 +165,10 @@ module Engine
         CANAL_CROSSINGS = {
           'G22' => { west: [1, 2], east: [4] },
         }.freeze
+
+        DESTINATION_ICON_LOCATIONS = {
+          'M18' => { 'JJR' => '1.5' },
+        }.freeze
       end
     end
   end
