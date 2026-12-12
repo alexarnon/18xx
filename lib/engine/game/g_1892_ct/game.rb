@@ -283,7 +283,9 @@ module Engine
         def setup_destinations
           corporations.each do |corporation|
             destinations(corporation).each do |hex_id|
-              hex_by_id(hex_id).tile.icons << Part::Icon.new(destination_icon(corporation), destination_icon_name(corporation))
+              hex_by_id(hex_id).tile.icons << Part::Icon.new(destination_icon(corporation),
+                                                             destination_icon_name(corporation),
+                                                             loc: destination_icon_location(corporation, hex_id))
             end
           end
         end
@@ -294,6 +296,10 @@ module Engine
 
         def destination_icon_name(corporation)
           "#{corporation.id}_destination"
+        end
+
+        def destination_icon_location(corporation, hex_id)
+          self.class::DESTINATION_ICON_LOCATIONS.dig(hex_id, corporation.id)
         end
 
         def setup_bom

@@ -1110,6 +1110,12 @@ describe Engine::Game::G1892CT::Game do
       end
     end
 
+    it 'moves the JJR marker on Jerusalem to the left corner, clear of the terrain cost' do
+      locations = game.hex_by_id('M18').tile.icons.to_h { |icon| [icon.name, icon.loc] }
+
+      expect(locations).to eq('JJR_destination' => '1.5', 'JVR_destination' => nil)
+    end
+
     it 'keeps the markers when a tile is laid on the hex' do
       hex = game.hex_by_id('M18')
       hex.lay(game.tiles.find { |tile| tile.name == '57' })
