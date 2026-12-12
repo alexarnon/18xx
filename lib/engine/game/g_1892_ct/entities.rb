@@ -78,12 +78,26 @@ module Engine
           {
             name: 'Compagnie Universelle du Canal Maritime de Suez',
             value: 100,
-            revenue: 10,
-            desc: 'Builds bridge over north Suez Canal (closes company). Owner does this for free. '\
-                  'Other players can pay full price, half of which goes to owner.',
+            revenue: 0,
+            desc: 'Blocks Port Sayid (G22) until closed. When bought, the owner immediately builds a bridge '\
+                  '(tile #4 or #58 crossing the canal) on Port Sayid for free, receives 50 from the bank, '\
+                  'then the company closes.',
             sym: 'CdCS',
             type: :green,
             color: nil,
+            abilities: [
+              { type: 'blocks_hexes', hexes: ['G22'] },
+              {
+                type: 'tile_lay',
+                hexes: ['G22'],
+                tiles: %w[4 58],
+                when: 'bridge',
+                owner_type: 'player',
+                count: 1,
+                free: true,
+                blocks: true,
+              },
+            ],
           },
           {
             name: 'Swamp Drainage & Overbuild Specialists',

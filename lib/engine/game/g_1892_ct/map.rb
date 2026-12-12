@@ -161,6 +161,9 @@ module Engine
         }.freeze
 
         LAYOUT = :flat
+
+        CANAL_WEST_EDGES = [1, 2].freeze
+        CANAL_EAST_EDGES = [4, 5].freeze
       end
     end
   end
