@@ -237,6 +237,8 @@ module Engine
         FIXED_PURCHASE_BUILDS = { 'DLEg' => { hex: 'G24', tile: '58', rotation: 5 } }.freeze
         OIL_FIELDS_COMPANY = 'SSSC'
         OIL_FIELDS_LOGO = '/logos/1858_india/oil.svg'
+        OIL_BONUS_HEXES = %w[B21 D25 F23 M18 L15 P13 N9].freeze
+        OIL_BONUS = 10
         RESERVABLE_TRAINS = %w[3T 3+1].freeze
         TRAIN_PRIVATES_PHASE_COLOR = :brown
         WWI_PHASE_COLOR = :black
@@ -460,6 +462,7 @@ module Engine
           logo = self.class::OIL_FIELDS_LOGO
           token = Token.new(nil, price: 0, logo: logo, simple_logo: logo, type: :neutral)
           hex.tile.cities.first.exchange_token(token)
+          @oil_fields_hex = hex
           @graph.clear
           @log << "Oil Fields token is placed on #{hex.location_name} (#{hex.id})"
         end
@@ -481,7 +484,51 @@ module Engine
         end
 
         def revenue_for(route, stops)
-          super + hex_bonus_revenue(route, stops) + express_end_revenue(route)
+          super + hex_bonus_revenue(route, stops) + express_end_revenue(route) + oil_bonus(route)
+        end
+
+        def revenue_str(route)
+          bonus = oil_bonus(route)
+          bonus.positive? ? "#{super} + Oil #{format_currency(bonus)}" : super
+        end
+
+        def destinations(corporation)
+          self.class::DESTINATIONS[corporation.id] || []
+        end
+
+        def oil_bonus(route)
+          routes = route.routes.empty? ? [route] : route.routes
+          route_set = oil_route_set(routes)
+          return 0 unless route_set.first == route
+
+          corporation = route.corporation
+          route_set.flat_map(&:stops).uniq { |stop| stop.hex.id }.sum { |stop| oil_stop_bonus(corporation, stop) }
+        end
+
+        def oil_route_set(routes)
+          return [] unless @oil_fields_hex
+
+          route_set = routes.select { |route| route.stops.any? { |stop| stop.hex == @oil_fields_hex } }
+          rest = routes - route_set
+          until (joined = rest.select { |route| route_set.any? { |member| routes_share_stop?(member, route) } }).empty?
+            route_set.concat(joined)
+            rest -= joined
+          end
+          route_set
+        end
+
+        def routes_share_stop?(route, other)
+          route.stops.reject(&:offboard?).intersect?(other.stops)
+        end
+
+        def oil_stop_bonus(corporation, stop)
+          hex_id = stop.hex.id
+          matches = [
+            destinations(corporation).include?(hex_id),
+            stop.tokened_by?(corporation),
+            self.class::OIL_BONUS_HEXES.include?(hex_id),
+          ]
+          matches.count(true) * self.class::OIL_BONUS
         end
 
         def express_train?(train)
