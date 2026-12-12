@@ -230,6 +230,8 @@ module Engine
         PERMANENT_TRAIN_COMPANY = '2PT'
         PERMANENT_TRAIN = '2P'
         TRAIN_RESERVE_COMPANY = '3TR'
+        CITY_PRIVATE_HEXES = { 'CTCo' => 'D25', 'BTLC' => 'M12', 'DT&E' => 'P13' }.freeze
+        CITY_PRIVATE_BONUS = 10
         RESERVABLE_TRAINS = %w[3T 3+1].freeze
         TRAIN_PRIVATES_PHASE_COLOR = :brown
         WWI_PHASE_COLOR = :black
@@ -373,6 +375,30 @@ module Engine
           permanent_train.buyable = false
           @log << "#{permanent_train_company.name} becomes a permanent #{permanent_train.name} train "\
                   "for #{corporation.name}"
+        end
+
+        def city_private_hexes
+          self.class::CITY_PRIVATE_HEXES
+        end
+
+        def city_private_bonus
+          self.class::CITY_PRIVATE_BONUS
+        end
+
+        def pay_city_privates!(routes)
+          city_private_hexes.each do |sym, hex_id|
+            company = company_by_id(sym)
+            owner = company&.owner
+            next if !owner || owner == @bank || company.closed?
+
+            trains = routes.count { |route| route.stops.any? { |stop| stop.hex.id == hex_id } }
+            next if trains.zero?
+
+            amount = trains * city_private_bonus
+            @bank.spend(amount, owner)
+            @log << "#{owner.name} receives #{format_currency(amount)} from #{company.name} "\
+                    "(#{trains} train#{trains == 1 ? '' : 's'} from #{hex_by_id(hex_id).location_name})"
+          end
         end
 
         def revenue_for(route, stops)
