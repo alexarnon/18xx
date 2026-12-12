@@ -91,7 +91,7 @@ module Engine
                 type: 'tile_lay',
                 hexes: ['G22'],
                 tiles: %w[4 58],
-                when: 'bridge',
+                when: 'purchase',
                 owner_type: 'player',
                 count: 1,
                 free: true,
@@ -166,10 +166,25 @@ module Engine
             name: 'Sinai-Suez Survey Co.',
             value: 50,
             revenue: 0,
-            desc: 'Places green Oil Fields tile on Abu Rudeis when owner decides. Closes company.',
+            desc: 'Blocks Abu Rudeis (H25) until closed. When bought, the owner immediately lays a yellow '\
+                  'city tile (#6, #57 or #115) on Abu Rudeis for free, and an Oil Fields token is placed '\
+                  'in its city. The token fills the slot but does not block routes. Then the company closes.',
             sym: 'SSSC',
             type: :brown,
             color: nil,
+            abilities: [
+              { type: 'blocks_hexes', hexes: ['H25'] },
+              {
+                type: 'tile_lay',
+                hexes: ['H25'],
+                tiles: %w[6 57 115],
+                when: 'purchase',
+                owner_type: 'player',
+                count: 1,
+                free: true,
+                blocks: true,
+              },
+            ],
           },
           {
             name: 'Atid Navigation Co.',

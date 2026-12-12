@@ -6,17 +6,17 @@ module Engine
   module Game
     module G1892CT
       module Step
-        class BuildBridge < Engine::Step::SpecialTrack
+        class PurchaseBuild < Engine::Step::SpecialTrack
           def actions(entity)
-            entity == pending_bridge_company ? ACTIONS : []
+            entity == pending_purchase_build_company ? ACTIONS : []
           end
 
           def active_entities
-            [pending_bridge_company].compact
+            [pending_purchase_build_company].compact
           end
 
           def active?
-            !!pending_bridge_company
+            !!pending_purchase_build_company
           end
 
           def blocks?
@@ -24,13 +24,13 @@ module Engine
           end
 
           def description
-            "Build Bridge for #{pending_bridge_company.name}"
+            "Lay Tile for #{pending_purchase_build_company.name}"
           end
 
           def abilities(entity, **kwargs, &block)
             return unless entity&.company?
 
-            @game.abilities(entity, :tile_lay, time: 'bridge', **kwargs, &block)
+            @game.abilities(entity, :tile_lay, time: 'purchase', **kwargs, &block)
           end
 
           def legal_tile_rotation?(entity_or_entities, hex, tile)
@@ -39,13 +39,13 @@ module Engine
 
           def process_lay_tile(action)
             super
-            @game.complete_bridge!(action.entity)
+            @game.complete_purchase_build!(action.entity, action.hex)
           end
 
           private
 
-          def pending_bridge_company
-            @game.pending_bridge_company
+          def pending_purchase_build_company
+            @game.pending_purchase_build_company
           end
         end
       end
