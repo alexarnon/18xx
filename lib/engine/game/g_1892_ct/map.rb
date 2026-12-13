@@ -177,7 +177,7 @@ module Engine
           blue: {
             %w[A16 A18 A20 B15 B17 C14 C16 C18 D15 D17 E14 E16 E18 F13 F15 F17 F19 G12
                G14 G16 G18 G28 G30 H13 H15 H17 H19 H27 H29 I12 I14 I16 I18 I30 J9
-               J11 J13 J15 J17 J31 K6 K8 K10 K12 K32 L3 L5 L7 L9 L13 L29 M4
+               J11 J13 J15 J17 K6 K8 K10 K12 L3 L5 L7 L9 L13 L29 M4
                M10 M30] => '',
             ['B19'] => 'offboard=revenue:yellow_20|green_30|brown_40|black_50;path=a:0,b:_0',
             ['G20'] => 'offboard=revenue:yellow_30|green_40|brown_50;path=a:0,b:_0',

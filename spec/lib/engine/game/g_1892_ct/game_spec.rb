@@ -915,13 +915,13 @@ describe Engine::Game::G1892CT::Game do
     it 'adds plain sea hexes that no land hex can build towards' do
       sea = game.hexes.select { |hex| hex.tile.color == :blue && hex.tile.offboards.empty? }
 
-      expect(sea.size).to eq(54)
+      expect(sea.size).to eq(52)
       expect(sea.map { |hex| hex.tile.paths }.uniq).to eq([[]])
       expect(game.hexes.flat_map { |hex| hex.neighbors.values } & sea).to be_empty
     end
 
-    it 'leaves the terrain legend hexes and M2 off the map' do
-      expect(%w[B7 B9 B11 M2].map { |id| game.hex_by_id(id) }).to eq([nil, nil, nil, nil])
+    it 'leaves the terrain legend hexes and the removed sea hexes off the map' do
+      expect(%w[B7 B9 B11 M2 J31 K32].map { |id| game.hex_by_id(id) }).to all(be_nil)
     end
 
     it 'keys offboard revenues by the phase colours, black before gray' do
