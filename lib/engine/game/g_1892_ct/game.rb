@@ -281,6 +281,8 @@ module Engine
         end
 
         def setup_destinations
+          @reached_destinations = {}
+          @reserved_shares = {}
           corporations.each do |corporation|
             destinations(corporation).each do |hex_id|
               hex_by_id(hex_id).tile.icons << Part::Icon.new(destination_icon(corporation),
@@ -519,6 +521,64 @@ module Engine
           self.class::DESTINATIONS[corporation.id] || []
         end
 
+        def reached_destinations(corporation)
+          @reached_destinations[corporation.id] ||= []
+        end
+
+        def destination_reached?(corporation, hex_id)
+          reached_destinations(corporation).include?(hex_id)
+        end
+
+        def all_destinations_reached?(corporation)
+          destinations(corporation).all? { |hex_id| destination_reached?(corporation, hex_id) }
+        end
+
+        def reach_destinations!(routes)
+          return if routes.empty?
+
+          corporation = routes.first.corporation
+          stop_hex_ids = home_route_set(routes).flat_map { |route| route.stops.map { |stop| stop.hex.id } }
+          reached = destinations(corporation).select do |hex_id|
+            stop_hex_ids.include?(hex_id) && !destination_reached?(corporation, hex_id)
+          end
+          return if reached.empty?
+
+          reached.each { |hex_id| reach_destination!(corporation, hex_id) }
+          release_reserved_shares!(corporation) if all_destinations_reached?(corporation)
+        end
+
+        def reach_destination!(corporation, hex_id)
+          reached_destinations(corporation) << hex_id
+          @log << "#{corporation.name} reaches its destination #{hex_by_id(hex_id).location_name} (#{hex_id})"
+        end
+
+        def reserved_shares(corporation)
+          @reserved_shares[corporation.id] || []
+        end
+
+        def release_reserved_shares!(corporation)
+          shares = reserved_shares(corporation)
+          return if shares.empty?
+
+          amount = shares.sum { |share| share.num_shares * corporation.share_price.price }
+          @share_pool.transfer_shares(ShareBundle.new(shares), @share_pool, spender: @bank, receiver: corporation,
+                                                                            price: amount, allow_president_change: false)
+          @reserved_shares.delete(corporation.id)
+          @log << "#{corporation.name}'s #{shares.size} reserved shares are placed in the Bank Pool; "\
+                  "#{corporation.name} receives #{format_currency(amount)}"
+        end
+
+        def destination_status(corporation, hex_id)
+          name = "#{hex_by_id(hex_id).location_name} (#{hex_id})"
+          destination_reached?(corporation, hex_id) ? "✓ #{name}" : name
+        end
+
+        def status_array(corporation)
+          return if destinations(corporation).empty?
+
+          [['Destinations:']] + destinations(corporation).map { |hex_id| [destination_status(corporation, hex_id)] }
+        end
+
         def oil_bonus(route)
           routes = route.routes.empty? ? [route] : route.routes
           route_set = oil_route_set(routes)
@@ -531,7 +591,18 @@ module Engine
         def oil_route_set(routes)
           return [] unless @oil_fields_hex
 
-          route_set = routes.select { |route| route.stops.any? { |stop| stop.hex == @oil_fields_hex } }
+          linked_route_set(routes) { |route| route.stops.any? { |stop| stop.hex == @oil_fields_hex } }
+        end
+
+        def home_route_set(routes)
+          home = home_station(routes.first.corporation)
+          return [] unless home
+
+          linked_route_set(routes) { |route| route.visited_stops.include?(home) }
+        end
+
+        def linked_route_set(routes, &seed)
+          route_set = routes.select(&seed)
           rest = routes - route_set
           until (joined = rest.select { |route| route_set.any? { |member| routes_share_stop?(member, route) } }).empty?
             route_set.concat(joined)
