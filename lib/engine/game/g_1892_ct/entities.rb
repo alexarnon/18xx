@@ -329,7 +329,7 @@ module Engine
           'TSL' => %w[P3 M12],
           'HJZ' => %w[N17 P27],
           'JVR' => %w[O14 M18],
-          'PR' => %w[L17 G24],
+          'PR' => %w[L17 G22],
         }.freeze
       end
     end
