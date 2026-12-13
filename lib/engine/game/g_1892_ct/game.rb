@@ -236,7 +236,7 @@ module Engine
         CITY_PRIVATE_BONUS = 10
 
         PURCHASE_BUILD_REFUNDS = { 'CdCS' => 50, 'DLEg' => 50, 'SSSC' => 0 }.freeze
-        FIXED_PURCHASE_BUILDS = { 'DLEg' => { hex: 'G24', tile: '58', rotation: 5 } }.freeze
+        FIXED_PURCHASE_BUILDS = { 'DLEg' => { hex: 'G24', tile: 'CTS2', rotation: 5 } }.freeze
         OIL_FIELDS_COMPANY = 'SSSC'
         OIL_FIELDS_LOGO = '/logos/1892CT/oil-derrick.svg'
         OIL_BONUS_HEXES = %w[B21 D25 F23 M18 L15 P13 N9].freeze
@@ -448,18 +448,18 @@ module Engine
         end
 
         def reserved_purchase_build_tile?(tile, selected_company)
-          reserved = companies.count do |company|
-            company != selected_company && purchase_build_company?(company) && !company.closed? &&
-              purchase_build_tile_names(company).include?(tile.name)
-          end
-          reserved.positive? && tiles.count { |t| t.name == tile.name } <= reserved
+          company = oil_fields_company
+          return false if !company || company == selected_company || company.closed?
+
+          oil_fields_tile_names.include?(tile.name) && tiles.count { |t| t.name == tile.name } <= 1
         end
 
-        def purchase_build_tile_names(company)
-          fixed = self.class::FIXED_PURCHASE_BUILDS[company.id]
-          return [fixed[:tile]] if fixed
+        def oil_fields_company
+          @oil_fields_company ||= company_by_id(self.class::OIL_FIELDS_COMPANY)
+        end
 
-          company.all_abilities.select { |ability| ability.type == :tile_lay }.flat_map(&:tiles)
+        def oil_fields_tile_names
+          @oil_fields_tile_names ||= oil_fields_company.all_abilities.select { |a| a.type == :tile_lay }.flat_map(&:tiles)
         end
 
         def build_fixed_purchase_tile!(company)
