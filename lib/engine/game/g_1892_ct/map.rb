@@ -122,6 +122,7 @@ module Engine
             %w[C28 F23] => 'city=revenue:0;upgrade=cost:20,terrain:desert',
             ['O26'] => 'city=revenue:0;path=a:5,b:_0;upgrade=cost:20,terrain:desert',
             %w[O14 H25 N5] => 'city=revenue:0',
+            ['B21'] => 'city=revenue:20;label=Z;path=a:5,b:_0',
             ['L17'] => 'city=revenue:0;path=a:2,b:_0',
             ['P7'] => 'city=revenue:0;stub=edge:0',
             ['D25'] => 'city=revenue:0;label=C;upgrade=cost:30',
@@ -131,7 +132,7 @@ module Engine
             %w[D23 K18] => 'town=revenue:0;upgrade=cost:50,terrain:swamp',
             ['G22'] => 'town=revenue:0;'\
                        'border=edge:0,type:impassable,color:blue;border=edge:5,type:impassable,color:blue',
-            ['G24'] => 'town=revenue:0;path=a:1,b:_0;'\
+            ['G24'] => 'town=revenue:0;stub=edge:1;'\
                        'border=edge:3,type:impassable,color:blue;border=edge:4,type:impassable,color:blue',
             ['H23'] => 'upgrade=cost:20,terrain:desert;'\
                        'border=edge:1,type:impassable,color:blue;border=edge:2,type:impassable,color:blue',
@@ -172,9 +173,6 @@ module Engine
           },
           gray: {
             %w[I28 J29 K30 M28 N29 O28 O30] => '',
-          },
-          yellow: {
-            ['B21'] => 'city=revenue:20;label=Z;path=a:5,b:_0',
           },
           blue: {
             %w[A16 A18 A20 B15 B17 C14 C16 C18 D15 D17 E14 E16 E18 F13 F15 F17 F19 G12
