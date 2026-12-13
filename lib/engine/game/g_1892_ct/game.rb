@@ -937,8 +937,18 @@ module Engine
           self.class::MULTIPLE_BUY_PRESIDENT_SHARES
         end
 
+        def move_sold_out_corporations!
+          @corporations.select { |c| c.floated? && c.share_price && sold_out?(c) && sold_out_increase?(c) }
+            .sort.each do |corporation|
+              old_price = corporation.share_price
+              sold_out_stock_movement(corporation)
+              log_share_price(corporation, old_price)
+            end
+        end
+
         def sold_out_stock_movement(corporation)
           moves = corporation.share_price.buy_multiple? ? self.class::MULTIPLE_BUY_SOLD_OUT_MOVES : 1
+          @log << "#{corporation.name} is sold out and moves up #{moves == 1 ? 'once' : "#{moves} times"}"
           moves.times { @stock_market.move_up(corporation) }
         end
 
@@ -1201,7 +1211,12 @@ module Engine
         end
 
         def sold_out?(corporation)
-          corporation.player_share_holders.values.sum + corporation.percent_in_reserved == 100
+          corporation.player_share_holders.values.sum + corporation.percent_in_reserved +
+            investor_percent(corporation) == 100
+        end
+
+        def investor_percent(corporation)
+          investor_company(corporation)&.percent_of(corporation) || 0
         end
 
         def corporation_view(corporation)
@@ -1352,6 +1367,7 @@ module Engine
                 new_loan_round
               else
                 @log << 'No items were auctioned in the Auction Round => Operating Rounds'
+                move_sold_out_corporations!
                 @operating_rounds = @phase.operating_rounds
                 new_operating_round
               end
