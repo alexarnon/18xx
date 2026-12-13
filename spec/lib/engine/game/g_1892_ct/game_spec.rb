@@ -1165,6 +1165,78 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'Z and K tiles' do
+    def tile(name)
+      game.tiles.find { |t| t.name == name }
+    end
+
+    {
+      '291' => [:yellow, 'Z', 40, 1],
+      '292' => [:yellow, 'Z', 40, 1],
+      '293' => [:yellow, 'Z', 40, 1],
+      '294' => [:green, 'Z', 50, 2],
+      '295' => [:green, 'Z', 50, 2],
+      '296' => [:green, 'Z', 50, 2],
+      '297' => [:brown, 'Z', 60, 3],
+      '290' => [:gray, 'Z', 70, 3],
+      'CTK1' => [:yellow, 'K', 20, 1],
+      'CTK2' => [:brown, 'K', 50, 2],
+      '588' => [:gray, 'K', 60, 2],
+    }.each do |name, (color, label, revenue, slots)|
+      it "defines ##{name} as a #{color} #{label} city at #{revenue} with #{slots} slot(s)" do
+        city_tile = tile(name)
+
+        expect(city_tile.color).to eq(color)
+        expect(city_tile.label.to_s).to eq(label)
+        expect(city_tile.cities.map { |c| [c.revenue[color], c.slots] }).to eq([[revenue, slots]])
+      end
+    end
+
+    it 'uses core #148 for the brown 5-exit town and defines two gray X towns as #838' do
+      expect(game.tiles.count { |t| t.name == '148' }).to eq(1)
+      expect(tile('148').color).to eq(:brown)
+      expect(game.tiles.count { |t| t.name == '838' }).to eq(2)
+      expect(tile('838').color).to eq(:gray)
+      expect(tile('838').towns.map { |t| t.revenue[:gray] }).to eq([20])
+      expect(tile('838').exits.sort).to eq([0, 1, 3, 4])
+    end
+
+    it 'lets Alexandria take each yellow Z tile' do
+      alexandria = game.hex_by_id('B21').tile
+
+      expect(%w[291 292 293].map { |name| game.upgrades_to?(alexandria, tile(name)) }).to all(be(true))
+    end
+
+    it 'chains Z upgrades from yellow to gray' do
+      expect(%w[294 295 296 908].map { |name| game.upgrades_to?(tile('291'), tile(name)) }).to all(be(true))
+      expect(%w[297 909].map { |name| game.upgrades_to?(tile('294'), tile(name)) }).to all(be(true))
+      expect(%w[297 909].map { |name| game.upgrades_to?(tile(name), tile('290')) }).to all(be(true))
+    end
+
+    it 'lets Jerusalem take yellow CTK1 only along its open edges' do
+      jerusalem = game.hex_by_id('M18')
+      ctk1 = tile('CTK1')
+      open_exits = (0..5).map { |r| ctk1.rotate!(r).exits.sort }.uniq.select { |exits| (exits - jerusalem.neighbors.keys).empty? }
+
+      expect(game.upgrades_to?(jerusalem.tile, ctk1)).to be(true)
+      expect(open_exits).to eq([[0, 2], [1, 3]])
+    end
+
+    it 'chains K upgrades from yellow CTK1 to green' do
+      expect(%w[236 237 238].map { |name| game.upgrades_to?(tile('CTK1'), tile(name)) }).to all(be(true))
+    end
+
+    it 'chains K upgrades from green through brown CTK2 to gray' do
+      expect(%w[236 237 238].map { |name| game.upgrades_to?(tile(name), tile('CTK2')) }).to all(be(true))
+      expect(game.upgrades_to?(tile('CTK2'), tile('588'))).to be(true)
+      expect(tile('CTK2').exits.sort).to eq(tile('588').exits.sort)
+    end
+
+    it 'has no OO tiles' do
+      expect(game.tiles.map(&:label).compact.map(&:to_s)).not_to include('OO')
+    end
+  end
+
   describe 'DLEg' do
     let(:company) { game.company_by_id('DLEg') }
     let(:suez) { game.hex_by_id('G24') }

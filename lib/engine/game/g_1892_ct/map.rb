@@ -39,7 +39,7 @@ module Engine
           '145' => 5,
           '146' => 5,
           '147' => 5,
-          '167' => 2,
+          '148' => 1,
           '202' => 3,
           '203' => 5,
           '205' => 3,
@@ -49,6 +49,48 @@ module Engine
           '236' => 1,
           '237' => 1,
           '238' => 1,
+          '290' => {
+            'count' => 1,
+            'color' => 'gray',
+            'code' => 'city=revenue:70,slots:3;label=Z;'\
+                      'path=a:0,b:_0;path=a:1,b:_0;path=a:2,b:_0;path=a:3,b:_0;path=a:4,b:_0',
+          },
+          '291' => {
+            'count' => 1,
+            'color' => 'yellow',
+            'code' => 'city=revenue:40;path=a:0,b:_0;path=a:1,b:_0;label=Z',
+          },
+          '292' => {
+            'count' => 1,
+            'color' => 'yellow',
+            'code' => 'city=revenue:40;path=a:0,b:_0;path=a:2,b:_0;label=Z',
+          },
+          '293' => {
+            'count' => 1,
+            'color' => 'yellow',
+            'code' => 'city=revenue:40;path=a:0,b:_0;path=a:3,b:_0;label=Z',
+          },
+          '294' => {
+            'count' => 1,
+            'color' => 'green',
+            'code' => 'city=revenue:50,slots:2;path=a:0,b:_0;path=a:1,b:_0;path=a:3,b:_0;path=a:4,b:_0;label=Z',
+          },
+          '295' => {
+            'count' => 1,
+            'color' => 'green',
+            'code' => 'city=revenue:50,slots:2;path=a:0,b:_0;path=a:1,b:_0;path=a:2,b:_0;path=a:3,b:_0;label=Z',
+          },
+          '296' => {
+            'count' => 1,
+            'color' => 'green',
+            'code' => 'city=revenue:50,slots:2;path=a:0,b:_0;path=a:2,b:_0;path=a:3,b:_0;path=a:4,b:_0;label=Z',
+          },
+          '297' => {
+            'count' => 1,
+            'color' => 'brown',
+            'code' => 'city=revenue:60,slots:3;label=Z;'\
+                      'path=a:0,b:_0;path=a:1,b:_0;path=a:2,b:_0;path=a:3,b:_0;path=a:4,b:_0',
+          },
           '445' => 5,
           '448' => 6,
           '449' => 6,
@@ -59,6 +101,11 @@ module Engine
           '578' => 3,
           '579' => 2,
           '582' => 2,
+          '588' => {
+            'count' => 1,
+            'color' => 'gray',
+            'code' => 'city=revenue:60,slots:2;path=a:0,b:_0;path=a:1,b:_0;path=a:2,b:_0;path=a:3,b:_0;label=K',
+          },
           '611' => 2,
           '619' => 2,
           '625' => 3,
@@ -66,10 +113,25 @@ module Engine
           '627' => 2,
           '628' => 2,
           '629' => 1,
+          '838' => {
+            'count' => 2,
+            'color' => 'gray',
+            'code' => 'town=revenue:20;path=a:0,b:_0;path=a:1,b:_0;path=a:3,b:_0;path=a:4,b:_0',
+          },
           '908' => 1,
           '909' => 1,
           '911' => 2,
           '915' => 1,
+          'CTK1' => {
+            'count' => 1,
+            'color' => 'yellow',
+            'code' => 'city=revenue:20;path=a:0,b:_0;path=a:2,b:_0;label=K',
+          },
+          'CTK2' => {
+            'count' => 1,
+            'color' => 'brown',
+            'code' => 'city=revenue:50,slots:2;path=a:0,b:_0;path=a:1,b:_0;path=a:2,b:_0;path=a:3,b:_0;label=K',
+          },
         }.freeze
 
         LOCATION_NAMES = {
