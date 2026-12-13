@@ -113,28 +113,61 @@ module Engine
 
         HEXES = {
           white: {
-            %w[C22 E22 N7 N15 N19 N23 O4 O6 O18 F25] => '',
-            %w[B7 B23 C24 C26 E26 E28 F27 F29 H21 H23 I26 J21 J23 J25
-               K22 K24 L21 L23 M22 N25 N27 O20 O22 O24] => 'upgrade=cost:20,terrain:desert',
+            %w[C22 E22 O4 F25] => '',
+            %w[B7 B23 C24 C26 E26 E28 F27 F29 H21 I26 J21
+               J23 J25 K22 K24 L21 L23 N25 N27 O20 O22 O24] => 'upgrade=cost:20,terrain:desert',
             %w[B9 C20 D19 D21 D27 E20 F21 L19] => 'upgrade=cost:50,terrain:swamp',
-            %w[J27 K26 M24 M26 N13 P5] => 'upgrade=cost:40,terrain:mountain',
-            %w[B11 O10] => 'upgrade=cost:80,terrain:mountain',
-            %w[K28 N11] => 'upgrade=cost:60,terrain:mountain',
+            %w[J27 K26 M24 M26 P5] => 'upgrade=cost:40,terrain:mountain',
+            ['B11'] => 'upgrade=cost:80,terrain:mountain',
+            ['K28'] => 'upgrade=cost:60,terrain:mountain',
             %w[C28 F23] => 'city=revenue:0;upgrade=cost:20,terrain:desert',
             ['O26'] => 'city=revenue:0;upgrade=cost:20,terrain:desert',
-            %w[O14 H25 N5 N9 P7 P9] => 'city=revenue:0',
+            %w[O14 H25 N5 P7] => 'city=revenue:0',
             ['L17'] => 'city=revenue:0;icon=image:port',
             ['D25'] => 'city=revenue:0;label=C;upgrade=cost:30',
             ['L15'] => 'city=revenue:0,slots:2;label=H;upgrade=cost:40,terrain:mountain',
-            ['M18'] => 'city=revenue:0;label=K;upgrade=cost:60,terrain:mountain',
-            %w[M12 N17] => 'city=revenue:0;label=Y',
-            %w[K20 L25 N21 O16 D29] => 'town=revenue:0',
-            ['G22'] => 'town=revenue:0;icon=image:port',
-            ['G24'] => 'town=revenue:0',
+            %w[K20 L25 D29] => 'town=revenue:0',
             %w[I22 I24 E24] => 'town=revenue:0;upgrade=cost:20,terrain:desert',
-            %w[D23 K18 M16] => 'town=revenue:0;upgrade=cost:50,terrain:swamp',
-            %w[M14 O8 O12] => 'town=revenue:0;upgrade=cost:40,terrain:mountain',
-            ['M20'] => 'town=revenue:0;upgrade=cost:20,terrain:mountain',
+            %w[D23 K18] => 'town=revenue:0;upgrade=cost:50,terrain:swamp',
+            ['G22'] => 'town=revenue:0;icon=image:port;'\
+                       'border=edge:0,type:impassable,color:blue;border=edge:5,type:impassable,color:blue',
+            ['G24'] => 'town=revenue:0;border=edge:3,type:impassable,color:blue;border=edge:4,type:impassable,color:blue',
+            ['H23'] => 'upgrade=cost:20,terrain:desert;'\
+                       'border=edge:1,type:impassable,color:blue;border=edge:2,type:impassable,color:blue',
+            ['M12'] => 'city=revenue:0;label=Y;border=edge:0,type:water,cost:40;border=edge:5,type:impassable,color:blue',
+            ['M14'] => 'town=revenue:0;upgrade=cost:40,terrain:mountain;'\
+                       'border=edge:3,type:water,cost:40;border=edge:5,type:impassable,color:blue',
+            ['M16'] => 'town=revenue:0;upgrade=cost:50,terrain:swamp;'\
+                       'border=edge:4,type:water,cost:40;border=edge:5,type:impassable,color:blue',
+            ['M18'] => 'city=revenue:0;label=K;upgrade=cost:60,terrain:mountain;'\
+                       'border=edge:4,type:impassable,color:blue;border=edge:5,type:impassable,color:blue',
+            ['M20'] => 'town=revenue:0;upgrade=cost:20,terrain:mountain;'\
+                       'border=edge:4,type:impassable,color:blue;border=edge:5,type:mountain,cost:60',
+            ['M22'] => 'upgrade=cost:20,terrain:desert;border=edge:4,type:mountain,cost:60;border=edge:5,type:mountain,cost:40',
+            ['N11'] => 'upgrade=cost:60,terrain:mountain;'\
+                       'border=edge:3,type:impassable,color:blue;border=edge:5,type:impassable,color:blue',
+            ['N13'] => 'upgrade=cost:40,terrain:mountain;border=edge:2,type:impassable,color:blue',
+            ['N15'] => 'border=edge:1,type:water,cost:40;border=edge:2,type:impassable,color:blue',
+            ['N17'] => 'city=revenue:0;label=Y;'\
+                       'border=edge:1,type:impassable,color:blue;border=edge:2,type:impassable,color:blue;'\
+                       'border=edge:4,type:mountain,cost:40',
+            ['N19'] => 'border=edge:1,type:impassable,color:blue;'\
+                       'border=edge:2,type:impassable,color:blue;border=edge:4,type:mountain,cost:40',
+            ['N21'] => 'town=revenue:0;border=edge:1,type:mountain,cost:60;border=edge:2,type:mountain,cost:60',
+            ['N23'] => 'border=edge:2,type:mountain,cost:40',
+            ['N7'] => 'border=edge:0,type:water,cost:40;border=edge:4,type:impassable,color:blue',
+            ['N9'] => 'city=revenue:0;border=edge:0,type:impassable,color:blue;border=edge:3,type:water,cost:40',
+            ['O10'] => 'upgrade=cost:80,terrain:mountain;'\
+                       'border=edge:0,type:water,cost:40;border=edge:3,type:impassable,color:blue',
+            ['O12'] => 'town=revenue:0;upgrade=cost:40,terrain:mountain;'\
+                       'border=edge:2,type:impassable,color:blue;border=edge:3,type:water,cost:40',
+            ['O16'] => 'town=revenue:0;border=edge:1,type:mountain,cost:40',
+            ['O18'] => 'border=edge:1,type:mountain,cost:40',
+            ['O6'] => 'border=edge:0,type:impassable,color:blue;border=edge:1,type:impassable,color:blue',
+            ['O8'] => 'town=revenue:0;upgrade=cost:40,terrain:mountain;'\
+                      'border=edge:0,type:impassable,color:blue;border=edge:3,type:impassable,color:blue;'\
+                      'border=edge:5,type:water,cost:40',
+            ['P9'] => 'city=revenue:0;border=edge:2,type:water,cost:40',
           },
           yellow: {
             ['B21'] => 'city=revenue:20;label=Z;path=a:5,b:_0',
