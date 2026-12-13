@@ -1209,6 +1209,10 @@ module Engine
           'Reserved'
         end
 
+        def corporation_show_individual_reserved_shares?(_corporation = nil)
+          false
+        end
+
         def market_share_limit(corporation = nil)
           corporation == bom ? 100 : super
         end
