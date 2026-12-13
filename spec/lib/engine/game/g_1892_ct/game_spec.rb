@@ -932,6 +932,31 @@ describe Engine::Game::G1892CT::Game do
       expect(game.hex_by_id('K14').tile.offboards.first.revenue).to eq(yellow: 30, brown: 40, black: 20, gray: 50)
     end
 
+    it 'shows no port icons' do
+      expect(game.hexes.flat_map { |hex| hex.tile.icons.map(&:name) }).not_to include('port')
+    end
+
+    it 'prints track from the coastal cities, Suez and O26 towards their neighbours' do
+      { 'L17' => 2, 'L15' => 2, 'O26' => 5, 'G24' => 1 }.each do |hex_id, edge|
+        expect(game.hex_by_id(hex_id).tile.paths.flat_map(&:exits)).to eq([edge])
+      end
+    end
+
+    it 'keeps the printed track when a tile is laid over it' do
+      track = Engine::Game::G1892CT::Step::Track.new(game, game.round)
+      hex = game.hex_by_id('L17')
+      tile = game.tiles.find { |t| t.name == '57' }
+
+      tile.rotate!(2)
+      expect(track.old_paths_maintained?(hex, tile)).to be(true)
+      tile.rotate!(0)
+      expect(track.old_paths_maintained?(hex, tile)).to be(false)
+    end
+
+    it 'marks the Hama-Homs link with stubs' do
+      expect(%w[P7 P9].map { |id| game.hex_by_id(id).tile.stubs.map(&:edge) }).to eq([[0], [3]])
+    end
+
     it 'makes the grey desert hexes uncrossable and unbuildable' do
       %w[I28 J29 K30 M28 N29 O28 O30].each do |hex_id|
         hex = game.hex_by_id(hex_id)
