@@ -45,7 +45,6 @@ module Engine
           '205' => 3,
           '206' => 3,
           '207' => 3,
-          '208' => 3,
           '236' => 1,
           '237' => 1,
           '238' => 1,
@@ -100,7 +99,6 @@ module Engine
           '577' => 2,
           '578' => 3,
           '579' => 2,
-          '582' => 2,
           '588' => {
             'count' => 1,
             'color' => 'gray',
@@ -118,6 +116,7 @@ module Engine
             'color' => 'gray',
             'code' => 'town=revenue:20;path=a:0,b:_0;path=a:1,b:_0;path=a:3,b:_0;path=a:4,b:_0',
           },
+          '801' => 1,
           '908' => 1,
           '909' => 1,
           '911' => 2,
@@ -188,6 +187,16 @@ module Engine
             'count' => 1,
             'color' => 'brown',
             'code' => 'city=revenue:50,slots:2;path=a:0,b:_0;path=a:1,b:_0;path=a:2,b:_0;path=a:3,b:_0;label=K',
+          },
+          'CTY1' => {
+            'count' => 1,
+            'color' => 'green',
+            'code' => 'city=revenue:40,slots:2;path=a:0,b:_0;path=a:2,b:_0;path=a:4,b:_0;label=Y',
+          },
+          'CTY2' => {
+            'count' => 1,
+            'color' => 'brown',
+            'code' => 'city=revenue:50;path=a:0,b:_0;path=a:2,b:_0;path=a:4,b:_0;label=Y',
           },
         }.freeze
 
