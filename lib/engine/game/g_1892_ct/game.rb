@@ -7,6 +7,7 @@ require_relative 'meta'
 require_relative 'player'
 require_relative '../base'
 require_relative '../../loan'
+require_relative '../stubs_are_restricted'
 
 module Engine
   module Game
@@ -15,6 +16,7 @@ module Engine
         include_meta(G1892CT::Meta)
         include Entities
         include Map
+        include StubsAreRestricted
 
         attr_reader :reserved_train, :auction_items, :pending_presidents_shares, :pending_investor_corporation,
                     :loan_pool
