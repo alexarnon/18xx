@@ -1273,6 +1273,101 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'destination flow' do
+    include_context 'ENR track from Abu Rudeis to Cairo'
+
+    def process(action)
+      game.process_action(action)
+      raise game.exception if game.exception
+    end
+
+    def pass_turn_until
+      pass_turn until yield
+    end
+
+    def at_route_step?
+      game.round.active_step.is_a?(Engine::Game::G1892CT::Step::Route)
+    end
+
+    def run_routes(routes)
+      process(Engine::Action::RunRoutes.new(corporation, routes: routes))
+    end
+
+    def withhold
+      process(Engine::Action::Dividend.new(corporation, kind: 'withhold'))
+    end
+
+    def suez_route
+      [real_route(trains[0], [], 'H25', 'G24', 'F23')]
+    end
+
+    def card_rows
+      game.status_array(corporation).map(&:first)
+    end
+
+    before do
+      pass_all
+      game.players.each { |player| game.bank.spend(500, player) }
+      share_price = game.stock_market.par_prices.find { |price| price.price == 67 }
+      process(Engine::Action::Bid.new(game.current_entity, corporation: corporation, price: 140))
+      game.close_auctions!
+      game.start_corporation!(game.pending_presidents_shares.first, share_price)
+      game.start_investor!(corporation, 2)
+      until corporation.floated?
+        share = game.available_treasury_shares(corporation).first
+        process(Engine::Action::BuyShares.new(game.current_entity, shares: share, share_price: share.price))
+      end
+      pass_turn_until { at_route_step? }
+    end
+
+    it 'reaches the destinations over two operating rounds and then releases the reserved shares' do
+      reserved = corporation.reserved_shares
+      expect(reserved.size).to eq(2)
+      expect(game.round.round_num).to eq(1)
+
+      run_routes(suez_route)
+
+      expect(game.reached_destinations(corporation)).to eq(['G24'])
+      expect(card_rows).to eq(['Destinations:', 'Cairo (D25)', '✓ Suez (G24)'])
+      expect(corporation.reserved_shares).to match_array(reserved)
+      expect(game.share_pool.shares_of(corporation)).to be_empty
+
+      withhold
+      pass_turn_until { at_route_step? }
+      expect(game.round.round_num).to eq(2)
+      cash = corporation.cash
+
+      run_routes(linked_routes)
+
+      expect(game.reached_destinations(corporation)).to eq(%w[G24 D25])
+      expect(card_rows).to eq(['Destinations:', '✓ Cairo (D25)', '✓ Suez (G24)'])
+      expect(corporation.reserved_shares).to be_empty
+      expect(game.share_pool.shares_of(corporation)).to match_array(reserved)
+      expect(corporation.cash - cash).to eq(2 * corporation.share_price.price)
+      expect(game.log.map(&:message).grep(/reaches its destination/).size).to eq(2)
+
+      withhold
+      pass_turn_until { game.round.is_a?(Engine::Game::G1892CT::Round::Stock) }
+      buyer = game.current_entity
+      share = game.share_pool.shares_of(corporation).first
+      process(Engine::Action::BuyShares.new(buyer, shares: share, share_price: share.price))
+
+      expect(share.owner).to eq(buyer)
+    end
+
+    it 'does not reach a destination when the routes are not linked to the home station' do
+      stop('D25').place_token(corporation, corporation.next_token, free: true, check_tokenable: false)
+      routes = []
+      routes << real_route(trains[0], routes, 'H25', 'G24', 'F23')
+      routes << real_route(trains[1], routes, 'E24', 'D25')
+
+      run_routes(routes)
+
+      expect(game.reached_destinations(corporation)).to eq(['G24'])
+      expect(corporation.reserved_shares.size).to eq(2)
+    end
+  end
+
   describe 'reserved shares' do
     let(:corporation) { game.corporation_by_id('ENR') }
 

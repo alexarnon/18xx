@@ -35,6 +35,16 @@ describe View::Game::Corporation do
     expect(rendered).to include('Reserved', 'R 2')
   end
 
+  it 'drops the reserved row once the reserved shares are released to the market' do
+    game.release_reserved_shares!(corporation)
+    rendered = strings(component.render_shares)
+
+    expect(rendered).not_to include('Reserved')
+    expect(rendered.grep(/R 2/)).to be_empty
+    expect(rendered).to include('Market')
+    expect(corporation.num_market_shares).to eq(2)
+  end
+
   it 'does not list the reserved shares separately below the share table' do
     expect(game.corporation_show_individual_reserved_shares?(corporation)).to be(false)
   end
