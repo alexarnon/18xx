@@ -80,7 +80,7 @@ module Engine
             value: 100,
             revenue: 0,
             desc: 'Blocks Port Sayid (G22) until closed. When bought, the owner immediately builds a bridge '\
-                  '(tile #4 or #58 crossing the canal) on Port Sayid for free, receives 50 from the bank, '\
+                  '(tile CTS1 or CTS2 crossing the canal) on Port Sayid for free, receives 50 from the bank, '\
                   'then the company closes.',
             sym: 'CdCS',
             type: :green,
@@ -90,7 +90,7 @@ module Engine
               {
                 type: 'tile_lay',
                 hexes: ['G22'],
-                tiles: %w[4 58],
+                tiles: %w[CTS1 CTS2],
                 when: 'purchase',
                 owner_type: 'player',
                 count: 1,
@@ -159,7 +159,7 @@ module Engine
             name: 'Dorman Long Egypt Co.',
             value: 100,
             revenue: 0,
-            desc: 'Blocks Suez (G24) until closed. When bought, a bridge (tile #58 from F25 to H25) is built '\
+            desc: 'Blocks Suez (G24) until closed. When bought, a bridge (tile CTS2 from F25 to H25) is built '\
                   'on Suez for free, the owner receives 50 from the bank, then the company closes.',
             sym: 'DLEg',
             type: :brown,
