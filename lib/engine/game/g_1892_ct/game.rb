@@ -438,8 +438,13 @@ module Engine
 
         def upgrades_to?(from, to, special = false, selected_company: nil)
           return false if reserved_purchase_build_tile?(to, selected_company)
+          return false if loses_city_slots?(from, to)
 
           super
+        end
+
+        def loses_city_slots?(from, to)
+          to.cities.sum(&:slots) < from.cities.sum(&:slots)
         end
 
         def reserved_purchase_build_tile?(tile, selected_company)
