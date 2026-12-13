@@ -1296,6 +1296,10 @@ describe Engine::Game::G1892CT::Game do
       expect(%w[G22 G24].map { |id| game.hex_by_id(id).tile.label.to_s }).to eq(%w[S S])
     end
 
+    it 'puts the Suez label in the bottom right corner, leaving the left corner to the DLEg blocker' do
+      expect(game.hex_by_id('G24').tile.labels.map(&:loc)).to eq(['5.5'])
+    end
+
     it 'chains S upgrades from yellow to brown' do
       port_sayid = game.hex_by_id('G22').tile
 
