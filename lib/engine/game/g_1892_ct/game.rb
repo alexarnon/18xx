@@ -251,6 +251,7 @@ module Engine
         AUCTIONABLE_HOLDING_PERCENT = 60
         MULTIPLE_BUY_SOLD_OUT_MOVES = 2
         INVESTOR_SHARE_OPTIONS = [0, 1, 2, 3].freeze
+        RESERVED_SHARES = 2
         LOAN_TABLE = [[5, 4], [10, 4], [15, 6], [20, 6], [30, 5], [40, 5], [50, 20]].freeze
         VOLUNTARY_LOAN_LIMITS = { yellow: 5, green: 7, brown: 8, black: 5, gray: 10 }.freeze
         PLAYER_LOAN_LIMIT = 10
@@ -282,7 +283,6 @@ module Engine
 
         def setup_destinations
           @reached_destinations = {}
-          @reserved_shares = {}
           corporations.each do |corporation|
             destinations(corporation).each do |hex_id|
               hex_by_id(hex_id).tile.icons << Part::Icon.new(destination_icon(corporation),
@@ -552,18 +552,28 @@ module Engine
           @log << "#{corporation.name} reaches its destination #{hex_by_id(hex_id).location_name} (#{hex_id})"
         end
 
-        def reserved_shares(corporation)
-          @reserved_shares[corporation.id] || []
+        def reserved_share_count
+          self.class::RESERVED_SHARES
+        end
+
+        def reserve_shares!(corporation)
+          shares = available_treasury_shares(corporation).first(reserved_share_count)
+          shares.each { |share| share.buyable = false }
+          @log << "#{shares.size} shares of #{corporation.name} are reserved until both its destinations are reached"
+        end
+
+        def available_treasury_shares(corporation)
+          corporation.shares_of(corporation).select { |share| share.buyable && !share.president }
         end
 
         def release_reserved_shares!(corporation)
-          shares = reserved_shares(corporation)
+          shares = corporation.reserved_shares
           return if shares.empty?
 
           amount = shares.sum { |share| share.num_shares * corporation.share_price.price }
+          shares.each { |share| share.buyable = true }
           @share_pool.transfer_shares(ShareBundle.new(shares), @share_pool, spender: @bank, receiver: corporation,
                                                                             price: amount, allow_president_change: false)
-          @reserved_shares.delete(corporation.id)
           @log << "#{corporation.name}'s #{shares.size} reserved shares are placed in the Bank Pool; "\
                   "#{corporation.name} receives #{format_currency(amount)}"
         end
@@ -886,6 +896,7 @@ module Engine
                                       spender: winner, receiver: corporation, price: item.price)
           @log << "#{winner.name} becomes the president of #{corporation.name}; "\
                   "#{corporation.name} receives #{format_currency(item.price)}"
+          reserve_shares!(corporation)
           after_par(corporation)
           return @log << "WWI: #{corporation.name} starts without an Investor Private" if wwi_phase?
 
@@ -897,7 +908,7 @@ module Engine
         end
 
         def investor_share_options(corporation)
-          treasury_shares = corporation.shares_of(corporation).count { |share| !share.president }
+          treasury_shares = available_treasury_shares(corporation).size
           self.class::INVESTOR_SHARE_OPTIONS.select { |num_shares| num_shares <= treasury_shares }
         end
 
@@ -906,7 +917,7 @@ module Engine
           return @log << "#{corporation.owner.name} starts #{corporation.name} without an Investor Private" if num_shares.zero?
 
           company = investor_company(corporation)
-          shares = corporation.shares_of(corporation).reject(&:president).first(num_shares)
+          shares = available_treasury_shares(corporation).first(num_shares)
           amount = corporation.par_price.price * num_shares
           @share_pool.transfer_shares(ShareBundle.new(shares), company)
           @bank.spend(amount, corporation)
@@ -1182,12 +1193,20 @@ module Engine
           corporation != bom && super
         end
 
+        def sold_out?(corporation)
+          corporation.player_share_holders.values.sum + corporation.percent_in_reserved == 100
+        end
+
         def corporation_view(corporation)
           'bank_of_money' if corporation == bom
         end
 
         def ipo_name(entity = nil)
           entity == bom ? 'Treasury' : super
+        end
+
+        def ipo_reserved_name(_entity = nil)
+          'Reserved'
         end
 
         def market_share_limit(corporation = nil)
