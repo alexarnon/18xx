@@ -10,6 +10,8 @@ module Engine
           def g1892ct_view
             :stock_round
           end
+
+          def finish_round; end
         end
       end
     end
