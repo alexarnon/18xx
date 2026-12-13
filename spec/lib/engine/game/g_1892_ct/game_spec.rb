@@ -580,6 +580,21 @@ describe Engine::Game::G1892CT::Game do
       expect(game.hex_bonus_revenue(route, stops)).to eq(40)
     end
 
+    it 'pays port bonuses at the ports named in each description' do
+      ports = {
+        'PhSN' => ['Alexandria', 'Beirut', 'Jaffa', 'Haifa', 'Port Sayid'],
+        'DALi' => %w[Alexandria Beirut Jaffa Haifa],
+        'ANCo' => ['Alexandria', 'Jaffa', 'Haifa', 'Port Sayid'],
+      }
+
+      ports.each do |sym, names|
+        company = game.company_by_id(sym)
+        hex_names = company.abilities.find { |a| a.type == :hex_bonus }.hexes.map { |id| game.hex_by_id(id).location_name }
+        expect(hex_names).to eq(names), sym
+        expect(company.desc).to include(names.join(', ')), sym
+      end
+    end
+
     it 'keeps the 2P train out of the depot' do
       expect(game.depot.upcoming.map(&:name)).not_to include('2P')
       expect(game.depot.depot_trains.map(&:name)).not_to include('2P')
@@ -1615,7 +1630,7 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'shows every destination of a shared hex' do
-      expect(marker_names('G24')).to include('ENR_destination', 'PR_destination')
+      expect(marker_names('M18')).to include('JJR_destination', 'JVR_destination')
     end
 
     it 'uses a destination icon that exists for every corporation with destinations' do
