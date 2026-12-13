@@ -924,6 +924,14 @@ describe Engine::Game::G1892CT::Game do
       expect(%w[B7 B9 B11 M2].map { |id| game.hex_by_id(id) }).to eq([nil, nil, nil, nil])
     end
 
+    it 'keys offboard revenues by the phase colours, black before gray' do
+      phase_colors = described_class::PHASES.flat_map { |phase| phase[:tiles] }.uniq
+      offboards = game.hexes.flat_map { |hex| hex.tile.offboards }
+
+      expect(offboards.flat_map { |offboard| offboard.revenue.keys }.uniq - phase_colors).to be_empty
+      expect(game.hex_by_id('K14').tile.offboards.first.revenue).to eq(yellow: 30, brown: 40, black: 20, gray: 50)
+    end
+
     it 'makes the grey desert hexes uncrossable and unbuildable' do
       %w[I28 J29 K30 M28 N29 O28 O30].each do |hex_id|
         hex = game.hex_by_id(hex_id)
