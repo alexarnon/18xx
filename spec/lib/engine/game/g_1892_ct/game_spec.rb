@@ -912,8 +912,20 @@ describe Engine::Game::G1892CT::Game do
       )
     end
 
+    it 'adds plain sea hexes that no land hex can build towards' do
+      sea = game.hexes.select { |hex| hex.tile.color == :blue && hex.tile.offboards.empty? }
+
+      expect(sea.size).to eq(54)
+      expect(sea.map { |hex| hex.tile.paths }.uniq).to eq([[]])
+      expect(game.hexes.flat_map { |hex| hex.neighbors.values } & sea).to be_empty
+    end
+
+    it 'leaves the terrain legend hexes and M2 off the map' do
+      expect(%w[B7 B9 B11 M2].map { |id| game.hex_by_id(id) }).to eq([nil, nil, nil, nil])
+    end
+
     it 'makes the grey desert hexes uncrossable and unbuildable' do
-      %w[M28 N29 O28 O30].each do |hex_id|
+      %w[I28 J29 K30 M28 N29 O28 O30].each do |hex_id|
         hex = game.hex_by_id(hex_id)
 
         expect([hex.tile.color, hex.tile.paths]).to eq([:gray, []])
