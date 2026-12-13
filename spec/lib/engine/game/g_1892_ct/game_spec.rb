@@ -1059,8 +1059,8 @@ describe Engine::Game::G1892CT::Game do
       sym: 'CdCS',
       hex: 'G22',
       phase: 'B',
-      crossings: { '4' => [[1, 4]], '58' => [[2, 4]] },
-      uncrossings: { '4' => [[0, 3], [2, 5]], '58' => [[1, 5]] },
+      crossings: { 'CTS1' => [[1, 4]], 'CTS2' => [[2, 4]] },
+      uncrossings: { 'CTS1' => [[0, 3], [2, 5]], 'CTS2' => [[1, 5]] },
     },
   ].each do |bridge|
     sym, bridge_hex, phase, crossings, uncrossings = bridge.values_at(:sym, :hex, :phase, :crossings, :uncrossings)
@@ -1264,6 +1264,35 @@ describe Engine::Game::G1892CT::Game do
       )
     end
 
+    it 'copies #4, #58, #141, #142 and #143 as S towns, with a brown K town at 20' do
+      copies = { 'CTS1' => '4', 'CTS2' => '58', 'CTS3' => '141', 'CTS4' => '142', 'CTS5' => '143' }
+
+      copies.each do |name, core|
+        s_tile = tile(name)
+        expect([s_tile.label.to_s, s_tile.exits.sort]).to eq(['S', Engine::Tile.for(core).exits.sort]), name
+      end
+      expect([tile('CTS6').color, tile('CTS6').exits.sort]).to eq([:brown, [0, 1, 2, 3]])
+      expect(tile('CTS6').towns.map { |t| t.revenue[:brown] }).to eq([20])
+      expect(%w[CTS1 CTS2 CTS3 CTS4 CTS5 CTS6].map { |name| game.tiles.count { |t| t.name == name } })
+        .to eq([1, 2, 1, 1, 1, 1])
+    end
+
+    it 'labels Port Sayid and Suez S' do
+      expect(%w[G22 G24].map { |id| game.hex_by_id(id).tile.label.to_s }).to eq(%w[S S])
+    end
+
+    it 'chains S upgrades from yellow to brown' do
+      port_sayid = game.hex_by_id('G22').tile
+
+      expect(%w[CTS1 CTS2].map { |name| game.upgrades_to?(port_sayid, tile(name)) }).to all(be(true))
+      expect(%w[4 58].map { |name| game.upgrades_to?(port_sayid, tile(name)) }).to all(be(false))
+      %w[CTS1 CTS2].product(%w[CTS3 CTS4]).push(%w[CTS2 CTS5]).each do |from, to|
+        expect(game.upgrades_to?(tile(from), tile(to))).to be(true), "#{from}->#{to}"
+      end
+      expect(game.upgrades_to?(tile('CTS1'), tile('CTS5'))).to be(false)
+      %w[CTS3 CTS4 CTS5].each { |name| expect(game.upgrades_to?(tile(name), tile('CTS6'))).to be(true), name }
+    end
+
     it 'chains C upgrades from yellow to gray' do
       cairo = game.hex_by_id('D25').tile
 
@@ -1404,10 +1433,10 @@ describe Engine::Game::G1892CT::Game do
       expect(suez.location_name).to eq('Suez')
     end
 
-    it 'builds tile #58 from F25 to H25 on Suez when a player wins it, refunds 50 and closes' do
+    it 'builds tile CTS2 from F25 to H25 on Suez when a player wins it, refunds 50 and closes' do
       winner, cash = win_dleg
 
-      expect(suez.tile.name).to eq('58')
+      expect(suez.tile.name).to eq('CTS2')
       expect(suez.tile.exits.sort).to eq([1, 5])
       expect(suez.neighbors.values_at(1, 5).map(&:id)).to eq(%w[F25 H25])
       expect(winner.cash).to eq(cash - 100 + 50)
@@ -1989,7 +2018,6 @@ describe Engine::Game::G1892CT::Game do
     end
 
     {
-      '4' => %w[CdCS K20],
       '6' => %w[SSSC H25],
       '57' => %w[SSSC H25],
       '115' => %w[SSSC H25],
@@ -2010,56 +2038,10 @@ describe Engine::Game::G1892CT::Game do
       end
     end
 
-    describe '#58, shared by CdCS and DLEg' do
-      let(:town_hex) { game.hex_by_id('K20') }
-      let(:cdcs) { game.company_by_id('CdCS') }
+    it 'does not hold back the last #4 or #58 while CdCS and DLEg are open' do
+      town_hex = game.hex_by_id('K20')
 
-      def keep(count)
-        game.tiles.select { |tile| tile.name == '58' }.drop(count).each { |tile| game.tiles.delete(tile) }
-        game.tiles.find { |tile| tile.name == '58' }
-      end
-
-      it 'is free while more than two are left' do
-        expect(game.upgrades_to?(town_hex.tile, keep(3))).to be(true)
-      end
-
-      it 'keeps the last two from corporations, but lets CdCS use one' do
-        tile = keep(2)
-
-        expect(game.upgrades_to?(town_hex.tile, tile)).to be(false)
-        expect(game.upgrades_to?(town_hex.tile, tile, selected_company: cdcs)).to be(true)
-      end
-
-      it 'keeps the last one for DLEg, even from CdCS' do
-        expect(game.upgrades_to?(town_hex.tile, keep(1), selected_company: cdcs)).to be(false)
-      end
-
-      it 'releases one when DLEg closes' do
-        tile = keep(1)
-        close_company('DLEg')
-
-        expect(game.upgrades_to?(town_hex.tile, tile)).to be(false)
-        expect(game.upgrades_to?(town_hex.tile, tile, selected_company: cdcs)).to be(true)
-      end
-
-      it 'is free once both close' do
-        tile = keep(1)
-        close_company('DLEg')
-        close_company('CdCS')
-
-        expect(game.upgrades_to?(town_hex.tile, tile)).to be(true)
-      end
-
-      it 'builds the DLEg bridge with the last one' do
-        keep(1)
-        pass_all
-        advance_to_phase('D')
-        place_company('DLEg')
-        pass_turn until game.company_by_id('DLEg').closed?
-
-        expect(game.hex_by_id('G24').tile.name).to eq('58')
-        expect(game.tiles.count { |tile| tile.name == '58' }).to eq(0)
-      end
+      expect(%w[4 58].map { |name| game.upgrades_to?(town_hex.tile, take_all_but_one(name)) }).to all(be(true))
     end
   end
 

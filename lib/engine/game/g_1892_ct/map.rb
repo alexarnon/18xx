@@ -6,7 +6,7 @@ module Engine
       module Map
         TILES = {
           '3' => 4,
-          '4' => 8,
+          '4' => 7,
           '6' => 5,
           '7' => 8,
           '8' => 12,
@@ -29,7 +29,7 @@ module Engine
           '47' => 3,
           '51' => 3,
           '57' => 5,
-          '58' => 9,
+          '58' => 7,
           '70' => 2,
           '115' => 2,
           '141' => 7,
@@ -193,6 +193,36 @@ module Engine
             'color' => 'brown',
             'code' => 'city=revenue:50,slots:2;path=a:0,b:_0;path=a:1,b:_0;path=a:2,b:_0;path=a:3,b:_0;label=K',
           },
+          'CTS1' => {
+            'count' => 1,
+            'color' => 'yellow',
+            'code' => 'town=revenue:10;path=a:0,b:_0;path=a:_0,b:3;label=S',
+          },
+          'CTS2' => {
+            'count' => 2,
+            'color' => 'yellow',
+            'code' => 'town=revenue:10;path=a:0,b:_0;path=a:_0,b:2;label=S',
+          },
+          'CTS3' => {
+            'count' => 1,
+            'color' => 'green',
+            'code' => 'town=revenue:10;path=a:0,b:_0;path=a:3,b:_0;path=a:1,b:_0;label=S',
+          },
+          'CTS4' => {
+            'count' => 1,
+            'color' => 'green',
+            'code' => 'town=revenue:10;path=a:0,b:_0;path=a:5,b:_0;path=a:3,b:_0;label=S',
+          },
+          'CTS5' => {
+            'count' => 1,
+            'color' => 'green',
+            'code' => 'town=revenue:10;path=a:0,b:_0;path=a:1,b:_0;path=a:2,b:_0;label=S',
+          },
+          'CTS6' => {
+            'count' => 1,
+            'color' => 'brown',
+            'code' => 'town=revenue:20;path=a:0,b:_0;path=a:1,b:_0;path=a:2,b:_0;path=a:3,b:_0;label=S',
+          },
           'CTY1' => {
             'count' => 1,
             'color' => 'green',
@@ -263,9 +293,9 @@ module Engine
             %w[K20 L25 D29] => 'town=revenue:0',
             %w[I22 I24 E24] => 'town=revenue:0;upgrade=cost:20,terrain:desert',
             %w[D23 K18] => 'town=revenue:0;upgrade=cost:50,terrain:swamp',
-            ['G22'] => 'town=revenue:0;'\
+            ['G22'] => 'town=revenue:0;label=S;'\
                        'border=edge:0,type:impassable,color:blue;border=edge:5,type:impassable,color:blue',
-            ['G24'] => 'town=revenue:0;stub=edge:1;'\
+            ['G24'] => 'town=revenue:0;label=S;stub=edge:1;'\
                        'border=edge:3,type:impassable,color:blue;border=edge:4,type:impassable,color:blue',
             ['H23'] => 'upgrade=cost:20,terrain:desert;'\
                        'border=edge:1,type:impassable,color:blue;border=edge:2,type:impassable,color:blue',
