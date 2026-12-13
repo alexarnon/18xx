@@ -116,13 +116,16 @@ module Engine
             name: 'Mountain & Bridge Specialists',
             value: 20,
             revenue: 10,
-            desc: 'Owner receives 10 from the bank whenever any yellow tile is built on a mountain hex.',
+            desc: 'Owner receives 10 from the bank whenever any yellow tile is built on a mountain hex, '\
+                  'and whenever any tile pays to cross a river bridge or a ridge tunnel.',
             sym: 'Mt&B',
             type: :green,
             color: nil,
             abilities: [
               { type: 'tile_income', terrain: 'mountain', income: 10, owner_type: 'player' },
               { type: 'tile_income', terrain: 'mountain', income: 10, owner_type: 'corporation' },
+              { type: 'tile_income', terrain: 'water', income: 10, owner_type: 'player' },
+              { type: 'tile_income', terrain: 'water', income: 10, owner_type: 'corporation' },
             ],
           },
           {

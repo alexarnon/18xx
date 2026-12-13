@@ -861,6 +861,115 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'river and ridge borders' do
+    let(:builder) { game.corporation_by_id('ENR') }
+    let(:player) { game.players.first }
+    let(:mtb) { game.company_by_id('Mt&B') }
+
+    def build(tile_name, hex_id, rotation)
+      tile = game.tiles.find { |t| t.name == tile_name }
+      action = Engine::Action::LayTile.new(builder, tile: tile, hex: game.hex_by_id(hex_id), rotation: rotation)
+      game.instance_variable_set(:@loading, true)
+      Engine::Game::G1892CT::Step::Track.new(game, game.round).lay_tile(action)
+    ensure
+      game.instance_variable_set(:@loading, false)
+    end
+
+    def give_mtb_to(entity)
+      mtb.owner.companies.delete(mtb) if mtb.owner.respond_to?(:companies)
+      mtb.owner = entity
+      entity.companies << mtb
+    end
+
+    before { game.bank.spend(500, builder) }
+
+    it 'declares every border on both hexes with the same type and cost' do
+      game.hexes.each do |hex|
+        hex.tile.borders.each do |border|
+          neighbor = hex.all_neighbors[border.edge]
+          mirror = neighbor.tile.borders.find { |b| b.edge == hex.invert(border.edge) }
+
+          expect([mirror&.type, mirror&.cost]).to eq([border.type, border.cost]), "#{hex.id} edge #{border.edge}"
+        end
+      end
+    end
+
+    it 'blocks crossings at rivers and the canal' do
+      { 'M18' => [4, 'N17'], 'G22' => [5, 'H23'], 'N9' => [0, 'N11'] }.each do |hex_id, (edge, neighbor_id)|
+        hex = game.hex_by_id(hex_id)
+
+        expect(hex.all_neighbors[edge].id).to eq(neighbor_id)
+        expect(hex.neighbors[edge]).to be_nil
+      end
+    end
+
+    it 'colours every uncrossable edge blue' do
+      borders = game.hexes.flat_map { |hex| hex.tile.borders }.select { |b| b.type == :impassable }
+
+      expect(borders.size).to eq(28)
+      expect(borders.map(&:color).uniq).to eq([:blue])
+    end
+
+    it 'charges 40 for crossing a river bridge once track reaches it from both sides' do
+      cash = builder.cash
+      build('6', 'N9', 3)
+
+      expect(builder.cash).to eq(cash)
+
+      cash = builder.cash
+      build('9', 'N7', 0)
+
+      expect(builder.cash).to eq(cash - 40)
+      expect(game.hex_by_id('N7').tile.borders.map(&:edge)).to eq([4])
+    end
+
+    it 'charges 40 for crossing a ridge tunnel' do
+      build('9', 'O18', 1)
+      cash = builder.cash
+      build('7', 'N19', 3)
+
+      expect(builder.cash).to eq(cash - 40)
+    end
+
+    it 'pays the Mt&B owner for the tile that completes the crossing, not the first one' do
+      give_mtb_to(player)
+      cash = player.cash
+      build('9', 'N7', 0)
+
+      expect(player.cash).to eq(cash)
+
+      build('6', 'N9', 3)
+
+      expect(player.cash).to eq(cash + 10)
+    end
+
+    it 'pays the Mt&B owner 10 for a river bridge crossing' do
+      give_mtb_to(player)
+      build('6', 'N9', 3)
+      cash = player.cash
+      build('9', 'N7', 0)
+
+      expect(player.cash).to eq(cash + 10)
+    end
+
+    it 'pays the Mt&B owner 10 for a ridge tunnel crossing' do
+      give_mtb_to(player)
+      build('9', 'O18', 1)
+      cash = player.cash
+      build('7', 'N19', 3)
+
+      expect(player.cash).to eq(cash + 10)
+    end
+
+    it 'pays the Mt&B owner nothing for track that does not cross a bridge' do
+      give_mtb_to(player)
+      cash = player.cash
+      build('6', 'N9', 3)
+
+      expect(player.cash).to eq(cash)
+    end
+  end
+
   [
     {
       sym: 'CdCS',
