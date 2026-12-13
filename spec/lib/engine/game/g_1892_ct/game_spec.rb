@@ -1278,6 +1278,50 @@ describe Engine::Game::G1892CT::Game do
       expect(city.blocks?(corporation)).to be(false)
       expect(city.tokenable?(corporation)).to be(false)
     end
+
+    describe 'upgrading the Oil Fields city' do
+      let(:green) { game.tiles.find { |t| t.name == '15' } }
+      let(:track) { Engine::Game::G1892CT::Step::Track.new(game, game.round) }
+
+      before do
+        win_sssc
+        lay_city('57')
+        game.bank.spend(100, corporation)
+        allow(track).to receive(:hex_neighbors).and_return((0..5).to_a)
+        allow(track).to receive(:check_track_restrictions!)
+      end
+
+      def upgrade(rotation)
+        green.rotate!(rotation)
+        track.lay_tile(Engine::Action::LayTile.new(corporation, tile: green, hex: abu_rudeis, rotation: rotation))
+      end
+
+      def rotations(keeping_exits:)
+        (0..5).select do |r|
+          green.rotate!(r)
+          next false unless green.exits.all? { |edge| abu_rudeis.neighbors[edge] }
+
+          (abu_rudeis.tile.exits - green.exits).empty? == keeping_exits
+        end
+      end
+
+      it 'keeps the Oil Fields token and the Oil Bonus' do
+        upgrade(rotations(keeping_exits: true).first)
+        city = abu_rudeis.tile.cities.first
+        route = double('route', stops: [city])
+
+        expect(abu_rudeis.tile.name).to eq('15')
+        expect(city.tokens.compact.map(&:type)).to eq([:neutral])
+        expect(game.oil_route_set([route])).to eq([route])
+      end
+
+      it 'rejects a rotation that drops the existing track, even with every exit facing land' do
+        rotation = rotations(keeping_exits: false).first
+
+        expect { upgrade(rotation) }.to raise_error(Engine::GameError, /not legally rotated/)
+        expect(abu_rudeis.tile.name).to eq('57')
+      end
+    end
   end
 
   shared_context 'ENR track from Abu Rudeis to Cairo' do
