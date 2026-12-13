@@ -122,6 +122,36 @@ module Engine
           '909' => 1,
           '911' => 2,
           '915' => 1,
+          'CTH1' => {
+            'count' => 1,
+            'color' => 'yellow',
+            'code' => 'city=revenue:20,slots:2;path=a:2,b:_0;path=a:4,b:_0;label=H',
+          },
+          'CTH2' => {
+            'count' => 1,
+            'color' => 'yellow',
+            'code' => 'city=revenue:20,slots:2;path=a:2,b:_0;path=a:5,b:_0;label=H',
+          },
+          'CTH3' => {
+            'count' => 1,
+            'color' => 'green',
+            'code' => 'city=revenue:30,slots:2;path=a:2,b:_0;path=a:4,b:_0;path=a:5,b:_0;label=H',
+          },
+          'CTH4' => {
+            'count' => 1,
+            'color' => 'green',
+            'code' => 'city=revenue:30,slots:2;path=a:0,b:_0;path=a:2,b:_0;path=a:5,b:_0;label=H',
+          },
+          'CTH5' => {
+            'count' => 1,
+            'color' => 'brown',
+            'code' => 'city=revenue:50,slots:3;path=a:0,b:_0;path=a:2,b:_0;path=a:4,b:_0;path=a:5,b:_0;label=H',
+          },
+          'CTH6' => {
+            'count' => 1,
+            'color' => 'gray',
+            'code' => 'city=revenue:70,slots:3;path=a:0,b:_0;path=a:2,b:_0;path=a:4,b:_0;path=a:5,b:_0;label=H',
+          },
           'CTK1' => {
             'count' => 1,
             'color' => 'yellow',
