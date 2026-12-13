@@ -120,17 +120,19 @@ module Engine
             %w[J27 K26 M24 M26 P5] => 'upgrade=cost:40,terrain:mountain',
             ['K28'] => 'upgrade=cost:60,terrain:mountain',
             %w[C28 F23] => 'city=revenue:0;upgrade=cost:20,terrain:desert',
-            ['O26'] => 'city=revenue:0;upgrade=cost:20,terrain:desert',
-            %w[O14 H25 N5 P7] => 'city=revenue:0',
-            ['L17'] => 'city=revenue:0;icon=image:port',
+            ['O26'] => 'city=revenue:0;path=a:5,b:_0;upgrade=cost:20,terrain:desert',
+            %w[O14 H25 N5] => 'city=revenue:0',
+            ['L17'] => 'city=revenue:0;path=a:2,b:_0',
+            ['P7'] => 'city=revenue:0;stub=edge:0',
             ['D25'] => 'city=revenue:0;label=C;upgrade=cost:30',
-            ['L15'] => 'city=revenue:0,slots:2;label=H;upgrade=cost:40,terrain:mountain',
+            ['L15'] => 'city=revenue:0,slots:2;path=a:2,b:_0;label=H;upgrade=cost:40,terrain:mountain',
             %w[K20 L25 D29] => 'town=revenue:0',
             %w[I22 I24 E24] => 'town=revenue:0;upgrade=cost:20,terrain:desert',
             %w[D23 K18] => 'town=revenue:0;upgrade=cost:50,terrain:swamp',
-            ['G22'] => 'town=revenue:0;icon=image:port;'\
+            ['G22'] => 'town=revenue:0;'\
                        'border=edge:0,type:impassable,color:blue;border=edge:5,type:impassable,color:blue',
-            ['G24'] => 'town=revenue:0;border=edge:3,type:impassable,color:blue;border=edge:4,type:impassable,color:blue',
+            ['G24'] => 'town=revenue:0;path=a:1,b:_0;'\
+                       'border=edge:3,type:impassable,color:blue;border=edge:4,type:impassable,color:blue',
             ['H23'] => 'upgrade=cost:20,terrain:desert;'\
                        'border=edge:1,type:impassable,color:blue;border=edge:2,type:impassable,color:blue',
             ['M12'] => 'city=revenue:0;label=Y;border=edge:0,type:water,cost:40;border=edge:5,type:impassable,color:blue',
@@ -166,7 +168,7 @@ module Engine
             ['O8'] => 'town=revenue:0;upgrade=cost:40,terrain:mountain;'\
                       'border=edge:0,type:impassable,color:blue;border=edge:3,type:impassable,color:blue;'\
                       'border=edge:5,type:water,cost:40',
-            ['P9'] => 'city=revenue:0;border=edge:2,type:water,cost:40',
+            ['P9'] => 'city=revenue:0;stub=edge:3;border=edge:2,type:water,cost:40',
           },
           gray: {
             %w[I28 J29 K30 M28 N29 O28 O30] => '',
