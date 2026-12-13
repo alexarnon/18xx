@@ -903,6 +903,24 @@ describe Engine::Game::G1892CT::Game do
       end
     end
 
+    it 'draws sea offboards blue and land offboards red' do
+      offboards = game.hexes.reject { |hex| hex.tile.offboards.empty? }.group_by { |hex| hex.tile.color }
+
+      expect(offboards.transform_values { |hexes| hexes.map(&:id).sort }).to eq(
+        blue: %w[B19 G20 G26 I20 J19 K14 K16 L11 L27 M6 M8],
+        red: %w[A22 D31 N3 P13 P27 P3],
+      )
+    end
+
+    it 'makes the grey desert hexes uncrossable and unbuildable' do
+      %w[M28 N29 O28 O30].each do |hex_id|
+        hex = game.hex_by_id(hex_id)
+
+        expect([hex.tile.color, hex.tile.paths]).to eq([:gray, []])
+        expect(game.tiles.uniq(&:name).none? { |tile| game.upgrades_to?(hex.tile, tile) }).to be(true)
+      end
+    end
+
     it 'colours every uncrossable edge blue' do
       borders = game.hexes.flat_map { |hex| hex.tile.borders }.select { |b| b.type == :impassable }
 
