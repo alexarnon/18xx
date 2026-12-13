@@ -1179,6 +1179,12 @@ describe Engine::Game::G1892CT::Game do
       '296' => [:green, 'Z', 50, 2],
       '297' => [:brown, 'Z', 60, 3],
       '290' => [:gray, 'Z', 70, 3],
+      'CTH1' => [:yellow, 'H', 20, 2],
+      'CTH2' => [:yellow, 'H', 20, 2],
+      'CTH3' => [:green, 'H', 30, 2],
+      'CTH4' => [:green, 'H', 30, 2],
+      'CTH5' => [:brown, 'H', 50, 3],
+      'CTH6' => [:gray, 'H', 70, 3],
       'CTK1' => [:yellow, 'K', 20, 1],
       'CTK2' => [:brown, 'K', 50, 2],
       '588' => [:gray, 'K', 60, 2],
@@ -1230,6 +1236,34 @@ describe Engine::Game::G1892CT::Game do
       expect(%w[236 237 238].map { |name| game.upgrades_to?(tile(name), tile('CTK2')) }).to all(be(true))
       expect(game.upgrades_to?(tile('CTK2'), tile('588'))).to be(true)
       expect(tile('CTK2').exits.sort).to eq(tile('588').exits.sort)
+    end
+
+    it 'lets each Haifa tile fit only along its open edges and keep the printed track' do
+      haifa = game.hex_by_id('L15')
+      fitting = %w[CTH1 CTH2 CTH3 CTH4 CTH5 CTH6].to_h do |name|
+        haifa_tile = tile(name)
+        exit_sets = (0..5).map { |r| haifa_tile.rotate!(r).exits.sort }.uniq
+        [name, exit_sets.select { |exits| (exits - haifa.neighbors.keys).empty? && exits.include?(2) }]
+      end
+
+      expect(fitting).to eq(
+        'CTH1' => [[2, 4], [0, 2]],
+        'CTH2' => [[2, 5]],
+        'CTH3' => [[2, 4, 5]],
+        'CTH4' => [[0, 2, 5]],
+        'CTH5' => [[0, 2, 4, 5]],
+        'CTH6' => [[0, 2, 4, 5]],
+      )
+    end
+
+    it 'chains H upgrades from yellow to gray' do
+      haifa = game.hex_by_id('L15').tile
+
+      expect(%w[CTH1 CTH2].map { |name| game.upgrades_to?(haifa, tile(name)) }).to all(be(true))
+      expect(%w[CTH3 CTH4].map { |name| game.upgrades_to?(tile('CTH1'), tile(name)) }).to all(be(true))
+      expect(%w[CTH3 CTH4].map { |name| game.upgrades_to?(tile('CTH2'), tile(name)) }).to all(be(true))
+      expect(%w[CTH3 CTH4].map { |name| game.upgrades_to?(tile(name), tile('CTH5')) }).to all(be(true))
+      expect(game.upgrades_to?(tile('CTH5'), tile('CTH6'))).to be(true)
     end
 
     it 'has no OO tiles' do
