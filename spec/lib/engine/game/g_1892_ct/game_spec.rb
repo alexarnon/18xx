@@ -701,7 +701,7 @@ describe Engine::Game::G1892CT::Game do
 
     def float_corporation
       until corporation.floated?
-        share = corporation.shares_of(corporation).reject(&:president).first
+        share = game.available_treasury_shares(corporation).first
         game.process_action(Engine::Action::BuyShares.new(game.current_entity, shares: share, share_price: share.price))
       end
     end
@@ -1165,6 +1165,174 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'destinations' do
+    include_context 'ENR track from Abu Rudeis to Cairo'
+
+    def card_rows
+      game.status_array(corporation).map(&:first)
+    end
+
+    def reach_logs
+      game.log.map(&:message).grep(/reaches its destination/)
+    end
+
+    it 'lists both destinations on the card, unchecked before they are reached' do
+      expect(card_rows).to eq(['Destinations:', 'Cairo (D25)', 'Suez (G24)'])
+    end
+
+    it 'reaches destinations on routes linked to the home station, checking them on the card' do
+      game.reach_destinations!(linked_routes)
+
+      expect(game.reached_destinations(corporation)).to contain_exactly('D25', 'G24')
+      expect(card_rows).to eq(['Destinations:', '✓ Cairo (D25)', '✓ Suez (G24)'])
+      expect(reach_logs).to eq([
+        'ENR reaches its destination Cairo (D25)',
+        'ENR reaches its destination Suez (G24)',
+      ])
+    end
+
+    it 'keeps the map markers of reached destinations' do
+      game.reach_destinations!(linked_routes)
+
+      expect(game.hex_by_id('D25').tile.icons.map(&:name)).to include('ENR_destination')
+      expect(game.hex_by_id('G24').tile.icons.map(&:name)).to include('ENR_destination')
+    end
+
+    it 'reaches only the destinations the routes stop at' do
+      game.reach_destinations!([real_route(trains[0], [], 'H25', 'G24', 'F23')])
+
+      expect(card_rows).to eq(['Destinations:', 'Cairo (D25)', '✓ Suez (G24)'])
+    end
+
+    it 'does not reach a destination on a route that is not linked to the home station' do
+      stop('D25').place_token(corporation, corporation.next_token, free: true, check_tokenable: false)
+      routes = []
+      routes << real_route(trains[0], routes, 'H25', 'G24', 'F23')
+      routes << real_route(trains[1], routes, 'E24', 'D25')
+
+      game.reach_destinations!(routes)
+
+      expect(game.reached_destinations(corporation)).to eq(['G24'])
+    end
+
+    it 'does not reach a town destination that an express train runs through without stopping' do
+      express = game.depot.upcoming.find { |train| train.name == '4E' }
+      game.buy_train(corporation, express, :free)
+
+      game.reach_destinations!([real_route(express, [], 'H25', 'G24', 'F23')])
+
+      expect(game.reached_destinations(corporation)).to be_empty
+    end
+
+    it 'reaches each destination once' do
+      game.reach_destinations!([real_route(trains[0], [], 'H25', 'G24', 'F23')])
+      game.reach_destinations!([real_route(trains[0], [], 'H25', 'G24', 'F23')])
+
+      expect(reach_logs.size).to eq(1)
+    end
+
+    context 'when the second destination is reached' do
+      before { corporation.share_price = game.stock_market.par_prices.find { |price| price.price == 100 } }
+
+      it 'places the reserved shares in the Bank Pool and pays their market value to the corporation' do
+        game.reserve_shares!(corporation)
+        reserved = corporation.reserved_shares
+
+        game.reach_destinations!([real_route(trains[0], [], 'H25', 'G24', 'F23')])
+
+        expect(game.share_pool.shares_of(corporation)).to be_empty
+        expect(corporation.cash).to eq(0)
+
+        game.reach_destinations!(linked_routes)
+
+        expect(game.share_pool.shares_of(corporation)).to match_array(reserved)
+        expect(reserved.map(&:buyable).uniq).to eq([true])
+        expect(corporation.reserved_shares).to be_empty
+        expect(corporation.cash).to eq(200)
+        expect(game.log.map(&:message).last).to eq(
+          "ENR's 2 reserved shares are placed in the Bank Pool; ENR receives 200 L"
+        )
+      end
+
+      it 'moves nothing while no shares are reserved' do
+        game.reach_destinations!(linked_routes)
+
+        expect(game.share_pool.shares_of(corporation)).to be_empty
+        expect(corporation.cash).to eq(0)
+      end
+    end
+
+    it 'is checked when routes are run' do
+      routes = linked_routes
+      round = double('round', 'routes=': nil, 'extra_revenue=': nil, routes: routes)
+      step = Engine::Game::G1892CT::Step::Route.new(game, round)
+
+      step.process_run_routes(Engine::Action::RunRoutes.new(corporation, routes: routes))
+
+      expect(game.reached_destinations(corporation)).to contain_exactly('D25', 'G24')
+    end
+  end
+
+  describe 'reserved shares' do
+    let(:corporation) { game.corporation_by_id('ENR') }
+
+    before do
+      pass_all
+      game.players.each { |player| game.bank.spend(500, player) }
+    end
+
+    it 'reserves two treasury shares when a corporation starts' do
+      start_in_stock_round(corporation)
+
+      expect(corporation.reserved_shares.size).to eq(2)
+      expect(corporation.reserved_shares.map(&:owner).uniq).to eq([corporation])
+      expect(corporation.reserved_shares.map(&:president).uniq).to eq([false])
+      expect(game.log.map(&:message)).to include('2 shares of ENR are reserved until both its destinations are reached')
+    end
+
+    it 'reserves no shares of corporations that have not started' do
+      expect(game.corporations.flat_map(&:reserved_shares)).to be_empty
+    end
+
+    it 'keeps the reserved shares out of the Investor Private' do
+      share_price = game.stock_market.par_prices.find { |price| price.price == 67 }
+      game.process_action(Engine::Action::Bid.new(game.current_entity, corporation: corporation, price: 140))
+      game.close_auctions!
+      game.start_corporation!(game.pending_presidents_shares.first, share_price)
+      game.start_investor!(corporation, 3)
+
+      expect(game.investor_company(corporation).shares.map(&:buyable).uniq).to eq([true])
+      expect(corporation.reserved_shares.map(&:owner).uniq).to eq([corporation])
+    end
+
+    it 'cannot be bought' do
+      start_in_stock_round(corporation)
+
+      buyable = corporation.shares_of(corporation).select(&:buyable)
+      expect(buyable.size).to eq(corporation.shares_of(corporation).size - 2)
+      expect(corporation.reserved_shares.map(&:to_bundle).map(&:buyable).uniq).to eq([false])
+    end
+
+    it 'counts as held by players for the sold out check' do
+      start_in_stock_round(corporation)
+      buyer = corporation.owner
+      game.share_pool.transfer_shares(Engine::ShareBundle.new(corporation.shares_of(corporation).select(&:buyable)), buyer)
+
+      expect(corporation.player_share_holders.values.sum).to eq(80)
+      expect(game.sold_out?(corporation)).to be(true)
+    end
+
+    it 'is not sold out while unreserved shares remain in the treasury' do
+      start_in_stock_round(corporation)
+
+      expect(game.sold_out?(corporation)).to be(false)
+    end
+
+    it 'names the reserved shares Reserved' do
+      expect(game.ipo_reserved_name).to eq('Reserved')
+    end
+  end
+
   describe 'Oil Bonus' do
     let(:corporation) { game.corporation_by_id('ENR') }
     let(:abu_rudeis) { game.hex_by_id('H25') }
@@ -1490,7 +1658,7 @@ describe Engine::Game::G1892CT::Game do
       game.players.each { |p| game.bank.spend(500, p) }
       start_in_stock_round(corporation)
       until corporation.floated?
-        share = corporation.shares_of(corporation).reject(&:president).first
+        share = game.available_treasury_shares(corporation).first
         game.process_action(Engine::Action::BuyShares.new(game.current_entity, shares: share, share_price: share.price))
       end
       pass_turn until step.is_a?(Engine::Game::G1892CT::Step::BuyTrain)
@@ -1784,7 +1952,7 @@ describe Engine::Game::G1892CT::Game do
     end
 
     def next_share
-      corporation.shares_of(corporation).reject(&:president).first
+      game.available_treasury_shares(corporation).first
     end
 
     def can_buy_next_share?(entity)
@@ -2115,7 +2283,7 @@ describe Engine::Game::G1892CT::Game do
         game.par_corporation(corporation, game.stock_market.par_prices.find { |price| price.price == 67 })
         corporation.ipoed = true
         2.times do
-          share = corporation.shares_of(corporation).reject(&:president).first
+          share = game.available_treasury_shares(corporation).first
           game.share_pool.transfer_shares(share.to_bundle, game.share_pool)
         end
       end
@@ -2163,7 +2331,7 @@ describe Engine::Game::G1892CT::Game do
         game.players.each { |p| game.bank.spend(500, p) }
         start_in_stock_round(corporation)
         until corporation.floated?
-          share = corporation.shares_of(corporation).reject(&:president).first
+          share = game.available_treasury_shares(corporation).first
           game.process_action(Engine::Action::BuyShares.new(game.current_entity, shares: share, share_price: share.price))
         end
         pass_turn until step.is_a?(Engine::Game::G1892CT::Step::BuyTrain)
@@ -2363,7 +2531,7 @@ describe Engine::Game::G1892CT::Game do
     it 'places an over-60% share of another player' do
       start_in_stock_round(enr)
       seller = enr.owner
-      enr.shares_of(enr).reject(&:president).first(5).each do |share|
+      game.available_treasury_shares(enr).first(5).each do |share|
         game.share_pool.transfer_shares(share.to_bundle, seller)
       end
       buyer = game.players.find { |p| p != seller }
@@ -2391,7 +2559,7 @@ describe Engine::Game::G1892CT::Game do
       it 'sells an over-60% share to the winner, paying the seller' do
         start_in_stock_round(enr)
         seller = enr.owner
-        enr.shares_of(enr).reject(&:president).first(5).each { |share| game.share_pool.transfer_shares(share.to_bundle, seller) }
+        game.available_treasury_shares(enr).first(5).each { |share| game.share_pool.transfer_shares(share.to_bundle, seller) }
         buyer = game.players.find { |p| p != seller }
         game.round.goto_entity!(buyer) while game.current_entity != buyer
         bid(enr, 105)
@@ -2490,7 +2658,7 @@ describe Engine::Game::G1892CT::Game do
         it 'does not let the seller of an over-60% share bid on it' do
           start_in_stock_round(enr)
           seller = enr.owner
-          enr.shares_of(enr).reject(&:president).first(5).each do |share|
+          game.available_treasury_shares(enr).first(5).each do |share|
             game.share_pool.transfer_shares(share.to_bundle, seller)
           end
           game.round.goto_entity!(game.players.find { |p| p != seller }) while game.current_entity == seller
@@ -2503,7 +2671,7 @@ describe Engine::Game::G1892CT::Game do
 
       describe 'selling' do
         def give_treasury_shares(corporation, holder, count)
-          corporation.shares_of(corporation).reject(&:president).first(count).each do |share|
+          game.available_treasury_shares(corporation).first(count).each do |share|
             game.share_pool.transfer_shares(share.to_bundle, holder)
           end
         end
@@ -2564,8 +2732,8 @@ describe Engine::Game::G1892CT::Game do
 
         it 'does not allow sales beyond the bank pool limit' do
           player = enter_auction_round
-          game.share_pool.transfer_shares(Engine::ShareBundle.new(enr.shares_of(enr).reject(&:president).first(5)),
-                                          game.share_pool)
+          shares = game.available_treasury_shares(enr) + player.shares_of(enr).reject(&:president)
+          shares.first(5).each { |share| game.share_pool.transfer_shares(share.to_bundle, game.share_pool) }
 
           expect(game.share_pool.percent_of(enr)).to eq(50)
           expect(step.actions(player)).to eq(%w[bid pass])
