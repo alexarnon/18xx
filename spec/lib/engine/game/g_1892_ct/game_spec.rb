@@ -1274,7 +1274,7 @@ describe Engine::Game::G1892CT::Game do
       expect([tile('CTS6').color, tile('CTS6').exits.sort]).to eq([:brown, [0, 1, 2, 3]])
       expect(tile('CTS6').towns.map { |t| t.revenue[:brown] }).to eq([20])
       expect(%w[CTS1 CTS2 CTS3 CTS4 CTS5 CTS6].map { |name| game.tiles.count { |t| t.name == name } })
-        .to eq([1, 2, 1, 1, 1, 1])
+        .to eq([1, 2, 1, 2, 1, 1])
     end
 
     it 'labels Port Sayid and Suez S' do

@@ -209,7 +209,7 @@ module Engine
             'code' => 'town=revenue:10;path=a:0,b:_0;path=a:3,b:_0;path=a:1,b:_0;label=S',
           },
           'CTS4' => {
-            'count' => 1,
+            'count' => 2,
             'color' => 'green',
             'code' => 'town=revenue:10;path=a:0,b:_0;path=a:5,b:_0;path=a:3,b:_0;label=S',
           },
