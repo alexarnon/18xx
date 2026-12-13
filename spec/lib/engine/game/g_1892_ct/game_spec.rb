@@ -1087,6 +1087,47 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  shared_context 'ENR track from Abu Rudeis to Cairo' do
+    let(:corporation) { game.corporation_by_id('ENR') }
+    let(:trains) { game.depot.upcoming.select { |train| train.name == '3T' }.take(2) }
+
+    def stop(hex_id)
+      tile = game.hex_by_id(hex_id).tile
+      (tile.cities + tile.towns + tile.offboards).first
+    end
+
+    def lay(hex_id, name, rotation)
+      hex = game.hex_by_id(hex_id)
+      tile = game.tiles.find { |t| t.name == name }
+      tile.rotate!(rotation)
+      game.update_tile_lists(tile, hex.tile)
+      hex.lay(tile)
+    end
+
+    def real_route(train, routes, *hex_ids)
+      Engine::Route.new(game, game.phase, train, routes: routes).tap do |route|
+        hex_ids.each { |hex_id| route.touch_node(stop(hex_id)) }
+      end
+    end
+
+    def linked_routes
+      routes = []
+      routes << real_route(trains[0], routes, 'H25', 'G24', 'F23')
+      routes << real_route(trains[1], routes, 'F23', 'E24', 'D25')
+    end
+
+    before do
+      lay('H25', '57', 2)
+      lay('G24', '4', 2)
+      lay('F23', '6', 5)
+      lay('E24', '4', 1)
+      lay('D25', '57', 1)
+      game.graph.clear
+      stop('F23').place_token(corporation, corporation.tokens.first, free: true, check_tokenable: false)
+      trains.each { |train| game.buy_train(corporation, train, :free) }
+    end
+  end
+
   describe 'destination markers' do
     def marker_names(hex_id)
       game.hex_by_id(hex_id).tile.icons.map(&:name)
@@ -1187,39 +1228,9 @@ describe Engine::Game::G1892CT::Game do
     end
 
     context 'with trains running on laid track' do
-      let(:trains) { game.depot.upcoming.select { |train| train.name == '3T' }.take(2) }
+      include_context 'ENR track from Abu Rudeis to Cairo'
 
-      def lay(hex_id, name, rotation)
-        hex = game.hex_by_id(hex_id)
-        tile = game.tiles.find { |t| t.name == name }
-        tile.rotate!(rotation)
-        game.update_tile_lists(tile, hex.tile)
-        hex.lay(tile)
-      end
-
-      def real_route(train, routes, *hex_ids)
-        Engine::Route.new(game, game.phase, train, routes: routes).tap do |route|
-          hex_ids.each { |hex_id| route.touch_node(stop(hex_id)) }
-        end
-      end
-
-      def linked_routes
-        routes = []
-        routes << real_route(trains[0], routes, 'H25', 'G24', 'F23')
-        routes << real_route(trains[1], routes, 'F23', 'E24', 'D25')
-      end
-
-      before do
-        lay('H25', '57', 2)
-        lay('G24', '4', 2)
-        lay('F23', '6', 5)
-        lay('E24', '4', 1)
-        lay('D25', '57', 1)
-        game.graph.clear
-        stop('F23').place_token(corporation, corporation.tokens.first, free: true, check_tokenable: false)
-        game.place_oil_fields_token!(abu_rudeis)
-        trains.each { |train| game.buy_train(corporation, train, :free) }
-      end
+      before { game.place_oil_fields_token!(abu_rudeis) }
 
       it 'adds the bonus of the whole set to the revenue of the route that stops at Abu Rudeis' do
         abu_route, linked_route = linked_routes
