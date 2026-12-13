@@ -122,6 +122,33 @@ module Engine
           '909' => 1,
           '911' => 2,
           '915' => 1,
+          'CTC1' => {
+            'count' => 1,
+            'color' => 'yellow',
+            'code' => 'city=revenue:20;path=a:1,b:_0;path=a:5,b:_0;label=C',
+          },
+          'CTC2' => {
+            'count' => 1,
+            'color' => 'yellow',
+            'code' => 'city=revenue:20;path=a:2,b:_0;path=a:5,b:_0;label=C',
+          },
+          'CTC3' => {
+            'count' => 1,
+            'color' => 'green',
+            'code' => 'city=revenue:40;path=a:1,b:_0;path=a:2,b:_0;path=a:5,b:_0;label=C',
+          },
+          'CTC4' => {
+            'count' => 1,
+            'color' => 'brown',
+            'code' => 'city=revenue:60,slots:2;label=C;'\
+                      'path=a:1,b:_0;path=a:2,b:_0;path=a:3,b:_0;path=a:4,b:_0;path=a:5,b:_0',
+          },
+          'CTC5' => {
+            'count' => 1,
+            'color' => 'gray',
+            'code' => 'city=revenue:80,slots:3;label=C;'\
+                      'path=a:1,b:_0;path=a:2,b:_0;path=a:3,b:_0;path=a:4,b:_0;path=a:5,b:_0',
+          },
           'CTH1' => {
             'count' => 1,
             'color' => 'yellow',

@@ -1179,6 +1179,11 @@ describe Engine::Game::G1892CT::Game do
       '296' => [:green, 'Z', 50, 2],
       '297' => [:brown, 'Z', 60, 3],
       '290' => [:gray, 'Z', 70, 3],
+      'CTC1' => [:yellow, 'C', 20, 1],
+      'CTC2' => [:yellow, 'C', 20, 1],
+      'CTC3' => [:green, 'C', 40, 1],
+      'CTC4' => [:brown, 'C', 60, 2],
+      'CTC5' => [:gray, 'C', 80, 3],
       'CTH1' => [:yellow, 'H', 20, 2],
       'CTH2' => [:yellow, 'H', 20, 2],
       'CTH3' => [:green, 'H', 30, 2],
@@ -1254,6 +1259,19 @@ describe Engine::Game::G1892CT::Game do
         'CTH5' => [[0, 2, 4, 5]],
         'CTH6' => [[0, 2, 4, 5]],
       )
+    end
+
+    it 'chains C upgrades from yellow to gray' do
+      cairo = game.hex_by_id('D25').tile
+
+      expect(%w[CTC1 CTC2].map { |name| game.upgrades_to?(cairo, tile(name)) }).to all(be(true))
+      expect(%w[CTC1 CTC2].map { |name| game.upgrades_to?(tile(name), tile('CTC3')) }).to all(be(true))
+      expect(game.upgrades_to?(tile('CTC3'), tile('CTC4'))).to be(true)
+      expect(game.upgrades_to?(tile('CTC4'), tile('CTC5'))).to be(true)
+    end
+
+    it 'gives brown and gray Cairo five exits' do
+      expect(%w[CTC4 CTC5].map { |name| tile(name).exits.sort }).to all(eq([1, 2, 3, 4, 5]))
     end
 
     it 'chains H upgrades from yellow to gray' do
