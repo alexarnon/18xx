@@ -1330,6 +1330,48 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'Cairo and Haifa upgrade costs' do
+    let(:builder) { game.corporation_by_id('ENR') }
+    let(:player) { game.players.first }
+    let(:mtb) { game.company_by_id('Mt&B') }
+
+    def build(tile_name, hex_id)
+      tile = game.tiles.find { |t| t.name == tile_name }
+      action = Engine::Action::LayTile.new(builder, tile: tile, hex: game.hex_by_id(hex_id), rotation: 0)
+      game.instance_variable_set(:@loading, true)
+      Engine::Game::G1892CT::Step::Track.new(game, game.round).lay_tile(action)
+    ensure
+      game.instance_variable_set(:@loading, false)
+    end
+
+    def cost_of(tile_name, hex_id)
+      cash = builder.cash
+      build(tile_name, hex_id)
+      cash - builder.cash
+    end
+
+    before do
+      game.bank.spend(500, builder)
+      mtb.owner.companies.delete(mtb) if mtb.owner.respond_to?(:companies)
+      mtb.owner = player
+      player.companies << mtb
+    end
+
+    it 'charges the hex cost, then 40 per Cairo upgrade and 50 from brown to gray, without paying Mt&B' do
+      cash = player.cash
+
+      expect(%w[CTC1 CTC3 CTC4 CTC5].map { |name| cost_of(name, 'D25') }).to eq([30, 40, 40, 50])
+      expect(player.cash).to eq(cash)
+    end
+
+    it 'charges 40 per Haifa lay and pays Mt&B 10 for each one as a mountain cost' do
+      cash = player.cash
+
+      expect(%w[CTH1 CTH3 CTH5 CTH6].map { |name| cost_of(name, 'L15') }).to eq([40, 40, 40, 40])
+      expect(player.cash).to eq(cash + 40)
+    end
+  end
+
   describe 'DLEg' do
     let(:company) { game.company_by_id('DLEg') }
     let(:suez) { game.hex_by_id('G24') }

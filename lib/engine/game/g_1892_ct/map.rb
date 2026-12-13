@@ -124,22 +124,22 @@ module Engine
           'CTC1' => {
             'count' => 1,
             'color' => 'yellow',
-            'code' => 'city=revenue:20;path=a:1,b:_0;path=a:5,b:_0;label=C',
+            'code' => 'city=revenue:20;path=a:1,b:_0;path=a:5,b:_0;label=C;upgrade=cost:40',
           },
           'CTC2' => {
             'count' => 1,
             'color' => 'yellow',
-            'code' => 'city=revenue:20;path=a:2,b:_0;path=a:5,b:_0;label=C',
+            'code' => 'city=revenue:20;path=a:2,b:_0;path=a:5,b:_0;label=C;upgrade=cost:40',
           },
           'CTC3' => {
             'count' => 1,
             'color' => 'green',
-            'code' => 'city=revenue:40;path=a:1,b:_0;path=a:2,b:_0;path=a:5,b:_0;label=C',
+            'code' => 'city=revenue:40;path=a:1,b:_0;path=a:2,b:_0;path=a:5,b:_0;label=C;upgrade=cost:40',
           },
           'CTC4' => {
             'count' => 1,
             'color' => 'brown',
-            'code' => 'city=revenue:60,slots:2;label=C;'\
+            'code' => 'city=revenue:60,slots:2;label=C;upgrade=cost:50;'\
                       'path=a:1,b:_0;path=a:2,b:_0;path=a:3,b:_0;path=a:4,b:_0;path=a:5,b:_0',
           },
           'CTC5' => {
@@ -151,27 +151,32 @@ module Engine
           'CTH1' => {
             'count' => 1,
             'color' => 'yellow',
-            'code' => 'city=revenue:20,slots:2;path=a:2,b:_0;path=a:4,b:_0;label=H',
+            'code' => 'city=revenue:20,slots:2;path=a:2,b:_0;path=a:4,b:_0;label=H;'\
+                      'upgrade=cost:40,terrain:mountain',
           },
           'CTH2' => {
             'count' => 1,
             'color' => 'yellow',
-            'code' => 'city=revenue:20,slots:2;path=a:2,b:_0;path=a:5,b:_0;label=H',
+            'code' => 'city=revenue:20,slots:2;path=a:2,b:_0;path=a:5,b:_0;label=H;'\
+                      'upgrade=cost:40,terrain:mountain',
           },
           'CTH3' => {
             'count' => 1,
             'color' => 'green',
-            'code' => 'city=revenue:30,slots:2;path=a:2,b:_0;path=a:4,b:_0;path=a:5,b:_0;label=H',
+            'code' => 'city=revenue:30,slots:2;path=a:2,b:_0;path=a:4,b:_0;path=a:5,b:_0;label=H;'\
+                      'upgrade=cost:40,terrain:mountain',
           },
           'CTH4' => {
             'count' => 1,
             'color' => 'green',
-            'code' => 'city=revenue:30,slots:2;path=a:0,b:_0;path=a:2,b:_0;path=a:5,b:_0;label=H',
+            'code' => 'city=revenue:30,slots:2;path=a:0,b:_0;path=a:2,b:_0;path=a:5,b:_0;label=H;'\
+                      'upgrade=cost:40,terrain:mountain',
           },
           'CTH5' => {
             'count' => 1,
             'color' => 'brown',
-            'code' => 'city=revenue:50,slots:3;path=a:0,b:_0;path=a:2,b:_0;path=a:4,b:_0;path=a:5,b:_0;label=H',
+            'code' => 'city=revenue:50,slots:3;label=H;upgrade=cost:40,terrain:mountain;'\
+                      'path=a:0,b:_0;path=a:2,b:_0;path=a:4,b:_0;path=a:5,b:_0',
           },
           'CTH6' => {
             'count' => 1,
