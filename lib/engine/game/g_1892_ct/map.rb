@@ -169,13 +169,14 @@ module Engine
                       'border=edge:5,type:water,cost:40',
             ['P9'] => 'city=revenue:0;border=edge:2,type:water,cost:40',
           },
+          gray: {
+            %w[M28 N29 O28 O30] => '',
+          },
           yellow: {
             ['B21'] => 'city=revenue:20;label=Z;path=a:5,b:_0',
           },
-          red: {
-            ['A22'] => 'offboard=revenue:yellow_20|gray_30|diesel_50;path=a:4,b:_0;path=a:5,b:_0',
+          blue: {
             ['B19'] => 'offboard=revenue:yellow_20|green_30|brown_40|gray_50;path=a:0,b:_0',
-            ['D31'] => 'offboard=revenue:yellow_20|green_30|gray_40|diesel_50;path=a:3,b:_0',
             ['G20'] => 'offboard=revenue:yellow_30|green_40|brown_50;path=a:0,b:_0',
             ['G26'] => 'offboard=revenue:gray_10|diesel_40;path=a:4,b:_0',
             ['I20'] => 'offboard=revenue:yellow_10|gray_20|diesel_10;path=a:0,b:_0',
@@ -186,6 +187,10 @@ module Engine
             ['L27'] => 'offboard=revenue:yellow_10|brown_20;path=a:3,b:_0',
             ['M6'] => 'offboard=revenue:yellow_10|diesel_20;path=a:4,b:_0',
             ['M8'] => 'offboard=revenue:yellow_20|gray_10|diesel_30;path=a:5,b:_0',
+          },
+          red: {
+            ['A22'] => 'offboard=revenue:yellow_20|gray_30|diesel_50;path=a:4,b:_0;path=a:5,b:_0',
+            ['D31'] => 'offboard=revenue:yellow_20|green_30|gray_40|diesel_50;path=a:3,b:_0',
             ['N3'] => 'city=revenue:0;offboard=revenue:yellow_20|green_30|brown_40|gray_30;path=a:0,b:_0',
             ['P3'] => 'offboard=revenue:yellow_20|green_30|brown_50|gray_40;path=a:1,b:_0',
             ['P13'] => 'city=revenue:0,slots:2;offboard=revenue:yellow_30|green_40|brown_50;path=a:2,b:_0',
