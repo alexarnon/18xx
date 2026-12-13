@@ -1192,6 +1192,9 @@ describe Engine::Game::G1892CT::Game do
       'CTH6' => [:gray, 'H', 70, 3],
       'CTK1' => [:yellow, 'K', 20, 1],
       'CTK2' => [:brown, 'K', 50, 2],
+      'CTY1' => [:green, 'Y', 40, 2],
+      'CTY2' => [:brown, 'Y', 50, 1],
+      '801' => [:brown, 'Y', 50, 2],
       '588' => [:gray, 'K', 60, 2],
     }.each do |name, (color, label, revenue, slots)|
       it "defines ##{name} as a #{color} #{label} city at #{revenue} with #{slots} slot(s)" do
@@ -1282,6 +1285,44 @@ describe Engine::Game::G1892CT::Game do
       expect(%w[CTH3 CTH4].map { |name| game.upgrades_to?(tile('CTH2'), tile(name)) }).to all(be(true))
       expect(%w[CTH3 CTH4].map { |name| game.upgrades_to?(tile(name), tile('CTH5')) }).to all(be(true))
       expect(game.upgrades_to?(tile('CTH5'), tile('CTH6'))).to be(true)
+    end
+
+    it 'upgrades Beirut through green CTY1 with two slots' do
+      beirut = game.hex_by_id('M12')
+      cty1 = tile('CTY1')
+      exit_sets = (0..5).map { |r| cty1.rotate!(r).exits.sort }.uniq
+
+      expect(game.upgrades_to?(tile('202'), cty1)).to be(true)
+      expect(exit_sets.select { |exits| (exits - beirut.neighbors.keys).empty? }).to eq([[0, 2, 4]])
+    end
+
+    it 'upgrades Beirut from green 579 to brown CTY2 on the same exits' do
+      expect(game.upgrades_to?(tile('579'), tile('CTY2'))).to be(true)
+      expect(tile('CTY2').exits.sort).to eq(tile('579').exits.sort)
+    end
+
+    it 'does not let blocking CTY2 replace the two-slot CTY1' do
+      expect(game.upgrades_to?(tile('CTY1'), tile('CTY2'))).to be(false)
+    end
+
+    it 'finds CTY1 -> CTY2 as the only upgrade in the tile set that would lose city slots' do
+      losing = game.tiles.uniq(&:name).combination(2).flat_map { |a, b| [[a, b], [b, a]] }.select do |from, to|
+        Engine::Tile::COLORS.index(to.color) == Engine::Tile::COLORS.index(from.color) + 1 &&
+          from.label == to.label && !from.cities.empty? && !to.cities.empty? &&
+          (0..5).any? { |r| (from.exits - to.exits.map { |e| (e + r) % 6 }).empty? } &&
+          game.loses_city_slots?(from, to)
+      end
+
+      expect(losing.map { |from, to| "#{from.name}->#{to.name}" }).to eq(['CTY1->CTY2'])
+    end
+
+    it 'upgrades Amman from green 207 to brown 801' do
+      amman = game.hex_by_id('N17')
+      brown = tile('801')
+      exit_sets = (0..5).map { |r| brown.rotate!(r).exits.sort }.uniq
+
+      expect(game.upgrades_to?(tile('207'), brown)).to be(true)
+      expect(exit_sets.select { |exits| (exits - amman.neighbors.keys).empty? }).to eq([[0, 3, 4, 5]])
     end
 
     it 'has no OO tiles' do
