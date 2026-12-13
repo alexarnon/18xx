@@ -1953,6 +1953,15 @@ describe Engine::Game::G1892CT::Game do
         expect(run(route('H25', 'D25'))).to eq([30])
       end
 
+      it 'pays for each listed city, including Amman' do
+        expect(run(route('H25', 'N17'))).to eq([10])
+      end
+
+      it 'lists the cities named in the SSSC description' do
+        names = Engine::Game::G1892CT::Game::OIL_BONUS_HEXES.map { |id| game.hex_by_id(id).location_name }
+        expect(game.company_by_id('SSSC').desc).to include("#{names[0..-2].join(', ')} and #{names.last}.")
+      end
+
       it 'pays for a destination that is not a listed city' do
         expect(run(route('H25', 'G24'))).to eq([10])
       end
