@@ -936,8 +936,8 @@ describe Engine::Game::G1892CT::Game do
       expect(game.hexes.flat_map { |hex| hex.tile.icons.map(&:name) }).not_to include('port')
     end
 
-    it 'prints track from the coastal cities, Suez and O26 towards their neighbours' do
-      { 'L17' => 2, 'L15' => 2, 'O26' => 5, 'G24' => 1 }.each do |hex_id, edge|
+    it 'prints track from the coastal cities and O26 towards their neighbours' do
+      { 'L17' => 2, 'L15' => 2, 'O26' => 5 }.each do |hex_id, edge|
         expect(game.hex_by_id(hex_id).tile.paths.flat_map(&:exits)).to eq([edge])
       end
     end
@@ -953,8 +953,29 @@ describe Engine::Game::G1892CT::Game do
       expect(track.old_paths_maintained?(hex, tile)).to be(false)
     end
 
-    it 'marks the Hama-Homs link with stubs' do
-      expect(%w[P7 P9].map { |id| game.hex_by_id(id).tile.stubs.map(&:edge) }).to eq([[0], [3]])
+    it 'marks Suez and the Hama-Homs link with stubs but no track' do
+      hexes = %w[G24 P7 P9].map { |id| game.hex_by_id(id).tile }
+
+      expect(hexes.map { |tile| tile.stubs.map(&:edge) }).to eq([[1], [0], [3]])
+      expect(hexes.flat_map(&:paths)).to be_empty
+    end
+
+    it 'requires a tile laid on a stubbed hex to exit through its stubs' do
+      { 'G24' => ['4', 1, 0], 'P7' => ['57', 0, 1], 'P9' => ['57', 0, 1] }.each do |hex_id, (name, legal, illegal)|
+        hex = game.hex_by_id(hex_id)
+        tile = game.tiles.find { |t| t.name == name }
+
+        tile.rotate!(legal)
+        expect(game.legal_tile_rotation?(nil, hex, tile)).to be(true), hex_id
+        tile.rotate!(illegal)
+        expect(game.legal_tile_rotation?(nil, hex, tile)).to be(false), hex_id
+      end
+    end
+
+    it 'prints Alexandria on a white hex with its city, Z label and track' do
+      tile = game.hex_by_id('B21').tile
+
+      expect([tile.color, tile.label.to_s, tile.cities.first.revenue[:yellow], tile.exits]).to eq([:white, 'Z', 20, [5]])
     end
 
     it 'makes the grey desert hexes uncrossable and unbuildable' do
