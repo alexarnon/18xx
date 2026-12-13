@@ -1915,6 +1915,30 @@ describe Engine::Game::G1892CT::Game do
       expect(game.sold_out?(corporation)).to be(false)
     end
 
+    it 'counts shares held by a bank-owned Investor Private for the sold out check' do
+      share_price = game.stock_market.par_prices.find { |price| price.price == 67 }
+      game.process_action(Engine::Action::Bid.new(game.current_entity, corporation: corporation, price: 140))
+      game.close_auctions!
+      game.start_corporation!(game.pending_presidents_shares.first, share_price)
+      game.start_investor!(corporation, 2)
+      buyer = corporation.owner
+      game.share_pool.transfer_shares(Engine::ShareBundle.new(corporation.shares_of(corporation).select(&:buyable)), buyer)
+
+      expect(game.investor_company(corporation).owner).to eq(game.bank)
+      expect(game.investor_percent(corporation)).to eq(20)
+      expect(game.sold_out?(corporation)).to be(true)
+    end
+
+    it 'is not sold out while a share is in the Bank Pool' do
+      start_in_stock_round(corporation)
+      buyer = corporation.owner
+      treasury = corporation.shares_of(corporation).select(&:buyable)
+      game.share_pool.transfer_shares(Engine::ShareBundle.new(treasury[0..-2]), buyer)
+      game.share_pool.transfer_shares(treasury.last.to_bundle, game.share_pool)
+
+      expect(game.sold_out?(corporation)).to be(false)
+    end
+
     it 'names the reserved shares Reserved' do
       expect(game.ipo_reserved_name).to eq('Reserved')
     end
@@ -2564,6 +2588,12 @@ describe Engine::Game::G1892CT::Game do
       game.sold_out_stock_movement(corporation)
 
       expect(corporation.share_price.coordinates).to eq([2, 3])
+    end
+
+    it 'logs the sell out' do
+      game.sold_out_stock_movement(corporation)
+
+      expect(game.log.map(&:message)).to include("#{corporation.name} is sold out and moves up 2 times")
     end
   end
 
@@ -3770,6 +3800,42 @@ describe Engine::Game::G1892CT::Game do
 
       pass_turn
       expect(round_name).to eq('Loan')
+    end
+  end
+
+  describe 'sold out check' do
+    let(:corporation) { game.corporation_by_id('ENR') }
+
+    before do
+      pass_all
+      game.players.each { |player| game.bank.spend(500, player) }
+      start_in_stock_round(corporation)
+      buyable = corporation.shares_of(corporation).select(&:buyable)
+      game.share_pool.transfer_shares(Engine::ShareBundle.new(buyable), corporation.owner)
+    end
+
+    def finish_stock_round
+      pass_turn while game.round.is_a?(Engine::Round::Stock)
+    end
+
+    it 'moves a sold out corporation up on the transition to the operating rounds' do
+      finish_stock_round
+      messages = game.log.map(&:message)
+
+      expect(corporation.share_price.price).to eq(75)
+      expect(messages.index('ENR is sold out and moves up once'))
+        .to be > messages.index('No items were auctioned in the Auction Round => Operating Rounds')
+    end
+
+    it 'skips the check when the stock round loops back to the loan round' do
+      company = game.buyable_bank_owned_companies.first
+      game.process_action(Engine::Action::Bid.new(game.current_entity, company: company, price: company.value))
+      finish_stock_round
+      pass_until_round(Engine::Game::G1892CT::Round::Loan)
+
+      expect(game.sold_out?(corporation)).to be(true)
+      expect(corporation.share_price.price).to eq(67)
+      expect(game.log.map(&:message)).not_to include('ENR is sold out and moves up once')
     end
   end
 end
