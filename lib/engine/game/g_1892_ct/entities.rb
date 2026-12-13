@@ -116,8 +116,9 @@ module Engine
             name: 'Mountain & Bridge Specialists',
             value: 20,
             revenue: 10,
-            desc: 'Owner receives 10 from the bank whenever any yellow tile is built on a mountain hex, '\
-                  'and whenever any tile pays to cross a river bridge or a ridge tunnel.',
+            desc: 'Owner receives 10 from the bank whenever any tile pays a mountain cost (a yellow tile '\
+                  'on a mountain hex, or any Haifa upgrade), and whenever any tile pays to cross a river '\
+                  'bridge or a ridge tunnel.',
             sym: 'Mt&B',
             type: :green,
             color: nil,
