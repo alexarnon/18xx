@@ -17,6 +17,31 @@ module Engine
         GAME_TITLE = '1892CT'
 
         PLAYER_RANGE = [3, 5].freeze
+
+        OPTIONAL_RULES = [
+          {
+            sym: :core_only,
+            short_name: 'Privates: Core only',
+            desc: 'Only the Core privates are in play (CTCo, BTLC, SCMC, DT&E, CdCS, DLEg, SSSC)',
+          },
+          {
+            sym: :core_optional_1,
+            short_name: 'Privates: Core + Optional 1',
+            desc: 'Core privates plus Optional 1 (ATCo, 2PT, SD&O, Mt&B, 3TR)',
+          },
+          {
+            sym: :core_optional_2,
+            short_name: 'Privates: Core + Optional 2',
+            desc: 'Core privates plus Optional 2 (PhSN, DALi, ANCo)',
+          },
+          {
+            sym: :core_random,
+            short_name: 'Privates: Core + random Optionals',
+            desc: 'Core privates plus 3 random Optional 1 privates and 2 random Optional 2 privates',
+          },
+        ].freeze
+
+        MUTEX_RULES = [%i[core_only core_optional_1 core_optional_2 core_random]].freeze
       end
     end
   end
