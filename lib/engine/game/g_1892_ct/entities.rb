@@ -331,6 +331,11 @@ module Engine
           'JVR' => %w[O14 M18],
           'PR' => %w[L17 G22],
         }.freeze
+
+        OPTIONAL_PRIVATE_GROUPS = {
+          optional_1: %w[ATCo 2PT SD&O Mt&B 3TR],
+          optional_2: %w[PhSN DALi ANCo],
+        }.freeze
       end
     end
   end
