@@ -19,7 +19,7 @@ module Engine
         include StubsAreRestricted
 
         attr_reader :reserved_train, :auction_items, :pending_presidents_shares, :pending_investor_corporation,
-                    :loan_pool
+                    :loan_pool, :bom_last_dividend
 
         COMPANY_CLASS = G1892CT::Company
         PLAYER_CLASS = G1892CT::Player
@@ -97,7 +97,7 @@ module Engine
           {
             name: 'E',
             on: '2D+2',
-            train_limit: 2,
+            train_limit: 3,
             tiles: %i[yellow green brown],
             operating_rounds: 2,
             status: %w[can_buy_companies can_buy_companies_from_other_players],
@@ -249,10 +249,12 @@ module Engine
         MULTIPLE_BUY_PRESIDENT_SHARES = 2
         AUCTION_SLOTS = 4
         BID_MULTIPLE = 5
+        DIVIDEND_MULTIPLE = 10
         SHARE_AUCTION_MIN_PERCENT_OF_CMV = 150
         AUCTIONABLE_HOLDING_PERCENT = 60
         MULTIPLE_BUY_SOLD_OUT_MOVES = 2
         INVESTOR_SHARE_OPTIONS = [0, 1, 2, 3].freeze
+        INVESTOR_DIVIDEND_PERCENT = 50
         RESERVED_SHARES = 2
         LOAN_TABLE = [[5, 4], [10, 4], [15, 6], [20, 6], [30, 5], [40, 5], [50, 20]].freeze
         VOLUNTARY_LOAN_LIMITS = { yellow: 5, green: 7, brown: 8, black: 5, gray: 10 }.freeze
@@ -279,6 +281,7 @@ module Engine
           @pending_investor_corporation = nil
           @auctioned_items = false
           @wwi = false
+          @bom_last_dividend = nil
           setup_bom
           setup_destinations
         end
@@ -768,7 +771,7 @@ module Engine
         end
 
         def auctionable_company?(company)
-          !investor?(company) && buyable_bank_owned_companies.include?(company) && !auction_item_for(company)
+          buyable_bank_owned_companies.include?(company) && !auction_item_for(company)
         end
 
         def auctionable_presidents_share?(corporation)
@@ -806,6 +809,11 @@ module Engine
 
         def round_up_to_bid_multiple(amount)
           (amount.to_f / bid_multiple).ceil * bid_multiple
+        end
+
+        def round_down_to_dividend_multiple(amount)
+          multiple = self.class::DIVIDEND_MULTIPLE
+          (amount.to_f / multiple).floor * multiple
         end
 
         def committed_cash(player)
@@ -931,6 +939,22 @@ module Engine
           company.owner = @bank
           @log << "#{company.name} starts in the Bank Pool with #{num_shares * shares.first.percent}% of "\
                   "#{corporation.name}; #{corporation.name} receives #{format_currency(amount)}"
+        end
+
+        def pay_investor_dividend!(corporation, per_share)
+          company = investor_company(corporation)
+          return if !company || company.closed?
+
+          owner = company.owner
+          return if !owner || owner == @bank
+
+          paid = (company.num_shares_of(corporation, ceil: false) * per_share).ceil
+          amount = round_down_to_dividend_multiple(paid * self.class::INVESTOR_DIVIDEND_PERCENT / 100.0)
+          return unless amount.positive?
+
+          @bank.spend(amount, owner)
+          @log << "#{owner.name} receives #{format_currency(amount)} from #{company.name} "\
+                  "(#{self.class::INVESTOR_DIVIDEND_PERCENT}% of #{format_currency(paid)})"
         end
 
         def multiple_buy_president_shares
@@ -1142,12 +1166,13 @@ module Engine
         end
 
         def bom_dividend
-          (bom.cash / 20.0).floor * 10
+          round_down_to_dividend_multiple(bom.cash / 2.0)
         end
 
         def pay_bom_dividend!
           collected = bom.cash
           dividend = bom_dividend
+          @bom_last_dividend = dividend
           @log << "#{bom.name} collected #{format_currency(collected)} interest and pays a dividend of "\
                   "#{format_currency(dividend)} (#{format_currency((dividend / 10.0).floor)} per share)"
           bom.player_share_holders.each do |holder, percent|

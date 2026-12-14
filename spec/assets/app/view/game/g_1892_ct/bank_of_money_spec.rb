@@ -1,0 +1,45 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+require 'view/game/g_1892_ct/bank_of_money'
+
+describe View::Game::G1892CT::BankOfMoney do
+  let(:game) { Engine::Game::G1892CT::Game.new(%w[Alice Bob Carol], seed: 1) }
+  let(:bom) { game.bom }
+  let(:component) { described_class.new(nil, corporation: bom, game: game) }
+
+  def strings(node, found = [])
+    case node
+    when String
+      found << node
+    when Array
+      node.each { |part| strings(part, found) }
+    end
+    found
+  end
+
+  before do
+    allow(component).to receive(:h) { |tag, props = {}, children = nil| [tag, props, children] }
+    %i[render_title render_shares render_loans].each do |section|
+      allow(component).to receive(section).and_return(section.to_s)
+    end
+  end
+
+  it 'omits the last run before the first dividend' do
+    expect(strings(component.render)).not_to include('Last Run: ')
+  end
+
+  it 'shows the last dividend as the last run' do
+    game.bank.spend(90, bom)
+    game.pay_bom_dividend!
+
+    expect(strings(component.render)).to include('Last Run: ', game.format_currency(40))
+  end
+
+  it 'shows the notice in its own row only when there is one' do
+    expect(strings(component.render)).not_to include('WWI')
+
+    allow(game).to receive(:bank_of_money_notice).and_return('WWI')
+    expect(strings(component.render)).to include('WWI')
+  end
+end
