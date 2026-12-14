@@ -800,7 +800,39 @@ module Engine
         end
 
         def company_status_str(company)
-          auction_bid_str(company)
+          auction_bid_str(company) || upcoming_status_str(company)
+        end
+
+        def upcoming_status_str(company)
+          return if company.owner != @bank || company_available?(company)
+
+          "Available in #{availability_label(company.type)}"
+        end
+
+        def availability_label(color)
+          phase = @phase.phases.find { |p| p[:tiles].include?(color) }
+          "#{color.to_s.capitalize} (phase #{phase[:name]})"
+        end
+
+        def upcoming_colors
+          @phase.phases.flat_map { |p| p[:tiles] }.uniq - @phase.tiles
+        end
+
+        def timeline
+          upcoming_colors.filter_map do |color|
+            corporations = @corporations.select { |c| c.type == color && !c.ipoed }.map(&:id)
+            privates = @companies.select { |c| c.type == color && c.owner == @bank }.map(&:id)
+            next if corporations.empty? && privates.empty?
+
+            parts = []
+            parts << "Corporations: #{corporations.join(', ')}" unless corporations.empty?
+            parts << "Privates: #{privates.join(', ')}" unless privates.empty?
+            "#{availability_label(color)}: #{parts.join('. ')}"
+          end
+        end
+
+        def unowned_purchasable_companies(_entity)
+          @companies.select { |company| company.owner == @bank }
         end
 
         def auctionable_company?(company)
