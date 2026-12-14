@@ -160,6 +160,37 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'upcoming display' do
+    it 'lists upcoming corporations and privates by phase colour' do
+      expect(game.timeline).to eq([
+        'Green (phase B): Corporations: ER, TSL. Privates: BTLC, SCMC, DT&E, CdCS, SD&O, Mt&B, DALi, 3TR',
+        'Brown (phase D): Corporations: HJZ, JVR. Privates: DLEg, SSSC',
+        'Gray (phase G): Corporations: PR. Privates: ANCo',
+      ])
+    end
+
+    it 'drops a colour from the timeline once it is available' do
+      game.phase.next!
+      expect(game.timeline.map { |line| line.split(':').first }).to eq(['Brown (phase D)', 'Gray (phase G)'])
+    end
+
+    it 'lists only the privates in play' do
+      core_only = described_class.new(%w[a b c], seed: 1, optional_rules: [:core_only])
+      expect(core_only.timeline.last).to eq('Gray (phase G): Corporations: PR')
+    end
+
+    it 'shows upcoming privates among the bank-held companies' do
+      expect(game.unowned_purchasable_companies(nil).map(&:sym)).to include('BTLC', 'ANCo')
+    end
+
+    it 'labels privates not yet available with their colour' do
+      expect(game.company_status_str(game.company_by_id('BTLC'))).to eq('Available in Green (phase B)')
+      expect(game.company_status_str(game.company_by_id('ATCo'))).to be_nil
+      game.phase.next!
+      expect(game.company_status_str(game.company_by_id('BTLC'))).to be_nil
+    end
+  end
+
   describe 'loan round' do
     def step
       game.round.active_step
