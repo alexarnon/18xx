@@ -13,7 +13,11 @@ module Engine
 
         GAME_DESIGNER = 'AA'
         GAME_LOCATION = 'Levant & Egypt'
-        GAME_RULES_URL = ''
+        GAME_RULES_URL = {
+          'Tester Rules [MD]' => 'https://codeberg.org/alexarnon/1892CT/raw/branch/master/resources/docs/1892CT_TESTER_RULES.md',
+          'Tester Rules [PDF]' => 'https://codeberg.org/alexarnon/1892CT/raw/branch/master/resources/docs/1892CT_TESTER_RULES.pdf',
+          'Full Rules [PDF, probably outdated]' => 'https://codeberg.org/alexarnon/1892CT/raw/branch/master/resources/docs/1892CT-rules-tmp-15.pdf',
+        }.freeze
         GAME_TITLE = '1892CT'
 
         PLAYER_RANGE = [3, 5].freeze
