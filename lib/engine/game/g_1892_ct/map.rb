@@ -295,7 +295,7 @@ module Engine
             %w[D23 K18] => 'town=revenue:0;upgrade=cost:50,terrain:swamp',
             ['G22'] => 'town=revenue:0;label=S;'\
                        'border=edge:0,type:impassable,color:blue;border=edge:5,type:impassable,color:blue',
-            ['G24'] => 'town=revenue:0;label=label:S,loc:5.5;stub=edge:1;'\
+            ['G24'] => 'town=revenue:10;path=a:1,b:_0;label=label:S,loc:5.5;'\
                        'border=edge:3,type:impassable,color:blue;border=edge:4,type:impassable,color:blue',
             ['H23'] => 'upgrade=cost:20,terrain:desert;'\
                        'border=edge:1,type:impassable,color:blue;border=edge:2,type:impassable,color:blue',

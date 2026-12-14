@@ -978,15 +978,34 @@ describe Engine::Game::G1892CT::Game do
       expect(track.old_paths_maintained?(hex, tile)).to be(false)
     end
 
-    it 'marks Suez and the Hama-Homs link with stubs but no track' do
-      hexes = %w[G24 P7 P9].map { |id| game.hex_by_id(id).tile }
+    it 'marks the Hama-Homs link with stubs but no track' do
+      hexes = %w[P7 P9].map { |id| game.hex_by_id(id).tile }
 
-      expect(hexes.map { |tile| tile.stubs.map(&:edge) }).to eq([[1], [0], [3]])
+      expect(hexes.map { |tile| tile.stubs.map(&:edge) }).to eq([[0], [3]])
       expect(hexes.flat_map(&:paths)).to be_empty
     end
 
+    it 'prints track from edge 1 to the Suez town, worth 10' do
+      suez = game.hex_by_id('G24').tile
+
+      expect(suez.stubs).to be_empty
+      expect(suez.exits).to eq([1])
+      expect(suez.towns.map(&:max_revenue)).to eq([10])
+    end
+
+    it 'keeps the Suez track when a tile is laid over it' do
+      track = Engine::Game::G1892CT::Step::Track.new(game, game.round)
+      hex = game.hex_by_id('G24')
+      tile = game.tiles.find { |t| t.name == '4' }
+
+      tile.rotate!(1)
+      expect(track.old_paths_maintained?(hex, tile)).to be(true)
+      tile.rotate!(0)
+      expect(track.old_paths_maintained?(hex, tile)).to be(false)
+    end
+
     it 'requires a tile laid on a stubbed hex to exit through its stubs' do
-      { 'G24' => ['4', 1, 0], 'P7' => ['57', 0, 1], 'P9' => ['57', 0, 1] }.each do |hex_id, (name, legal, illegal)|
+      { 'P7' => ['57', 0, 1], 'P9' => ['57', 0, 1] }.each do |hex_id, (name, legal, illegal)|
         hex = game.hex_by_id(hex_id)
         tile = game.tiles.find { |t| t.name == name }
 
