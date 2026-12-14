@@ -28,7 +28,7 @@ module Engine
 
         BANK_CASH = :unlimited
 
-        CERT_LIMIT = { 3 => 19, 4 => 14, 5 => 12 }.freeze
+        CERT_LIMIT = { 3 => 21, 4 => 18, 5 => 15 }.freeze
 
         STARTING_CASH = { 3 => 200, 4 => 150, 5 => 120 }.freeze
 
@@ -255,6 +255,13 @@ module Engine
         MULTIPLE_BUY_SOLD_OUT_MOVES = 2
         INVESTOR_SHARE_OPTIONS = [0, 1, 2, 3].freeze
         INVESTOR_DIVIDEND_PERCENT = 50
+        PRIVATE_SET_RULES = {
+          core_only: [],
+          core_optional_1: [:optional_1],
+          core_optional_2: [:optional_2],
+        }.freeze
+        RANDOM_PRIVATES_RULE = :core_random
+        RANDOM_PRIVATE_COUNTS = { optional_1: 3, optional_2: 2 }.freeze
         RESERVED_SHARES = 2
         LOAN_TABLE = [[5, 4], [10, 4], [15, 6], [20, 6], [30, 5], [40, 5], [50, 20]].freeze
         VOLUNTARY_LOAN_LIMITS = { yellow: 5, green: 7, brown: 8, black: 5, gray: 10 }.freeze
@@ -282,8 +289,34 @@ module Engine
           @auctioned_items = false
           @wwi = false
           @bom_last_dividend = nil
+          setup_private_set
           setup_bom
           setup_destinations
+        end
+
+        def setup_private_set
+          removed = removed_privates
+          return if removed.empty?
+
+          @companies.reject! do |company|
+            next false unless removed.include?(company.id)
+
+            company.close!
+            true
+          end
+          @log << "Privates not in play: #{removed.join(', ')}"
+        end
+
+        def removed_privates
+          groups = self.class::OPTIONAL_PRIVATE_GROUPS
+          if @optional_rules.include?(self.class::RANDOM_PRIVATES_RULE)
+            return self.class::RANDOM_PRIVATE_COUNTS.flat_map { |group, count| groups[group].sort_by { rand }.drop(count) }
+          end
+
+          rule = self.class::PRIVATE_SET_RULES.keys.find { |sym| @optional_rules.include?(sym) }
+          return [] unless rule
+
+          groups.reject { |group, _| self.class::PRIVATE_SET_RULES[rule].include?(group) }.values.flatten
         end
 
         def setup_destinations

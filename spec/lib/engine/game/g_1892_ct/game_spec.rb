@@ -101,6 +101,65 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'private sets' do
+    let(:core) { %w[CTCo BTLC SCMC DT&E CdCS DLEg SSSC] }
+    let(:optional_1) { %w[ATCo 2PT SD&O Mt&B 3TR] }
+    let(:optional_2) { %w[PhSN DALi ANCo] }
+
+    def regular_syms(game)
+      game.companies.reject { |company| game.investor?(company) }.map(&:sym)
+    end
+
+    def game_with(rule, seed: 1)
+      described_class.new(%w[a b c], seed: seed, optional_rules: [rule].compact)
+    end
+
+    it 'plays with all privates by default' do
+      expect(regular_syms(game)).to match_array(core + optional_1 + optional_2)
+    end
+
+    it 'plays with only the Core privates' do
+      expect(regular_syms(game_with(:core_only))).to match_array(core)
+    end
+
+    it 'adds Optional 1 to the Core' do
+      expect(regular_syms(game_with(:core_optional_1))).to match_array(core + optional_1)
+    end
+
+    it 'adds Optional 2 to the Core' do
+      expect(regular_syms(game_with(:core_optional_2))).to match_array(core + optional_2)
+    end
+
+    it 'draws 3 Optional 1 and 2 Optional 2 privates at random' do
+      [1, 2, 3, 4].each do |seed|
+        syms = regular_syms(game_with(:core_random, seed: seed))
+
+        expect(syms & core).to match_array(core)
+        expect((syms & optional_1).size).to eq(3)
+        expect((syms & optional_2).size).to eq(2)
+      end
+    end
+
+    it 'draws the same privates for the same seed' do
+      expect(regular_syms(game_with(:core_random, seed: 7))).to eq(regular_syms(game_with(:core_random, seed: 7)))
+    end
+
+    it 'closes and logs the privates not in play' do
+      g = game_with(:core_optional_2)
+
+      expect(optional_1.map { |sym| g.company_by_id(sym) }).to all(be_closed)
+      expect(g.log.map(&:message)).to include("Privates not in play: #{optional_1.join(', ')}")
+    end
+
+    it 'keeps the 3T in the depot and gives no 2P train without 3TR and 2PT' do
+      g = game_with(:core_only)
+      g.phase.next! until g.phase.name == 'D'
+
+      expect(g.depot.upcoming.map(&:name)).to include('3T')
+      expect(g.depot.upcoming.map(&:name)).not_to include('2P')
+    end
+  end
+
   describe 'loan round' do
     def step
       game.round.active_step
