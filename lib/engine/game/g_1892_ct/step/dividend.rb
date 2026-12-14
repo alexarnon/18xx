@@ -13,6 +13,11 @@ module Engine
             @game.pay_city_privates!(run_routes)
           end
 
+          def payout_shares(entity, revenue)
+            super
+            @game.pay_investor_dividend!(entity, payout_per_share(entity, revenue))
+          end
+
           def share_price_change(entity, revenue)
             return { share_direction: :left, share_times: 1 } unless revenue.positive?
 

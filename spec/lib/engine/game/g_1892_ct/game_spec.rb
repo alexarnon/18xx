@@ -43,13 +43,13 @@ describe Engine::Game::G1892CT::Game do
     company
   end
 
-  def start_in_stock_round(corporation, par: 67)
+  def start_in_stock_round(corporation, par: 67, investor_shares: 0)
     share_price = game.stock_market.par_prices.find { |price| price.price == par }
     price = game.round_up_to_bid_multiple(par * 2)
     game.process_action(Engine::Action::Bid.new(game.current_entity, corporation: corporation, price: price))
     game.close_auctions!
     game.start_corporation!(game.pending_presidents_shares.first, share_price)
-    game.start_investor!(corporation, 0)
+    game.start_investor!(corporation, investor_shares)
   end
 
   describe 'investor privates' do
@@ -923,8 +923,18 @@ describe Engine::Game::G1892CT::Game do
 
       expect(offboards.transform_values { |hexes| hexes.map(&:id).sort }).to eq(
         blue: %w[B19 G20 G26 I20 J19 K14 K16 L11 L27 M6 M8],
-        red: %w[A22 D31 N3 P13 P27 P3],
+        red: %w[A22 D31 P27 P3],
       )
+    end
+
+    it 'gives the red home cities phased revenue' do
+      revenues = %w[N3 P13].to_h { |id| [id, game.hex_by_id(id).tile.cities.map(&:revenue)] }
+
+      expect(revenues).to eq(
+        'N3' => [{ yellow: 20, green: 30, brown: 40, black: 30 }],
+        'P13' => [{ yellow: 30, green: 40, brown: 50 }],
+      )
+      expect(game.hex_by_id('P13').tile.cities.first.slots).to eq(2)
     end
 
     it 'adds plain sea hexes that no land hex can build towards' do
@@ -2516,6 +2526,51 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'investor dividends' do
+    let(:enr) { game.corporation_by_id('ENR') }
+    let(:investor) { game.investor_company(enr) }
+    let(:step) { Engine::Game::G1892CT::Step::Dividend.new(game, game.round) }
+    let(:owner) { game.players.last }
+
+    def give_investor(entity)
+      game.bank.companies.delete(investor)
+      investor.owner = entity
+      entity.companies << investor
+    end
+
+    before do
+      pass_all
+      start_in_stock_round(enr, investor_shares: 1)
+    end
+
+    it 'pays the owner 50% of the dividends on the Investor shares, rounded down to 10' do
+      give_investor(owner)
+
+      expect { step.payout_shares(enr, 390) }.to change(owner, :cash).by(10)
+      expect(game.log.last.message).to eq("#{owner.name} receives 10 L from #{investor.name} (50% of 39 L)")
+    end
+
+    it 'pays the owner nothing when 50% of the Investor dividends is below 10' do
+      give_investor(owner)
+
+      expect { step.payout_shares(enr, 190) }.not_to change(owner, :cash)
+    end
+
+    it 'pays a corporation that owns the Investor into its treasury' do
+      buyer = game.corporation_by_id('JVR')
+      give_investor(buyer)
+
+      expect { step.payout_shares(enr, 400) }.to change(buyer, :cash).by(20)
+    end
+
+    it 'pays nothing while the Investor is in the Bank Pool' do
+      step.payout_shares(enr, 100)
+
+      expect(investor.owner).to eq(game.bank)
+      expect(game.log.map(&:message).grep(/from #{Regexp.escape(investor.name)}/)).to be_empty
+    end
+  end
+
   describe 'multiple buy zone' do
     let(:corporation) { game.corporation_by_id('ENR') }
     let(:president) { game.current_entity }
@@ -3455,9 +3510,26 @@ describe Engine::Game::G1892CT::Game do
         expect(game.round).not_to be_a(Engine::Game::G1892CT::Round::Auction)
       end
 
-      it 'does not offer the Investor Private for auction' do
+      it 'lets a player win the bank-owned Investor Private at auction, with its shares' do
         win_and_par
         choose_investor(2)
+        pass_until_round(Engine::Round::Stock)
+        player = game.current_entity
+
+        expect(step.can_bid_company?(player, investor)).to be(true)
+        place_company('INV-ENR')
+        pass_until_round(Engine::Game::G1892CT::Round::Auction)
+        pass_bidding
+
+        expect(game.exception).to be_nil
+        expect(investor.owner).to eq(player)
+        expect(investor.percent_of(enr)).to eq(20)
+        expect(game.log.map(&:message)).to include("#{player.name} wins #{investor.name} for #{game.format_currency(160)}")
+      end
+
+      it 'does not offer an Investor Private before its corporation starts it' do
+        win_and_par
+        choose_investor(0)
         pass_until_round(Engine::Round::Stock)
 
         expect(step.can_bid_company?(game.current_entity, investor)).to be(false)
@@ -3648,6 +3720,13 @@ describe Engine::Game::G1892CT::Game do
       game.bank.spend(55, bom)
       game.pay_bom_dividend!
       expect(bom.share_price.price).to eq(109)
+    end
+
+    it 'records the last BoM dividend' do
+      expect(game.bom_last_dividend).to be_nil
+      game.bank.spend(90, bom)
+      game.pay_bom_dividend!
+      expect(game.bom_last_dividend).to eq(40)
     end
 
     it 'moves the BoM CMV down at the left edge and up at the right end of a row' do

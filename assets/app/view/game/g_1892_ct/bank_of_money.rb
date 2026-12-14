@@ -18,38 +18,33 @@ module View
             card_style[:border] = '1px solid'
           end
 
-          children = [render_title, render_holdings, render_shares, render_loans]
+          children = [render_title]
+          children << render_notice if @game.bank_of_money_notice
+          children << render_last_dividend if @game.bom_last_dividend
+          children.concat([render_shares, render_loans])
           h('div.corp.card', { style: card_style, on: { click: select_corporation } }, children)
         end
 
-        def render_holdings
-          holdings_row_props = {
+        def render_notice
+          h(:div, bg2_row_props, @game.bank_of_money_notice)
+        end
+
+        def bg2_row_props
+          {
             style: {
-              grid: '1fr / max-content 1fr',
-              gap: '0 0.5rem',
-              padding: '0.2rem 0.35rem',
+              textAlign: 'center',
               backgroundColor: color_for(:bg2),
               color: color_for(:font2),
             },
           }
-          sym_props = { style: { fontSize: '1.5rem', fontWeight: 'bold' } }
-          holdings_props = {
-            style: {
-              grid: '1fr / repeat(auto-fit, auto)',
-              gridAutoFlow: 'column',
-              justifyContent: 'space-evenly',
-            },
-          }
+        end
 
-          notice = @game.bank_of_money_notice
-          name = notice ? "#{@corporation.name} [#{notice}]" : @corporation.name
-
-          h('div.corp__holdings', holdings_row_props, [
-            h(:div, sym_props, name),
-            h(:div, holdings_props, [
-              render_header_segment(@game.format_currency(@corporation.share_price.price), 'CMV'),
-              render_cash,
-            ]),
+        def render_last_dividend
+          props = bg2_row_props
+          props[:style][:display] = 'block'
+          h(:div, props, [
+            'Last Run: ',
+            h('span.bold', { attrs: { title: 'paid out' } }, @game.format_currency(@game.bom_last_dividend)),
           ])
         end
 
