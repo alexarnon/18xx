@@ -669,12 +669,7 @@ module Engine
         end
 
         def oil_stop_bonus(corporation, stop)
-          hex_id = stop.hex.id
-          matches = [
-            destinations(corporation).include?(hex_id),
-            stop.tokened_by?(corporation),
-            self.class::OIL_BONUS_HEXES.include?(hex_id),
-          ]
+          matches = [stop.tokened_by?(corporation), self.class::OIL_BONUS_HEXES.include?(stop.hex.id)]
           matches.count(true) * self.class::OIL_BONUS
         end
 
