@@ -2092,12 +2092,12 @@ describe Engine::Game::G1892CT::Game do
     context 'with the Oil Fields token on Abu Rudeis' do
       before { game.place_oil_fields_token!(abu_rudeis) }
 
-      it 'adds 10 each for a destination, a listed city and a token, on the same stop' do
-        expect(run(route('H25', 'D25'))).to eq([20])
+      it 'adds 10 each for a listed city and a token, on the same stop' do
+        expect(run(route('H25', 'D25'))).to eq([10])
 
         place_token('D25')
 
-        expect(run(route('H25', 'D25'))).to eq([30])
+        expect(run(route('H25', 'D25'))).to eq([20])
       end
 
       it 'pays for each listed city, including Amman' do
@@ -2109,8 +2109,8 @@ describe Engine::Game::G1892CT::Game do
         expect(game.company_by_id('SSSC').desc).to include("#{names[0..-2].join(', ')} and #{names.last}.")
       end
 
-      it 'pays for a destination that is not a listed city' do
-        expect(run(route('H25', 'G24'))).to eq([10])
+      it 'pays nothing for a destination that is not a listed city' do
+        expect(run(route('H25', 'G24'))).to eq([0])
       end
 
       it 'pays nothing for routes that do not stop at Abu Rudeis' do
@@ -2126,11 +2126,11 @@ describe Engine::Game::G1892CT::Game do
       end
 
       it 'leaves the stops of a disconnected route out of the set' do
-        expect(run(route('H25', 'G24'), route('F23', 'D25'))).to eq([10, 0])
+        expect(run(route('H25', 'F23'), route('L15', 'M18'))).to eq([10, 0])
       end
 
       it 'counts each hex once for the whole set' do
-        expect(run(route('H25', 'F23', 'D25'), route('F23', 'D25'))).to eq([30, 0])
+        expect(run(route('H25', 'F23', 'D25'), route('F23', 'D25'))).to eq([20, 0])
       end
     end
 
@@ -2142,21 +2142,21 @@ describe Engine::Game::G1892CT::Game do
       it 'adds the bonus of the whole set to the revenue of the route that stops at Abu Rudeis' do
         abu_route, linked_route = linked_routes
 
-        expect(abu_route.revenue).to eq(50 + 50)
+        expect(abu_route.revenue).to eq(50 + 30)
         expect(linked_route.revenue).to eq(50)
       end
 
       it 'shows the bonus in the revenue string of that route only' do
         abu_route, linked_route = linked_routes
 
-        expect(abu_route.revenue_str).to end_with('+ Oil 50 L')
+        expect(abu_route.revenue_str).to end_with('+ Oil 30 L')
         expect(linked_route.revenue_str).not_to include('Oil')
       end
 
       it 'counts only its own stops for a route without linked routes' do
         abu_route = real_route(trains[0], [], 'H25', 'G24', 'F23')
 
-        expect(abu_route.revenue).to eq(50 + 30)
+        expect(abu_route.revenue).to eq(50 + 20)
       end
 
       it 'leaves the stops of a disconnected route out of the bonus' do
@@ -2165,14 +2165,14 @@ describe Engine::Game::G1892CT::Game do
         routes << real_route(trains[0], routes, 'H25', 'G24', 'F23')
         routes << real_route(trains[1], routes, 'E24', 'D25')
 
-        expect(routes.map(&:revenue)).to eq([50 + 30, 30])
+        expect(routes.map(&:revenue)).to eq([50 + 20, 30])
       end
 
       it 'includes the bonus when the auto-router scores route combinations' do
         router = Engine::AutoRouter.new(game)
         abu_route, linked_route = linked_routes
 
-        expect(router.real_revenue([abu_route, linked_route])).to eq(150)
+        expect(router.real_revenue([abu_route, linked_route])).to eq(130)
         expect(router.real_revenue([linked_route])).to eq(50)
       end
     end

@@ -174,8 +174,8 @@ module Engine
                   'city tile (#6, #57 or #115) on Abu Rudeis for free, and an Oil Fields token is placed '\
                   'in its city. The token fills the slot but does not block routes. Then the company closes. '\
                   'Oil Bonus: routes that stop at Abu Rudeis, and routes linked to them by a shared city or town, '\
-                  'earn +10 for each stop that is a destination of the corporation, +10 for each with its token, '\
-                  'and +10 for each of Alexandria, Cairo, Ismailia, Jerusalem, Haifa, Damascus, Tripoli and Amman.',
+                  'earn +10 for each stop with the corporation\'s token, and +10 for each of '\
+                  'Alexandria, Cairo, Ismailia, Jerusalem, Haifa, Damascus, Tripoli and Amman.',
             sym: 'SSSC',
             type: :brown,
             color: nil,
