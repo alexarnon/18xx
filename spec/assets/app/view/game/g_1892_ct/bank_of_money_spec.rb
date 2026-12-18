@@ -42,4 +42,12 @@ describe View::Game::G1892CT::BankOfMoney do
     allow(game).to receive(:bank_of_money_notice).and_return('WWI')
     expect(strings(component.render)).to include('WWI')
   end
+
+  it 'lists the maximum loans for each phase colour, with the current phase in bold' do
+    rows = component.render_phase_loan_limit_rows
+    cells = rows.map { |row| strings(row).grep_v(/\Atd\./) }
+
+    expect(cells).to eq([%w[Yellow 5], %w[Green 7], %w[Brown 8], %w[Black 5], %w[Gray 10]])
+    expect(rows.map { |row| row[1][:style][:fontWeight] }).to eq(%w[bold normal normal normal normal])
+  end
 end
