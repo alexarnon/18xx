@@ -1148,7 +1148,11 @@ module Engine
         end
 
         def voluntary_loan_limit
-          [self.class::VOLUNTARY_LOAN_LIMITS[@phase.tiles.last], player_loan_limit].min
+          phase_loan_limits[@phase.tiles.last]
+        end
+
+        def phase_loan_limits
+          self.class::VOLUNTARY_LOAN_LIMITS.transform_values { |limit| [limit, player_loan_limit].min }
         end
 
         def player_loan_limit

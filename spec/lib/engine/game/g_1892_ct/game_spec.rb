@@ -314,6 +314,10 @@ describe Engine::Game::G1892CT::Game do
       end
     end
 
+    it 'lists the loan cap of each phase colour' do
+      expect(game.phase_loan_limits).to eq(yellow: 5, green: 7, brown: 8, black: 5, gray: 10)
+    end
+
     it 'keeps loans held above a lowered cap but offers no more' do
       advance_to_phase('D')
       take_loans(5)
