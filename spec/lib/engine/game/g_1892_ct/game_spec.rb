@@ -68,6 +68,28 @@ describe Engine::Game::G1892CT::Game do
       expect(investors.map(&:owner).uniq).to eq([nil])
       expect(available_syms).not_to include(*investors.map(&:sym))
     end
+
+    it 'shows the shares an investor holds on its card and on its corporation' do
+      enr = game.corporation_by_id('ENR')
+      investor = game.investor_company(enr)
+      expect(game.company_status_str(investor)).to be_nil
+      expect(game.status_array(enr).map(&:first)).not_to include(a_string_starting_with('Investor'))
+
+      pass_all
+      start_in_stock_round(enr, investor_shares: 2)
+
+      expect(game.company_status_str(investor)).to eq('Holds 2 shares (20%) of ENR')
+      expect(game.status_array(enr).first).to eq(['Investor holds 2 shares (20%)'])
+    end
+
+    it 'shows nothing for a corporation started without investor shares' do
+      enr = game.corporation_by_id('ENR')
+      pass_all
+      start_in_stock_round(enr, investor_shares: 0)
+
+      expect(game.company_status_str(game.investor_company(enr))).to be_nil
+      expect(game.status_array(enr).map(&:first)).not_to include(a_string_starting_with('Investor'))
+    end
   end
 
   describe 'regular privates' do
@@ -1970,7 +1992,7 @@ describe Engine::Game::G1892CT::Game do
       run_routes(suez_route)
 
       expect(game.reached_destinations(corporation)).to eq(['G24'])
-      expect(card_rows).to eq(['Destinations:', 'Cairo (D25)', '✓ Suez (G24)'])
+      expect(card_rows).to eq(['Investor holds 2 shares (20%)', 'Destinations:', 'Cairo (D25)', '✓ Suez (G24)'])
       expect(corporation.reserved_shares).to match_array(reserved)
       expect(game.share_pool.shares_of(corporation)).to be_empty
 
@@ -1982,7 +2004,7 @@ describe Engine::Game::G1892CT::Game do
       run_routes(linked_routes)
 
       expect(game.reached_destinations(corporation)).to eq(%w[G24 D25])
-      expect(card_rows).to eq(['Destinations:', '✓ Cairo (D25)', '✓ Suez (G24)'])
+      expect(card_rows).to eq(['Investor holds 2 shares (20%)', 'Destinations:', '✓ Cairo (D25)', '✓ Suez (G24)'])
       expect(corporation.reserved_shares).to be_empty
       expect(game.share_pool.shares_of(corporation)).to match_array(reserved)
       expect(corporation.cash - cash).to eq(2 * corporation.share_price.price)
