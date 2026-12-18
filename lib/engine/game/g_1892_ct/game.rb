@@ -1022,7 +1022,7 @@ module Engine
         end
 
         def move_sold_out_corporations!
-          @corporations.select { |c| c.floated? && c.share_price && sold_out?(c) && sold_out_increase?(c) }
+          @corporations.select { |c| (c.floated? || c == bom) && c.share_price && sold_out?(c) && sold_out_increase?(c) }
             .sort.each do |corporation|
               old_price = corporation.share_price
               sold_out_stock_movement(corporation)
@@ -1034,6 +1034,7 @@ module Engine
           moves = corporation.share_price.buy_multiple? ? self.class::MULTIPLE_BUY_SOLD_OUT_MOVES : 1
           @log << "#{corporation.name} is sold out and moves up #{moves == 1 ? 'once' : "#{moves} times"}"
           moves.times { @stock_market.move_up(corporation) }
+          sync_bom_par_price! if corporation == bom
         end
 
         def redeemable_shares(entity)
@@ -1287,12 +1288,12 @@ module Engine
         def move_bom_price!(direction, times)
           old_price = bom.share_price
           times.times { direction == :right ? @stock_market.move_right(bom) : @stock_market.move_left(bom) }
-          bom.par_price = bom.share_price
+          sync_bom_par_price!
           log_share_price(bom, old_price)
         end
 
-        def sold_out_increase?(corporation)
-          corporation != bom && super
+        def sync_bom_par_price!
+          bom.par_price = bom.share_price
         end
 
         def sold_out?(corporation)
@@ -1333,10 +1334,14 @@ module Engine
         def sell_shares_to_bom!(bundle)
           seller = bundle.owner
           price = bundle.price
+          old_price = bom.share_price
           @log << "#{seller.name} sells #{bundle.percent}% of #{bom.name} to the #{ipo_name(bom)} "\
                   "and receives #{format_currency(price)}"
           @share_pool.transfer_shares(bundle, bom, spender: @bank, receiver: seller, price: price,
                                                    allow_president_change: false)
+          bundle.num_shares.times { @stock_market.move_down(bom) }
+          sync_bom_par_price!
+          log_share_price(bom, old_price)
         end
 
         def stock_round_corporations

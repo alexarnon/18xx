@@ -2867,7 +2867,7 @@ describe Engine::Game::G1892CT::Game do
       expect(game.auctionable_share?(bom, game.players.last)).to be(false)
     end
 
-    it 'takes sold shares back into its treasury at CMV, beyond the pool limit, without moving its CMV' do
+    it 'takes sold shares back into its treasury at CMV, beyond the pool limit, moving down once per share' do
       give_bom_shares(7)
       advance_to_next_stock_round
       pass_turn until game.current_entity == player
@@ -2881,10 +2881,13 @@ describe Engine::Game::G1892CT::Game do
       expect(player.cash).to eq(cash + proceeds)
       expect(bom.num_treasury_shares).to eq(10)
       expect(game.share_pool.percent_of(bom)).to eq(0)
-      expect(bom.share_price).to eq(share_price)
+      expect(bom.share_price.coordinates).to eq([share_price.coordinates[0] + 7, share_price.coordinates[1]])
+      expect(bom.par_price).to eq(bom.share_price)
       expect(bom.owner).to be_nil
-      expect(game.log.last.message)
-        .to eq("#{player.name} sells 70% of BoM to the Treasury and receives #{game.format_currency(proceeds)}")
+      expect(game.log.map(&:message).last(2))
+        .to eq(["#{player.name} sells 70% of BoM to the Treasury and receives #{game.format_currency(proceeds)}",
+                "BoM's share price moves down from #{game.format_currency(share_price.price)} to "\
+                "#{game.format_currency(bom.share_price.price)}"])
     end
 
     it 'moves right once or twice on revenue, and left on revenue below half its CMV' do
@@ -2962,9 +2965,44 @@ describe Engine::Game::G1892CT::Game do
       expect(bom.share_price.coordinates).to eq([9, 4])
     end
 
-    it 'does not rise when sold out' do
-      expect(game.sold_out_increase?(bom)).to be(false)
-      expect(game.sold_out_increase?(game.corporation_by_id('ENR'))).to be(true)
+    it 'rises once when sold out, and twice in the grey zone' do
+      give_bom_shares(10)
+      game.stock_market.move(bom, [3, 5])
+      game.move_sold_out_corporations!
+      expect(bom.share_price.coordinates).to eq([2, 5])
+      expect(bom.par_price).to eq(bom.share_price)
+
+      game.stock_market.move(bom, [7, 1])
+      game.move_sold_out_corporations!
+      expect(bom.share_price.coordinates).to eq([5, 1])
+      expect(game.log.map(&:message)).to include('BoM is sold out and moves up 2 times')
+    end
+
+    it 'does not rise while shares remain in its treasury' do
+      give_bom_shares(9)
+      game.move_sold_out_corporations!
+
+      expect(bom.share_price.coordinates).to eq([0, 0])
+    end
+
+    it 'does not count towards the cert limit in the grey zone' do
+      give_bom_shares(3)
+      certs = game.num_certs(player)
+
+      game.stock_market.move(bom, [7, 1])
+
+      expect(game.num_certs(player)).to eq(certs - 3)
+    end
+
+    it 'sells only one share per turn in the grey zone' do
+      game.stock_market.move(bom, [7, 1])
+      game.sync_bom_par_price!
+      buyer = game.current_entity
+
+      buy_bom_share
+
+      expect(game.exception).to be_nil
+      expect(game.current_entity).not_to eq(buyer)
     end
 
     it 'does not end the game at the right edge of the market' do
@@ -3099,6 +3137,24 @@ describe Engine::Game::G1892CT::Game do
       end
 
       before { float_and_reach_buy_train }
+
+      it 'lets the corporation\'s president raise cash by selling a BoM share at CMV, moving the BoM down' do
+        bom = game.bom
+        game.share_pool.transfer_shares(Engine::ShareBundle.new(bom.shares_of(bom).first(2)), president,
+                                        allow_president_change: false)
+        expect(game.value_for_sellable(president, bom)).to eq(90)
+
+        bundle = game.sellable_bundles(president, bom).first
+        game.process_action(Engine::Action::SellShares.new(president, shares: bundle.shares,
+                                                                      share_price: bundle.price_per_share,
+                                                                      percent: bundle.percent))
+
+        expect(game.exception).to be_nil
+        expect(president.cash).to eq(90)
+        expect(bom.share_price.coordinates).to eq([1, 0])
+        expect(bom.par_price).to eq(bom.share_price)
+        expect(bom.num_treasury_shares).to eq(9)
+      end
 
       it 'offers the president a loan alongside selling shares' do
         expect(step.actions(corporation)).to eq(%w[sell_shares buy_train choose])
@@ -3885,6 +3941,24 @@ describe Engine::Game::G1892CT::Game do
       expect(player('b').loans.size).to eq(3)
       expect(player('b').cash).to eq(74)
       expect(game.round.active_step).to be_a(Engine::Game::G1892CT::Step::RepayLoans)
+    end
+
+    it 'moves the BoM down for a share sold to pay interest, before its interest move' do
+      take_loans_in_first_loan_round('b' => 3)
+      give_bom_share(player('b'))
+      set_cash(player('b'), 5)
+      pass_until_round(Engine::Game::G1892CT::Round::Bank)
+
+      bundle = game.bundles_for_corporation(player('b'), bom).first
+      game.process_action(Engine::Action::SellShares.new(player('b'), shares: bundle.shares,
+                                                                      share_price: bundle.price_per_share,
+                                                                      percent: bundle.percent))
+
+      expect(game.exception).to be_nil
+      expect(bank_round_messages).to include("BoM's share price moves down from 90 L to 82 L",
+                                             "BoM's share price moves down from 82 L to 75 L")
+      expect(bom.share_price.coordinates).to eq([2, 0])
+      expect(bom.par_price).to eq(bom.share_price)
     end
 
     it 'leaves a player who cannot raise the interest only the choice to declare bankruptcy' do
