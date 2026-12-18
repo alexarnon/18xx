@@ -73,23 +73,6 @@ module Engine
             false
           end
 
-          def price_range(entity, company)
-            [company.min_price, [company.max_price(entity), available_cash(entity)].min]
-          end
-
-          def process_buy_company(action)
-            entity = action.entity
-            company = action.company
-            raise GameError, "Cannot buy #{company.name}" unless purchasable_companies(entity).include?(company)
-
-            min, max = price_range(entity, company)
-            unless action.price.between?(min, max)
-              raise GameError, "Price must be between #{@game.format_currency(min)} and #{@game.format_currency(max)}"
-            end
-
-            super
-          end
-
           def ipo_type(corporation)
             can_bid_president_share?(current_entity, corporation) ? :bid : nil
           end
