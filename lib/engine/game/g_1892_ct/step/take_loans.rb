@@ -21,9 +21,19 @@ module Engine
 
           def actions(entity)
             return [] unless entity == current_entity
-            return %w[pass] unless @game.max_loans_per_turn(entity).positive?
+            return %w[pass] unless can_take_loans?(entity)
 
             %w[choose pass]
+          end
+
+          def can_take_loans?(entity)
+            @game.max_loans_per_turn(entity).positive?
+          end
+
+          def auto_actions(entity)
+            return if entity != current_entity || can_take_loans?(entity)
+
+            [Engine::Action::Pass.new(entity)]
           end
 
           def choice_name
@@ -58,7 +68,12 @@ module Engine
           end
 
           def process_pass(action)
-            log_pass(action.entity)
+            player = action.entity
+            if can_take_loans?(player)
+              log_pass(player)
+            else
+              @log << "#{player.name} is unable to take loans and passes"
+            end
             @consecutive_passes += 1
             @round.next_entity_index!
             pass! if @consecutive_passes == @round.entities.size
