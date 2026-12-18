@@ -42,7 +42,9 @@ module Engine
           end
 
           def visible_corporations
-            @game.sorted_corporations.reject { |corporation| corporation.closed? || corporation == @game.bom }
+            @game.sorted_corporations.select do |corporation|
+              !corporation.closed? && corporation != @game.bom && @game.corporation_available?(corporation)
+            end
           end
 
           def can_buy?(entity, bundle)
