@@ -28,9 +28,9 @@ module Engine
 
         BANK_CASH = :unlimited
 
-        CERT_LIMIT = { 3 => 21, 4 => 18, 5 => 15 }.freeze
+        CERT_LIMIT = { 2 => 24, 3 => 21, 4 => 18, 5 => 15 }.freeze
 
-        STARTING_CASH = { 3 => 200, 4 => 150, 5 => 120 }.freeze
+        STARTING_CASH = { 2 => 300, 3 => 200, 4 => 150, 5 => 120 }.freeze
 
         CAPITALIZATION = :incremental
 

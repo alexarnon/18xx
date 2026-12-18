@@ -409,6 +409,21 @@ describe Engine::Game::G1892CT::Game do
       expect(game.round).to be_a(Engine::Round::Stock)
     end
 
+    it 'supports two players with 300 L each and a certificate limit of 24' do
+      two_player_game = described_class.new(%w[a b], seed: 1)
+
+      expect(two_player_game.players.map(&:cash)).to eq([300, 300])
+      expect(two_player_game.cert_limit).to eq(24)
+
+      turn = two_player_game.turn
+      until two_player_game.turn > turn
+        two_player_game.process_action(Engine::Action::Pass.new(two_player_game.current_entity))
+        raise two_player_game.exception if two_player_game.exception
+      end
+
+      expect(two_player_game.round).to be_a(Engine::Game::G1892CT::Round::Loan)
+    end
+
     it 'starts phase F with a wartime 2+2 that rusts the earlier 2+2 and rusts on the 3D+3' do
       trains = described_class::TRAINS.to_h { |train| [train[:name], train] }
 
