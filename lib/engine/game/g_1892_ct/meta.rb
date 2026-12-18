@@ -20,7 +20,7 @@ module Engine
         }.freeze
         GAME_TITLE = '1892CT'
 
-        PLAYER_RANGE = [3, 5].freeze
+        PLAYER_RANGE = [2, 5].freeze
 
         OPTIONAL_RULES = [
           {
