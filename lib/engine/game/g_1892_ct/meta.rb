@@ -43,6 +43,12 @@ module Engine
             short_name: 'Privates: Core + random Optionals',
             desc: 'Core privates plus 3 random Optional 1 privates and 2 random Optional 2 privates',
           },
+          {
+            sym: :single_loan_round,
+            short_name: 'Single Loan Round before SR+AR loop',
+            desc: 'After an Auction Round in which items were auctioned, play returns to the Stock Round instead of '\
+                  'the Loan Round',
+          },
         ].freeze
 
         MUTEX_RULES = [%i[core_only core_optional_1 core_optional_2 core_random]].freeze
