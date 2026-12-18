@@ -795,7 +795,7 @@ module Engine
         end
 
         def status_str(corporation)
-          auction_bid_str(corporation)
+          auction_bid_str(corporation) || upcoming_corporation_str(corporation)
         end
 
         def company_status_str(company)
@@ -821,7 +821,17 @@ module Engine
         def upcoming_status_str(company)
           return if company.owner != @bank || company_available?(company)
 
-          "Available in #{availability_label(company.type)}"
+          available_in_str(company.type)
+        end
+
+        def upcoming_corporation_str(corporation)
+          return if corporation.ipoed || corporation_available?(corporation)
+
+          available_in_str(corporation.type)
+        end
+
+        def available_in_str(color)
+          "Available in #{availability_label(color)}"
         end
 
         def availability_label(color)
