@@ -17,6 +17,11 @@ module View
           h(:div, [h(AuctionSlots, step: @step), *render_sell_corporations, super].compact)
         end
 
+        def render_par_corporations
+          @selected_corporation = @step.pending_item.target if @step.respond_to?(:pending_item) && @step.pending_item
+          super
+        end
+
         def render_sell_corporations
           return [] unless @current_entity&.player?
 
