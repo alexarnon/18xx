@@ -68,7 +68,7 @@ module Engine
             train_limit: 4,
             tiles: [:yellow],
             operating_rounds: 2,
-            status: %w[can_buy_companies can_buy_companies_from_other_players],
+            status: %w[can_buy_companies],
           },
           {
             name: 'B',
@@ -76,7 +76,7 @@ module Engine
             train_limit: 4,
             tiles: %i[yellow green],
             operating_rounds: 2,
-            status: %w[can_buy_companies can_buy_companies_from_other_players],
+            status: %w[can_buy_companies],
           },
           {
             name: 'C',
@@ -84,7 +84,7 @@ module Engine
             train_limit: 4,
             tiles: %i[yellow green],
             operating_rounds: 2,
-            status: %w[can_buy_companies can_buy_companies_from_other_players],
+            status: %w[can_buy_companies],
           },
           {
             name: 'D',
@@ -92,7 +92,7 @@ module Engine
             train_limit: 3,
             tiles: %i[yellow green brown],
             operating_rounds: 2,
-            status: %w[can_buy_companies can_buy_companies_from_other_players],
+            status: %w[can_buy_companies],
           },
           {
             name: 'E',
@@ -100,7 +100,7 @@ module Engine
             train_limit: 3,
             tiles: %i[yellow green brown],
             operating_rounds: 2,
-            status: %w[can_buy_companies can_buy_companies_from_other_players],
+            status: %w[can_buy_companies],
           },
           {
             name: 'F',
@@ -108,7 +108,7 @@ module Engine
             train_limit: 2,
             tiles: %i[yellow green brown black],
             operating_rounds: 2,
-            status: %w[can_buy_companies can_buy_companies_from_other_players],
+            status: %w[can_buy_companies],
           },
           {
             name: 'G',
@@ -116,7 +116,7 @@ module Engine
             train_limit: 2,
             tiles: %i[yellow green brown black gray],
             operating_rounds: 2,
-            status: %w[can_buy_companies can_buy_companies_from_other_players],
+            status: %w[can_buy_companies],
           },
           {
             name: 'H',
@@ -124,7 +124,7 @@ module Engine
             train_limit: 2,
             tiles: %i[yellow green brown black gray],
             operating_rounds: 2,
-            status: %w[can_buy_companies can_buy_companies_from_other_players],
+            status: %w[can_buy_companies],
           },
           {
             name: 'I',
@@ -132,7 +132,7 @@ module Engine
             train_limit: 2,
             tiles: %i[yellow green brown black gray],
             operating_rounds: 2,
-            status: %w[can_buy_companies can_buy_companies_from_other_players],
+            status: %w[can_buy_companies],
           },
         ].freeze
 
