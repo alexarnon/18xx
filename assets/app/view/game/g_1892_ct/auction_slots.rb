@@ -40,8 +40,29 @@ module View
           [
             h(:div, { style: { fontWeight: 'bold' } }, item_label(item)),
             *item_details(item).map { |line| h(:div, line) },
+            render_ability(item),
+            render_par_prices(item),
             render_bid_input(item),
           ].compact
+        end
+
+        def render_ability(item)
+          return unless item.company?
+
+          props = { style: { maxWidth: '16rem', marginTop: '0.3rem', fontSize: '80%' } }
+          h(:div, props, item.target.desc)
+        end
+
+        def render_par_prices(item)
+          return unless item.presidents_share?
+
+          valid = @game.auction_par_prices(item.target, item.price)
+          rows = @game.available_par_prices.sort_by { |share_price| -share_price.price }.map do |share_price|
+            mark = valid.include?(share_price) ? ' ✓' : ''
+            h(:div, "#{@game.format_currency(share_price.price)}#{mark}")
+          end
+
+          h(:div, { style: { marginTop: '0.3rem' } }, [h(:div, 'Par prices:'), *rows])
         end
 
         def render_bid_input(item)
