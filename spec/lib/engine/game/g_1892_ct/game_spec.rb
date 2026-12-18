@@ -261,6 +261,17 @@ describe Engine::Game::G1892CT::Game do
       expect(game.current_entity).to eq(players[1])
     end
 
+    it 'passes automatically for a player unable to take loans' do
+      take_loans(5)
+      game.process_action(Engine::Action::Pass.new(players[1]), add_auto_actions: true)
+      pass = Engine::Action::Pass.new(players[2])
+      game.process_action(pass, add_auto_actions: true)
+
+      expect(pass.auto_actions.map { |action| [action.type, action.entity] }).to eq([['pass', players[0]]])
+      expect(game.log.map(&:message)).to include('a is unable to take loans and passes')
+      expect(game.round).to be_a(Engine::Round::Stock)
+    end
+
     it 'logs a prime rate change caused by a loan' do
       take_loans(4)
       expect(game.prime_rate).to eq(5)
