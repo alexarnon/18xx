@@ -261,6 +261,7 @@ module Engine
           core_optional_2: [:optional_2],
         }.freeze
         RANDOM_PRIVATES_RULE = :core_random
+        SINGLE_LOAN_ROUND_RULE = :single_loan_round
         RANDOM_PRIVATE_COUNTS = { optional_1: 3, optional_2: 2 }.freeze
         RESERVED_SHARES = 2
         LOAN_TABLE = [[5, 4], [10, 4], [15, 6], [20, 6], [30, 5], [40, 5], [50, 20]].freeze
@@ -1417,6 +1418,10 @@ module Engine
           new_loan_round
         end
 
+        def single_loan_round?
+          @optional_rules.include?(self.class::SINGLE_LOAN_ROUND_RULE)
+        end
+
         def new_loan_round
           if wwi_phase?
             @log << 'WWI: no Loan Round during the Black phase'
@@ -1503,7 +1508,10 @@ module Engine
               reorder_players
               new_auction_round
             when G1892CT::Round::Auction
-              if @auctioned_items
+              if @auctioned_items && single_loan_round?
+                @log << 'Items were auctioned in the Auction Round => Stock Round'
+                new_stock_round
+              elsif @auctioned_items
                 @log << 'Items were auctioned in the Auction Round => Loan Round'
                 new_loan_round
               else
