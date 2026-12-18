@@ -211,6 +211,15 @@ describe Engine::Game::G1892CT::Game do
       game.phase.next!
       expect(game.company_status_str(game.company_by_id('BTLC'))).to be_nil
     end
+
+    it 'labels corporations not yet available with their colour' do
+      expect(game.status_str(game.corporation_by_id('ER'))).to eq('Available in Green (phase B)')
+      expect(game.status_str(game.corporation_by_id('PR'))).to eq('Available in Gray (phase G)')
+      expect(game.status_str(game.corporation_by_id('ENR'))).to be_nil
+      expect(game.status_str(game.bom)).to be_nil
+      game.phase.next!
+      expect(game.status_str(game.corporation_by_id('ER'))).to be_nil
+    end
   end
 
   describe 'loan round' do
