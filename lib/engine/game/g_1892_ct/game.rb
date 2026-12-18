@@ -627,9 +627,13 @@ module Engine
         end
 
         def status_array(corporation)
-          return if destinations(corporation).empty?
-
-          [['Destinations:']] + destinations(corporation).map { |hex_id| [destination_status(corporation, hex_id)] }
+          rows = []
+          rows << ["Investor holds #{investor_holding_str(corporation)}"] if investor_shares(corporation).positive?
+          unless destinations(corporation).empty?
+            rows << ['Destinations:']
+            rows.concat(destinations(corporation).map { |hex_id| [destination_status(corporation, hex_id)] })
+          end
+          rows unless rows.empty?
         end
 
         def oil_bonus(route)
@@ -795,7 +799,23 @@ module Engine
         end
 
         def company_status_str(company)
-          auction_bid_str(company) || upcoming_status_str(company)
+          auction_bid_str(company) || investor_status_str(company) || upcoming_status_str(company)
+        end
+
+        def investor_status_str(company)
+          return unless investor?(company)
+
+          corporation = investor_corporation(company)
+          "Holds #{investor_holding_str(corporation)} of #{corporation.name}" if investor_shares(corporation).positive?
+        end
+
+        def investor_shares(corporation)
+          investor_company(corporation)&.num_shares_of(corporation) || 0
+        end
+
+        def investor_holding_str(corporation)
+          count = investor_shares(corporation)
+          "#{count} share#{count == 1 ? '' : 's'} (#{investor_percent(corporation)}%)"
         end
 
         def upcoming_status_str(company)
