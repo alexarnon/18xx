@@ -77,7 +77,21 @@ module View
               h(:thead, [h(:tr, [h(:th, 'Player Loans'), h(:th, 'Margin')])]),
               h(:tbody, render_margin_rows),
             ]),
+            h('table.center', table_props, [
+              h(:thead, [h(:tr, [h(:th, 'Phase'), h(:th, 'Max Loans')])]),
+              h(:tbody, render_phase_loan_limit_rows),
+            ]),
           ])
+        end
+
+        def render_phase_loan_limit_rows
+          current_color = @game.phase.tiles.last
+          @game.phase_loan_limits.map do |color, limit|
+            bg_color = color_for(color)
+            name_props = { style: { backgroundColor: bg_color, color: contrast_on(bg_color) } }
+            row_props = { style: { fontWeight: color == current_color ? 'bold' : 'normal' } }
+            h(:tr, row_props, [h('td.left', name_props, color.to_s.capitalize), h('td.right', limit.to_s)])
+          end
         end
 
         def render_margin_rows
