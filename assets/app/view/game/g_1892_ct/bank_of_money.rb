@@ -18,11 +18,14 @@ module View
             card_style[:border] = '1px solid'
           end
 
+          h('div.corp.card', { style: card_style, on: { click: select_corporation } }, card_children)
+        end
+
+        def card_children
           children = [render_title]
           children << render_notice if @game.bank_of_money_notice
           children << render_last_dividend if @game.bom_last_dividend
           children.concat([render_shares, render_loans])
-          h('div.corp.card', { style: card_style, on: { click: select_corporation } }, children)
         end
 
         def render_notice
@@ -49,10 +52,7 @@ module View
         end
 
         def render_loans
-          rows = [
-            h('tr.ipo', [h('td.left', 'Prime Rate'), h('td.right', "#{@game.prime_rate}%")]),
-            h('tr.ipo', [h('td.left', 'Loans Taken'), h('td.right', "#{@game.bom_loans_taken}/#{@game.bom_loan_count}")]),
-          ]
+          rows = render_loan_status_rows
           @game.prime_rate_changes.each do |prime_rate_change|
             change, count, rate = prime_rate_change
             rows << h(:tr, [
@@ -66,7 +66,6 @@ module View
             h(:tr, [h('td.right', "#{rate}%"), h('td.right', "#{available} (#{size})")])
           end
 
-          table_props = { style: { borderCollapse: 'collapse', marginTop: '0.3rem' } }
           h(:div, [
             h('table.center', table_props, [h(:tbody, rows)]),
             h('table.center', table_props, [
@@ -84,14 +83,29 @@ module View
           ])
         end
 
+        def table_props
+          { style: { borderCollapse: 'collapse', marginTop: '0.3rem' } }
+        end
+
+        def render_loan_status_rows
+          [
+            h('tr.ipo', [h('td.left', 'Prime Rate'), h('td.right', "#{@game.prime_rate}%")]),
+            h('tr.ipo', [h('td.left', 'Loans Taken'), h('td.right', "#{@game.bom_loans_taken}/#{@game.bom_loan_count}")]),
+          ]
+        end
+
         def render_phase_loan_limit_rows
           current_color = @game.phase.tiles.last
           @game.phase_loan_limits.map do |color, limit|
-            bg_color = color_for(color)
-            name_props = { style: { backgroundColor: bg_color, color: contrast_on(bg_color) } }
-            row_props = { style: { fontWeight: color == current_color ? 'bold' : 'normal' } }
-            h(:tr, row_props, [h('td.left', name_props, color.to_s.capitalize), h('td.right', limit.to_s)])
+            render_phase_loan_limit_row(color, limit, color == current_color)
           end
+        end
+
+        def render_phase_loan_limit_row(color, limit, current)
+          bg_color = color_for(color)
+          name_props = { style: { backgroundColor: bg_color, color: contrast_on(bg_color) } }
+          row_props = { style: { fontWeight: current ? 'bold' : 'normal' } }
+          h(:tr, row_props, [h('td.left', name_props, color.to_s.capitalize), h('td.right', limit.to_s)])
         end
 
         def render_margin_rows
