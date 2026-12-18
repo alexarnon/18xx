@@ -3623,6 +3623,14 @@ describe Engine::Game::G1892CT::Game do
         expect(step.get_par_prices(player, enr).map(&:price)).to match_array([80, 67])
       end
 
+      it 'offers auction par prices without a cash-based share count' do
+        bid(enr, 170)
+        pass_until_round(Engine::Game::G1892CT::Round::Auction)
+        pass_bidding
+
+        expect(step.par_price_only(enr, step.get_par_prices(step.current_entity, enr).first)).to be(true)
+      end
+
       it 'makes the winner the acting player while choosing par and Investor Private size' do
         player = game.current_entity
         bid(enr, 170)

@@ -60,6 +60,10 @@ module Engine
             :par
           end
 
+          def par_price_only(_corporation, _share_price)
+            true
+          end
+
           def get_par_prices(_entity, corporation)
             @game.auction_par_prices(corporation, pending_item.price)
           end
