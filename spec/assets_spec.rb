@@ -739,6 +739,8 @@ describe 'Assets' do
           "Bidder: #{first.name}", "Bidder: #{second.name}",
           "Bid: 170 L #1 (#{first.name})",
           "Bid: 50 L #2 (#{second.name})",
+          'Revenue increases to 30 in Brown phase.',
+          'Par prices:', '<div>95 L</div>', '<div>80 L ✓</div>', '<div>67 L ✓</div>',
         )
       end
     end
