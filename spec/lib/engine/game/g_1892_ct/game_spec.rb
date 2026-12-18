@@ -220,6 +220,15 @@ describe Engine::Game::G1892CT::Game do
       game.phase.next!
       expect(game.status_str(game.corporation_by_id('ER'))).to be_nil
     end
+
+    it 'lists only available corporations in the stock round' do
+      game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
+      step = game.round.active_step
+
+      expect(step.visible_corporations.map(&:id)).to eq(%w[ENR DHR JJR])
+      game.phase.next!
+      expect(step.visible_corporations.map(&:id)).to eq(%w[ENR DHR JJR ER TSL])
+    end
   end
 
   describe 'loan round' do
