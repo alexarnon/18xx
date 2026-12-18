@@ -517,6 +517,22 @@ describe Engine::Game::G1892CT::Game do
       expect(game.turn).to eq(1)
     end
 
+    context 'with the Single Loan Round before SR+AR loop variant' do
+      let(:game) { described_class.new(%w[a b c], seed: 1, optional_rules: [:single_loan_round]) }
+
+      it 'loops back to the stock round after an auction round in which items were auctioned' do
+        pass_all
+        place_company('ATCo')
+        pass_until_round(Engine::Game::G1892CT::Round::Auction)
+        pass_until_round(Engine::Round::Stock)
+
+        messages = game.log.map(&:message)
+        auctioned = messages.index('Items were auctioned in the Auction Round => Stock Round')
+        expect(messages[auctioned + 1]).to eq('-- Stock Round 1 --')
+        expect(messages.count { |message| message.start_with?('-- Loan Round') }).to eq(1)
+      end
+    end
+
     it 'runs the operating rounds after an auction round with no items' do
       pass_all
       place_company('ATCo')
