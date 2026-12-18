@@ -1,0 +1,46 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+require 'view/game/g_1892_ct/bank_of_money_digest'
+
+describe View::Game::G1892CT::BankOfMoneyDigest do
+  let(:game) { Engine::Game::G1892CT::Game.new(%w[Alice Bob Carol], seed: 1) }
+  let(:bom) { game.bom }
+  let(:component) { described_class.new(nil, corporation: bom, game: game) }
+
+  def strings(node, found = [])
+    case node
+    when String
+      found << node
+    when Array
+      node.each { |part| strings(part, found) }
+    end
+    found
+  end
+
+  def cells(node)
+    strings(node).grep_v(/\A(td|tr|th|table)\b/)
+  end
+
+  before do
+    allow(component).to receive(:h) { |tag, props = {}, children = nil| [tag, props, children] }
+    allow(component).to receive(:render_title).and_return('title')
+  end
+
+  it 'shows the title, treasury and loan digest only' do
+    expect(component.card_children.first).to eq('title')
+    expect(cells(component.render)).not_to include('Rate', 'Player Loans', 'Margin')
+  end
+
+  it 'shows the treasury shares and price in a single row' do
+    expect(cells(component.render_treasury)).to eq(['Treasury', '10', game.format_currency(90)])
+  end
+
+  it 'shows the prime rate, loans taken and the current phase loan limit' do
+    expect(cells(component.render_loan_digest)).to eq([
+      'Prime Rate', "#{game.prime_rate}%",
+      'Loans Taken', "#{game.bom_loans_taken}/#{game.bom_loan_count}",
+      'Phase', 'Max Loans', 'Yellow', '5'
+    ])
+  end
+end
