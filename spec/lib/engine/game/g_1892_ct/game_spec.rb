@@ -216,8 +216,20 @@ describe Engine::Game::G1892CT::Game do
       expect(players[0].loans.size).to eq(3)
       expect(players[0].cash).to eq(500)
       expect(game.loan_pool.size).to eq(47)
-      expect(game.log.last.message).to eq('a takes 3 loans from the BoM and receives 300 L')
+      expect(game.log.map(&:message).last(2)).to eq(['a takes 3 loans from the BoM and receives 300 L',
+                                                     "a's margin rises from 0% to 2%"])
       expect(game.current_entity).to eq(players[1])
+    end
+
+    it 'logs a prime rate change caused by a loan' do
+      take_loans(4)
+      expect(game.prime_rate).to eq(5)
+
+      take_loans(1)
+
+      expect(game.prime_rate).to eq(10)
+      expect(game.log.map(&:message).last(2)).to eq(['b takes 1 loan from the BoM and receives 100 L',
+                                                     'Prime rate rises from 5% to 10%'])
     end
 
     it 'limits the choices to the loans remaining in the table' do
@@ -4062,6 +4074,20 @@ describe Engine::Game::G1892CT::Game do
 
       pass_turn
       expect(round_name).to eq('Loan')
+    end
+
+    it 'logs the prime rate and margin falling when loans are repaid' do
+      take_loans_in_first_loan_round('b' => 5, 'c' => 1)
+      set_cash(player('b'), 1000)
+      pass_until_round(Engine::Game::G1892CT::Round::Bank)
+      pass_turn until game.round.active_step.is_a?(Engine::Game::G1892CT::Step::RepayLoans)
+
+      expect(game.current_entity).to eq(player('b'))
+      choose(2)
+
+      expect(game.log.map(&:message).last(3)).to eq(['b repays 2 loans to the BoM for 200 L',
+                                                     'Prime rate falls from 10% to 5%',
+                                                     "b's margin falls from 4% to 2%"])
     end
 
     it 'ends the repayment turn once a player has repaid every loan' do

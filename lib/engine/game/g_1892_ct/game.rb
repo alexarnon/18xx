@@ -1184,12 +1184,26 @@ module Engine
         end
 
         def take_loans!(player, count)
+          old_prime = prime_rate
+          old_margin = player_loan_margin(player)
           taken = @loan_pool.pop(count)
           player.loans.concat(taken)
           amount = taken.sum(&:amount)
           @bank.spend(amount, player)
           @log << "#{player.name} takes #{count} loan#{count == 1 ? '' : 's'} from the #{bom.name} "\
                   "and receives #{format_currency(amount)}"
+          log_loan_rate_changes(player, old_prime, old_margin)
+        end
+
+        def log_loan_rate_changes(player, old_prime, old_margin)
+          new_prime = prime_rate
+          new_margin = player_loan_margin(player)
+          @log << "Prime rate #{rate_change(old_prime, new_prime)}" if new_prime != old_prime
+          @log << "#{player.name}'s margin #{rate_change(old_margin, new_margin)}" if new_margin != old_margin
+        end
+
+        def rate_change(old_rate, new_rate)
+          "#{new_rate > old_rate ? 'rises' : 'falls'} from #{old_rate}% to #{new_rate}%"
         end
 
         def can_take_emergency_loan?(player)
@@ -1252,12 +1266,15 @@ module Engine
         end
 
         def repay_loans!(player, count)
+          old_prime = prime_rate
+          old_margin = player_loan_margin(player)
           repaid = player.loans.pop(count)
           amount = repaid.sum(&:amount)
           player.spend(amount, @bank)
           @loan_pool.concat(repaid)
           @log << "#{player.name} repays #{count} loan#{count == 1 ? '' : 's'} to the #{bom.name} "\
                   "for #{format_currency(amount)}"
+          log_loan_rate_changes(player, old_prime, old_margin)
         end
 
         def player_value(player)
