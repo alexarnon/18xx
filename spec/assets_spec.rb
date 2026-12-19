@@ -687,6 +687,13 @@ describe 'Assets' do
     end
 
     describe '1892CT' do
+      it 'compiles the title views into the title build' do
+        title_view = 'view/game/titles/g_1892_ct/round_view.rb'
+
+        expect(subject.lib_metadata('', 'assets/app').keys).not_to include(title_view)
+        expect(subject.lib_metadata(nil, nil, game: 'g_1892_ct').keys).to include(title_view)
+      end
+
       it 'renders the loan round with the players, bank and stock round offerings' do
         game = Engine::Game::G1892CT::Game.new({ 1 => 'Player 1', 2 => 'Player 2', 3 => 'Player 3' }, id: 1)
         player = game.current_entity

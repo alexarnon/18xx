@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
-require 'view/game/g_1892_ct/bank_of_money_digest'
+require 'view/game/titles/g_1892_ct/bank_of_money_digest'
 
 describe View::Game::G1892CT::BankOfMoneyDigest do
   let(:game) { Engine::Game::G1892CT::Game.new(%w[Alice Bob Carol], seed: 1) }

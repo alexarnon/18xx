@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require 'view/game/g_1892_ct/auction_round'
-require 'view/game/g_1892_ct/bank_round'
-require 'view/game/g_1892_ct/loan_round'
-require 'view/game/g_1892_ct/stock_round'
+require 'view/game/titles/g_1892_ct/auction_round'
+require 'view/game/titles/g_1892_ct/bank_round'
+require 'view/game/titles/g_1892_ct/loan_round'
+require 'view/game/titles/g_1892_ct/stock_round'
 require 'view/game/map'
 
 module View

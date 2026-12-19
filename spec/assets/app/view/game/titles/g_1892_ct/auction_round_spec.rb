@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
-require 'view/game/g_1892_ct/auction_round'
+require 'view/game/titles/g_1892_ct/auction_round'
 
 describe View::Game::G1892CT::AuctionRound do
   let(:game) { Engine::Game::G1892CT::Game.new(%w[Alice Bob Carol], seed: 1) }

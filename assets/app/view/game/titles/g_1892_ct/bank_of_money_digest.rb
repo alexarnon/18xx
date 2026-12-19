@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'view/game/g_1892_ct/bank_of_money'
+require 'view/game/titles/g_1892_ct/bank_of_money'
 
 module View
   module Game

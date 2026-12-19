@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'view/game/corporation'
-require 'view/game/g_1892_ct/auction_slots'
+require 'view/game/titles/g_1892_ct/auction_slots'
 require 'view/game/round/auction'
 require 'view/game/sell_shares'
 
