@@ -2118,7 +2118,7 @@ describe Engine::Game::G1892CT::Game do
 
       buyable = corporation.shares_of(corporation).select(&:buyable)
       expect(buyable.size).to eq(corporation.shares_of(corporation).size - 2)
-      expect(corporation.reserved_shares.map(&:to_bundle).map(&:buyable).uniq).to eq([false])
+      expect(corporation.reserved_shares.map { |share| share.to_bundle.buyable }.uniq).to eq([false])
     end
 
     it 'counts as held by players for the sold out check' do
