@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require 'view/game/g_1892_ct/auction_slots'
-require 'view/game/g_1892_ct/bank_of_money_digest'
+require 'view/game/titles/g_1892_ct/auction_slots'
+require 'view/game/titles/g_1892_ct/bank_of_money_digest'
 require 'view/game/round/stock'
 
 module View

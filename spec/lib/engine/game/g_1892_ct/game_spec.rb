@@ -3079,7 +3079,7 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'uses its own card view' do
-      expect(game.corporation_view(bom)).to eq('bank_of_money')
+      expect(game.corporation_view(bom)).to eq('G1892CT::BankOfMoney')
       expect(game.corporation_view(game.corporation_by_id('ENR'))).to be_nil
     end
   end
