@@ -1361,8 +1361,8 @@ module Engine
           'bank_of_money' if corporation == bom
         end
 
-        def ipo_name(entity = nil)
-          entity == bom ? 'Treasury' : super
+        def ipo_name(_entity = nil)
+          'Treasury'
         end
 
         def ipo_reserved_name(_entity = nil)

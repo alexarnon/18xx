@@ -2076,6 +2076,11 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  it 'names the unsold shares of every corporation the Treasury' do
+    expect(game.ipo_name(game.corporation_by_id('ENR'))).to eq('Treasury')
+    expect(game.ipo_name(game.bom)).to eq('Treasury')
+  end
+
   describe 'reserved shares' do
     let(:corporation) { game.corporation_by_id('ENR') }
 
