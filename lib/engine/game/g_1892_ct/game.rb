@@ -1358,7 +1358,7 @@ module Engine
         end
 
         def corporation_view(corporation)
-          'bank_of_money' if corporation == bom
+          'G1892CT::BankOfMoney' if corporation == bom
         end
 
         def ipo_name(_entity = nil)

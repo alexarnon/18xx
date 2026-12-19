@@ -2,7 +2,7 @@
 
 require 'view/game/actionable'
 require 'view/game/emergency_money'
-require 'view/game/g_1892_ct/loan_round'
+require 'view/game/titles/g_1892_ct/loan_round'
 
 module View
   module Game
