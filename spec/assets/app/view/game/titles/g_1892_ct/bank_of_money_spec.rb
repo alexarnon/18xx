@@ -36,6 +36,14 @@ describe View::Game::G1892CT::BankOfMoney do
     expect(strings(component.render)).to include('Last Run: ', game.format_currency(40))
   end
 
+  it 'shows the interest due now as the projected run' do
+    expect(strings(component.render)).to include('Projected Run: ', game.format_currency(0))
+
+    game.take_loans!(game.players.first, 3)
+
+    expect(strings(component.render)).to include('Projected Run: ', game.format_currency(21))
+  end
+
   it 'shows the notice in its own row only when there is one' do
     expect(strings(component.render)).not_to include('WWI')
 

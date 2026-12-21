@@ -27,6 +27,7 @@ module View
           children = [render_title]
           children << render_notice if @game.bank_of_money_notice
           children << render_last_dividend
+          children << render_projected_interest
           children.concat([render_shares, render_loans])
         end
 
@@ -50,6 +51,15 @@ module View
           h(:div, props, [
             'Last Run: ',
             h('span.bold', { attrs: { title: 'paid out' } }, last_dividend_str),
+          ])
+        end
+
+        def render_projected_interest
+          props = bg2_row_props
+          props[:style][:display] = 'block'
+          h(:div, props, [
+            'Projected Run: ',
+            h('span.bold', { attrs: { title: 'interest due now' } }, @game.format_currency(@game.bom_projected_interest)),
           ])
         end
 
