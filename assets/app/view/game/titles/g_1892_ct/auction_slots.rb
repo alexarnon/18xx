@@ -88,7 +88,7 @@ module View
         end
 
         def item_label(item)
-          return item.target.sym if item.company?
+          return "#{item.target.name} (#{item.target.sym})" if item.company?
           return "#{item.target.name} President's Share" if item.presidents_share?
 
           "#{item.target.name} #{item.share.percent}% Share"
@@ -96,7 +96,10 @@ module View
 
         def item_details(item)
           lines = []
-          lines << "Revenue: #{@game.format_currency(item.target.revenue)}" if item.company?
+          if item.company?
+            lines << "Face Value: #{@game.format_currency(item.target.value)}"
+            lines << "Revenue: #{@game.format_currency(item.target.revenue)}"
+          end
           lines << "Bid: #{@game.format_currency(item.price)}"
           lines << "Bidder: #{item.high_bidder.name}"
           lines << "Seller: #{item.seller.name}" if item.seller
