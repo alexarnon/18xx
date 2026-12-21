@@ -9,6 +9,7 @@ module View
         def card_children
           children = [render_title]
           children << render_last_dividend if @game.bom_last_dividend
+          children << render_projected_interest
           children.concat([render_treasury, render_loan_digest])
         end
 

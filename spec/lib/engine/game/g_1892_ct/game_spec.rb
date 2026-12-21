@@ -444,6 +444,17 @@ describe Engine::Game::G1892CT::Game do
       expect(game.player_card_rows(players[0])).to eq(['Loans 3/5', '5%+2%=7%'])
     end
 
+    it 'projects the interest all players would pay now' do
+      expect(game.bom_projected_interest).to eq(0)
+
+      take_loans(3)
+      take_loans(1)
+
+      expect(game.prime_rate).to eq(5)
+      expect(game.bom_projected_interest).to eq((3 * 7) + (1 * 5))
+      expect(game.bom_projected_interest).to eq(players.sum { |player| game.player_interest_owed(player) })
+    end
+
     it 'shows ipoed corporations regardless of phase colour' do
       corporation = game.corporations.reject { |c| game.corporation_available?(c) }.first
       corporation.ipoed = true
