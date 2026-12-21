@@ -741,8 +741,8 @@ describe 'Assets' do
         expect(render(app_route: '/game/1', **needs)).to include(
           'Auction Item 1', 'Auction Item 2', 'Auction Item 3', 'Auction Item 4', 'Empty',
           'ENR President&#39;s Share</div>',
-          'ATCo</div>',
-          '<div>Revenue: 10 L</div><div>Bid: 50 L</div>',
+          'Alexandria Tramway Company (ATCo)</div>',
+          '<div>Face Value: 50 L</div><div>Revenue: 10 L</div><div>Bid: 50 L</div>',
           'Bid: 170 L', 'Bid: 50 L',
           "Bidder: #{first.name}", "Bidder: #{second.name}",
           "Bid: 170 L #1 (#{first.name})",
