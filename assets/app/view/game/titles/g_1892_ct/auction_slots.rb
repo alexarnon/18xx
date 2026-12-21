@@ -95,10 +95,10 @@ module View
         end
 
         def item_details(item)
-          lines = [
-            "Bid: #{@game.format_currency(item.price)}",
-            "Bidder: #{item.high_bidder.name}",
-          ]
+          lines = []
+          lines << "Revenue: #{@game.format_currency(item.target.revenue)}" if item.company?
+          lines << "Bid: #{@game.format_currency(item.price)}"
+          lines << "Bidder: #{item.high_bidder.name}"
           lines << "Seller: #{item.seller.name}" if item.seller
           lines
         end
