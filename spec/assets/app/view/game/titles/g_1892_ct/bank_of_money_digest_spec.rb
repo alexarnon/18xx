@@ -32,6 +32,15 @@ describe View::Game::G1892CT::BankOfMoneyDigest do
     expect(cells(component.render)).not_to include('Rate', 'Player Loans', 'Margin')
   end
 
+  it 'shows the last dividend as the last run once one has been paid' do
+    expect(strings(component.render)).not_to include('Last Run: ')
+
+    game.bank.spend(90, bom)
+    game.pay_bom_dividend!
+
+    expect(strings(component.render)).to include('Last Run: ', game.format_currency(40))
+  end
+
   it 'shows the treasury shares and price in a single row' do
     expect(cells(component.render_treasury)).to eq(['Treasury', '10', game.format_currency(90)])
   end
