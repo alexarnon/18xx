@@ -7,7 +7,9 @@ module View
     module G1892CT
       class BankOfMoneyDigest < BankOfMoney
         def card_children
-          [render_title, render_treasury, render_loan_digest]
+          children = [render_title]
+          children << render_last_dividend if @game.bom_last_dividend
+          children.concat([render_treasury, render_loan_digest])
         end
 
         def render_treasury
