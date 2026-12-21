@@ -25,8 +25,8 @@ describe View::Game::G1892CT::BankOfMoney do
     end
   end
 
-  it 'omits the last run before the first dividend' do
-    expect(strings(component.render)).not_to include('Last Run: ')
+  it 'shows the last run as a dash before the first dividend' do
+    expect(strings(component.render)).to include('Last Run: ', '—')
   end
 
   it 'shows the last dividend as the last run' do
