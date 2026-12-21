@@ -507,13 +507,13 @@ describe Engine::Game::G1892CT::Game do
       pass_until_round(Engine::Game::G1892CT::Round::Loan)
 
       messages = game.log.map(&:message)
-      auction_round = messages.index('-- Auction Round 1 --')
+      auction_round = messages.index('-- Auction Round 1.1 --')
       expect(messages[auction_round - 1]).to eq('b has priority deal')
       expect(messages[auction_round + 1, 3]).to eq(['b passes', 'c passes', 'a passes'])
       expect(messages[auction_round + 4]).to eq('a wins Alexandria Tramway Company for 50 L')
       expect(messages[auction_round + 5])
         .to eq('Items were auctioned in the Auction Round => Loan Round')
-      expect(messages[auction_round + 6]).to eq('-- Loan Round 1 --')
+      expect(messages[auction_round + 6]).to eq('-- Loan Round 1.2 --')
       expect(game.turn).to eq(1)
     end
 
@@ -528,7 +528,7 @@ describe Engine::Game::G1892CT::Game do
 
         messages = game.log.map(&:message)
         auctioned = messages.index('Items were auctioned in the Auction Round => Stock Round')
-        expect(messages[auctioned + 1]).to eq('-- Stock Round 1 --')
+        expect(messages[auctioned + 1]).to eq('-- Stock Round 1.2 --')
         expect(messages.count { |message| message.start_with?('-- Loan Round') }).to eq(1)
       end
     end
@@ -540,8 +540,8 @@ describe Engine::Game::G1892CT::Game do
       pass_turn until game.turn == 2
 
       messages = game.log.map(&:message)
-      auction_round = messages.rindex('-- Auction Round 1 --')
-      expect(messages.index('-- Auction Round 1 --')).to be < auction_round
+      auction_round = messages.index('-- Auction Round 1.2 --')
+      expect(messages.index('-- Auction Round 1.1 --')).to be < auction_round
       expect(messages[auction_round + 1])
         .to eq('No items were auctioned in the Auction Round => Operating Rounds')
       expect(messages[auction_round + 2]).to eq('-- Operating Round 1.1 (of 2) --')
@@ -562,11 +562,57 @@ describe Engine::Game::G1892CT::Game do
       expect(messages.index('-- Operating Round 1.2 (of 2) --')).to be < bank_round
       expect(messages[bank_round + 1]).to eq('BoM collected 0 L interest and pays a dividend of 0 L (0 L per share)')
       expect(messages[bank_round + 2]).to eq("BoM's share price moves down from 90 L to 82 L")
-      expect(messages[bank_round + 3]).to eq('-- Loan Round 2 --')
+      expect(messages[bank_round + 3]).to eq('-- Loan Round 2.1 --')
       expect(game.players.first.history.map(&:round_name)).to include('BR')
       expect(round_name).to eq('Loan')
       expect(game.turn).to eq(2)
       expect(game.current_entity.name).to eq('b')
+    end
+
+    describe 'round numbers' do
+      def round_headers
+        game.log.map(&:message).grep(/\A-- \w+ Round /)
+      end
+
+      it 'numbers the Loan, Stock and Auction Rounds by Game Round and repetition' do
+        pass_all
+        place_company('ATCo')
+        pass_until_round(Engine::Game::G1892CT::Round::Loan)
+        pass_turn until game.turn == 2
+
+        expect(round_headers).to eq([
+          '-- Loan Round 1.1 --', '-- Stock Round 1.1 --', '-- Auction Round 1.1 --',
+          '-- Loan Round 1.2 --', '-- Stock Round 1.2 --', '-- Auction Round 1.2 --',
+          '-- Operating Round 1.1 (of 2) --', '-- Operating Round 1.2 (of 2) --',
+          '-- Bank Round 1 --', '-- Loan Round 2.1 --'
+        ])
+        expect(game.round_description('Loan')).to eq('Loan Round 2.1')
+      end
+
+      it 'labels the player value history with the same round numbers' do
+        pass_all
+        place_company('ATCo')
+        pass_until_round(Engine::Game::G1892CT::Round::Loan)
+        pass_turn until game.turn == 2
+
+        expect(game.players.first.history.map(&:round))
+          .to include('LR 1.1', 'SR 1.1', 'AR 1.1', 'LR 1.2', 'SR 1.2', 'AR 1.2', 'OR 1.2', 'BR 1')
+      end
+
+      context 'with the Single Loan Round before SR+AR loop variant' do
+        let(:game) { described_class.new(%w[a b c], seed: 1, optional_rules: [:single_loan_round]) }
+
+        it 'counts the Stock and Auction Rounds separately from the single Loan Round' do
+          pass_all
+          place_company('ATCo')
+          pass_turn until game.turn == 2
+
+          expect(round_headers.first(6)).to eq([
+            '-- Loan Round 1.1 --', '-- Stock Round 1.1 --', '-- Auction Round 1.1 --',
+            '-- Stock Round 1.2 --', '-- Auction Round 1.2 --', '-- Operating Round 1.1 (of 2) --'
+          ])
+        end
+      end
     end
 
     describe 'end of game' do
@@ -598,8 +644,8 @@ describe Engine::Game::G1892CT::Game do
         end
 
         messages = game.log.map(&:message)
-        expect(messages).to include('-- Bank Round 2 --', '-- Loan Round 3 --', '-- Bank Round 3 --')
-        expect(messages).not_to include('-- Loan Round 4 --')
+        expect(messages).to include('-- Bank Round 2 --', '-- Loan Round 3.1 --', '-- Bank Round 3 --')
+        expect(messages.none? { |message| message.start_with?('-- Loan Round 4.') }).to be(true)
         expect(messages.rindex('-- Bank Round 3 --')).to be > messages.rindex('-- Operating Round 3.2 (of 2) --')
         expect(game.turn).to eq(3)
         expect(game.game_end_reason).to eq(:final_phase)
@@ -3867,6 +3913,7 @@ describe Engine::Game::G1892CT::Game do
         messages = game.log.map(&:message)
         auctioned = messages.rindex('Items were auctioned in the Auction Round => Loan Round')
         expect(messages[auctioned + 1]).to eq('WWI: no Loan Round during the Black phase')
+        expect(messages[auctioned + 2]).to eq('-- Stock Round 1.2 --')
         expect(messages.count { |message| message.start_with?('-- Loan Round') }).to eq(1)
       end
 
