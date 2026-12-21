@@ -6,6 +6,8 @@ module View
   module Game
     module G1892CT
       class BankOfMoney < Corporation
+        NO_DIVIDEND_STR = '—'
+
         def render
           select_corporation = lambda do
             store(:selected_corporation, selected? ? nil : @corporation) if @selectable
@@ -24,7 +26,7 @@ module View
         def card_children
           children = [render_title]
           children << render_notice if @game.bank_of_money_notice
-          children << render_last_dividend if @game.bom_last_dividend
+          children << render_last_dividend
           children.concat([render_shares, render_loans])
         end
 
@@ -47,8 +49,13 @@ module View
           props[:style][:display] = 'block'
           h(:div, props, [
             'Last Run: ',
-            h('span.bold', { attrs: { title: 'paid out' } }, @game.format_currency(@game.bom_last_dividend)),
+            h('span.bold', { attrs: { title: 'paid out' } }, last_dividend_str),
           ])
+        end
+
+        def last_dividend_str
+          dividend = @game.bom_last_dividend
+          dividend ? @game.format_currency(dividend) : self.class::NO_DIVIDEND_STR
         end
 
         def render_loans
