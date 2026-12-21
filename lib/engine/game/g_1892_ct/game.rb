@@ -1253,6 +1253,10 @@ module Engine
           player.loans.sum { |loan| (loan.amount * rate / 100.0).floor }
         end
 
+        def bom_projected_interest
+          @players.reject(&:bankrupt).sum { |player| player_interest_owed(player) }
+        end
+
         def interest_description(player)
           count = player.loans.size
           "#{count} loan#{count == 1 ? '' : 's'} at #{interest_prime_rate}%+#{player_loan_margin(player)}%"
