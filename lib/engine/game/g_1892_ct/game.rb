@@ -1032,6 +1032,7 @@ module Engine
           company.owner = @bank
           @log << "#{company.name} starts in the Bank Pool with #{num_shares * shares.first.percent}% of "\
                   "#{corporation.name}; #{corporation.name} receives #{format_currency(amount)}"
+          float_corporation(corporation) if corporation.floated?
         end
 
         def pay_investor_dividend!(corporation, per_share)

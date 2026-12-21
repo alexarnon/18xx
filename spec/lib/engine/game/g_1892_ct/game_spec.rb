@@ -3794,6 +3794,24 @@ describe Engine::Game::G1892CT::Game do
         expect(game.round).not_to be_a(Engine::Game::G1892CT::Round::Auction)
       end
 
+      it 'floats the corporation when the Investor Private takes it to 50%' do
+        win_and_par
+        choose_investor(3)
+
+        messages = game.log.map(&:message)
+        started = messages.index { |message| message.start_with?('Investor: Egyptian National Railways starts') }
+        expect(enr.floated?).to be(true)
+        expect(messages[started + 1]).to eq('ENR floats')
+      end
+
+      it 'does not float the corporation with fewer Investor shares' do
+        win_and_par
+        choose_investor(2)
+
+        expect(enr.floated?).to be(false)
+        expect(game.log.map(&:message)).not_to include('ENR floats')
+      end
+
       it 'lets a player win the bank-owned Investor Private at auction, with its shares' do
         win_and_par
         choose_investor(2)
