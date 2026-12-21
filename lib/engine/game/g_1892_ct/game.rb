@@ -5,6 +5,7 @@ require_relative 'entities'
 require_relative 'map'
 require_relative 'meta'
 require_relative 'player'
+require_relative 'player_info'
 require_relative '../base'
 require_relative '../../loan'
 require_relative '../stubs_are_restricted'
@@ -262,6 +263,7 @@ module Engine
         }.freeze
         RANDOM_PRIVATES_RULE = :core_random
         SINGLE_LOAN_ROUND_RULE = :single_loan_round
+        REPEATED_ROUNDS = %w[Loan Stock Auction].freeze
         RANDOM_PRIVATE_COUNTS = { optional_1: 3, optional_2: 2 }.freeze
         RESERVED_SHARES = 2
         LOAN_TABLE = [[5, 4], [10, 4], [15, 6], [20, 6], [30, 5], [40, 5], [50, 20]].freeze
@@ -1405,13 +1407,44 @@ module Engine
            "#{interest_prime_rate}%+#{player_loan_margin(player)}%=#{player_interest_rate(player)}%"]
         end
 
-        def stock_round
+        def new_stock_round
+          round_num = next_repeated_round_num('Stock')
+          @log << "-- #{round_description('Stock', round_num)} --"
+          @round_counter += 1
+          stock_round(round_num)
+        end
+
+        def stock_round(round_num = 1)
           G1892CT::Round::Stock.new(self, [
             Engine::Step::DiscardTrain,
             Engine::Step::Exchange,
             Engine::Step::SpecialTrack,
             G1892CT::Step::BuySellParShares,
-          ])
+          ], round_num: round_num)
+        end
+
+        def repeated_round?(name)
+          self.class::REPEATED_ROUNDS.include?(name)
+        end
+
+        def next_repeated_round_num(name)
+          @repeated_round_nums = Hash.new(0) unless @repeated_round_turn == @turn
+          @repeated_round_turn = @turn
+          @repeated_round_nums[name] += 1
+        end
+
+        def round_description(name, round_number = nil)
+          return super unless repeated_round?(name)
+
+          "#{name} Round #{@turn}.#{round_number || @round.round_num}"
+        end
+
+        def store_player_info
+          return unless @round.show_in_history?
+
+          @players.each do |p|
+            p.history << G1892CT::PlayerInfo.new(@round.class.short_name, turn, @round.round_num, player_value(p))
+          end
         end
 
         def init_round
@@ -1428,28 +1461,30 @@ module Engine
             return new_stock_round
           end
 
-          @log << "-- #{round_description('Loan', 1)} --"
+          round_num = next_repeated_round_num('Loan')
+          @log << "-- #{round_description('Loan', round_num)} --"
           @round_counter += 1
-          loan_round
+          loan_round(round_num)
         end
 
-        def loan_round
-          G1892CT::Round::Loan.new(self, [G1892CT::Step::TakeLoans])
+        def loan_round(round_num = 1)
+          G1892CT::Round::Loan.new(self, [G1892CT::Step::TakeLoans], round_num: round_num)
         end
 
         def new_auction_round
-          @log << "-- #{round_description('Auction', 1)} --"
+          round_num = next_repeated_round_num('Auction')
+          @log << "-- #{round_description('Auction', round_num)} --"
           @round_counter += 1
-          auction_round
+          auction_round(round_num)
         end
 
-        def auction_round
+        def auction_round(round_num = 1)
           G1892CT::Round::Auction.new(self, [
             G1892CT::Step::AuctionBid,
             G1892CT::Step::PurchaseBuild,
             G1892CT::Step::InvestorSize,
             G1892CT::Step::AuctionPar,
-          ])
+          ], round_num: round_num)
         end
 
         def new_bank_round
