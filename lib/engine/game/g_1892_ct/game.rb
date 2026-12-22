@@ -6,6 +6,7 @@ require_relative 'map'
 require_relative 'meta'
 require_relative 'player'
 require_relative 'player_info'
+require_relative 'short_term_loan_slot'
 require_relative '../base'
 require_relative '../../loan'
 require_relative '../stubs_are_restricted'
@@ -272,6 +273,8 @@ module Engine
         LOAN_MARGINS = [[1, 0], [3, 2], [5, 4], [8, 7], [11, 10]].freeze
         MAX_LOANS_PER_TURN = 5
         LOAN_VALUE = 100
+        SHORT_TERM_LOAN_VALUE = 100
+        SHORT_TERM_LOAN_MIN_RETURN = 105
         BOM = 'BoM'
         BOM_STARTING_PRICE = 90
 
@@ -1244,6 +1247,115 @@ module Engine
           "#{new_rate > old_rate ? 'rises' : 'falls'} from #{old_rate}% to #{new_rate}%"
         end
 
+        def short_term_loan_slots
+          @short_term_loan_slots ||= []
+        end
+
+        def short_term_loan_value
+          self.class::SHORT_TERM_LOAN_VALUE
+        end
+
+        def short_term_loan_min_return
+          self.class::SHORT_TERM_LOAN_MIN_RETURN
+        end
+
+        def open_short_term_loan_slots!
+          count = @players.count { |player| !player.bankrupt } + 1
+          @short_term_loan_slots = Array.new(count) { G1892CT::ShortTermLoanSlot.new }
+        end
+
+        def min_short_term_loan_bid(slot)
+          slot.price ? slot.price + bid_multiple : short_term_loan_min_return
+        end
+
+        def holds_short_term_loans?(player)
+          player.short_term_return.positive? || short_term_loan_slots.any? { |slot| slot.bidder == player }
+        end
+
+        def can_take_regular_loans?(player)
+          !holds_short_term_loans?(player)
+        end
+
+        def can_bid_short_term_loans?(player)
+          player.loans.empty?
+        end
+
+        def regular_loan_blocked_players
+          @players.reject(&:bankrupt).reject { |player| can_take_regular_loans?(player) }
+        end
+
+        def short_term_loan_blocked_players
+          @players.reject(&:bankrupt).reject { |player| can_bid_short_term_loans?(player) }
+        end
+
+        def bid_short_term_loan!(player, slot, price)
+          index = short_term_loan_slots.index(slot)
+          @log << "#{player.name} bids #{format_currency(price)} on Short-Term Loan #{index + 1}"
+          slot.bid!(player, price)
+        end
+
+        def award_short_term_loans!
+          won = short_term_loan_slots.select(&:bidder).group_by(&:bidder)
+          @players.each do |player|
+            slots = won[player]
+            next unless slots
+
+            amount = slots.size * short_term_loan_value
+            total = slots.sum(&:price)
+            @bank.spend(amount, player)
+            player.short_term_loans += slots.size
+            player.short_term_return += total
+            @log << "#{player.name} wins #{slots.size} Short-Term Loan#{slots.size == 1 ? '' : 's'}, receives "\
+                    "#{format_currency(amount)} and will return #{format_currency(total)} in the next Bank Round"
+          end
+          @short_term_loan_slots = []
+        end
+
+        def short_term_loans_taken
+          @players.sum(&:short_term_loans)
+        end
+
+        def short_term_loan_principal(player)
+          player.short_term_loans * short_term_loan_value
+        end
+
+        def short_term_loan_interest(player)
+          player.short_term_return - short_term_loan_principal(player)
+        end
+
+        def short_term_loan_description(player)
+          count = player.short_term_loans
+          "#{count} Short-Term Loan#{count == 1 ? '' : 's'}: #{format_currency(short_term_loan_principal(player))} + "\
+            "#{format_currency(short_term_loan_interest(player))} interest"
+        end
+
+        def repay_short_term_loans!(player)
+          principal = short_term_loan_principal(player)
+          interest = short_term_loan_interest(player)
+          player.spend(principal, @bank)
+          player.spend(interest, bom)
+          @log << "#{player.name} repays #{format_currency(principal)} to #{@bank.name} and pays "\
+                  "#{format_currency(interest)} interest to the #{bom.name} for Short-Term Loans"
+          clear_short_term_loans!(player)
+        end
+
+        def bankrupt_on_short_term_loans!(player)
+          owed = player.short_term_return
+          paid = player.cash
+          to_bank = [paid, short_term_loan_principal(player)].min
+          player.spend(to_bank, @bank) if to_bank.positive?
+          player.spend(paid - to_bank, bom) if paid > to_bank
+          clear_short_term_loans!(player)
+          declare_bankrupt(player)
+          @log << "#{player.name} cannot return #{format_currency(owed)} for Short-Term Loans, pays "\
+                  "#{format_currency(paid)} and is bankrupt"
+        end
+
+        def clear_short_term_loans!(player)
+          player.short_term_loans = 0
+          player.short_term_return = 0
+        end
+
         def can_take_emergency_loan?(player)
           !@loan_pool.empty? && player.loans.size < player_loan_limit
         end
@@ -1254,7 +1366,7 @@ module Engine
         end
 
         def bom_projected_interest
-          @players.reject(&:bankrupt).sum { |player| player_interest_owed(player) }
+          @players.reject(&:bankrupt).sum { |player| player_interest_owed(player) + short_term_loan_interest(player) }
         end
 
         def interest_description(player)
@@ -1408,8 +1520,10 @@ module Engine
         end
 
         def player_card_rows(player)
-          ["Loans #{player.loans.size}/#{voluntary_loan_limit}",
-           "#{interest_prime_rate}%+#{player_loan_margin(player)}%=#{player_interest_rate(player)}%"]
+          rows = ["Loans #{player.loans.size}/#{voluntary_loan_limit}",
+                  "#{interest_prime_rate}%+#{player_loan_margin(player)}%=#{player_interest_rate(player)}%"]
+          rows << "Short-Term Return #{format_currency(player.short_term_return)}" if player.short_term_return.positive?
+          rows
         end
 
         def new_stock_round
