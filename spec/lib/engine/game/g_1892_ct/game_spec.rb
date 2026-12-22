@@ -257,7 +257,7 @@ describe Engine::Game::G1892CT::Game do
       expect(players[0].cash).to eq(500)
       expect(game.loan_pool.size).to eq(47)
       expect(game.log.map(&:message).last(2)).to eq(['a takes 3 loans from the BoM and receives 300 L',
-                                                     "a's margin rises from 0% to 2%"])
+                                                     "a's margin rises from 0% to 5%"])
       expect(game.current_entity).to eq(players[1])
     end
 
@@ -527,7 +527,7 @@ describe Engine::Game::G1892CT::Game do
       advance_to_phase('F')
 
       expect(players[0].loans.size).to eq(8)
-      expect(game.player_card_rows(players[0])).to eq(['Loans 8/5', '15%+7%=22%'])
+      expect(game.player_card_rows(players[0])).to eq(['Loans 8/5', '15%+27%=42%'])
       pass_turn
       pass_turn
       expect(step.actions(players[0])).to eq(%w[choose pass])
@@ -579,8 +579,9 @@ describe Engine::Game::G1892CT::Game do
     it 'sets the margin from the number of loans a player holds' do
       margins = (0..12).map { |count| game.loan_margin(count) }
 
-      expect(margins).to eq([0, 0, 0, 2, 2, 4, 4, 4, 7, 7, 7, 10, 10])
-      expect(game.loan_margin_rows).to eq([[1, 2, 0], [3, 4, 2], [5, 7, 4], [8, 10, 7], [11, nil, 10]])
+      expect(margins).to eq([0, 0, 2, 5, 8, 12, 16, 21, 27, 34, 40, 40, 40])
+      expect(game.loan_margin_rows).to eq([[1, 1, 0], [2, 2, 2], [3, 3, 5], [4, 4, 8], [5, 5, 12], [6, 6, 16],
+                                           [7, 7, 21], [8, 8, 27], [9, 9, 34], [10, nil, 40]])
       expect(game.player_loan_limit).to eq(10)
     end
 
@@ -590,8 +591,8 @@ describe Engine::Game::G1892CT::Game do
       take_loans(3)
 
       expect(game.prime_rate).to eq(5)
-      expect(game.player_interest_rate(players[0])).to eq(7)
-      expect(game.player_card_rows(players[0])).to eq(['Loans 3/5', '5%+2%=7%'])
+      expect(game.player_interest_rate(players[0])).to eq(10)
+      expect(game.player_card_rows(players[0])).to eq(['Loans 3/5', '5%+5%=10%'])
     end
 
     it 'projects the interest all players would pay now' do
@@ -601,7 +602,7 @@ describe Engine::Game::G1892CT::Game do
       take_loans(1)
 
       expect(game.prime_rate).to eq(5)
-      expect(game.bom_projected_interest).to eq((3 * 7) + (1 * 5))
+      expect(game.bom_projected_interest).to eq((3 * 10) + (1 * 5))
       expect(game.bom_projected_interest).to eq(players.sum { |player| game.player_interest_owed(player) })
     end
 
@@ -4052,13 +4053,13 @@ describe Engine::Game::G1892CT::Game do
       debtors = game.players.reject { |p| p.loans.empty? }.map(&:name)
       owes = bank_round_messages.select { |message| message.include?(' owes ') }
       expect(owes.map { |message| message.split.first }).to eq(debtors)
-      expect(bank_round_messages).to include('b owes 21 L interest (3 loans at 5%+2%)',
-                                             'b pays 21 L interest to the BoM',
+      expect(bank_round_messages).to include('b owes 30 L interest (3 loans at 5%+5%)',
+                                             'b pays 30 L interest to the BoM',
                                              'c owes 5 L interest (1 loan at 5%+0%)',
                                              'c pays 5 L interest to the BoM',
-                                             'BoM collected 26 L interest and pays a dividend of 10 L (1 L per share)',
+                                             'BoM collected 35 L interest and pays a dividend of 10 L (1 L per share)',
                                              'a receives 1 L',
-                                             'BoM returns 25 L to The Bank')
+                                             'BoM returns 34 L to The Bank')
       expect(bom.cash).to eq(0)
       expect(bom.share_price.price).to eq(82)
       expect(game.round.active_step).to be_a(Engine::Game::G1892CT::Step::RepayLoans)
@@ -4149,11 +4150,11 @@ describe Engine::Game::G1892CT::Game do
       it 'charges interest at Prime one step up in the next Bank Round only' do
         take_loans_in_first_loan_round('b' => 3, 'c' => 1)
         advance_to_phase('F')
-        expect(game.player_card_rows(player('b'))).to eq(['Loans 3/5', '10%+2%=12%'])
+        expect(game.player_card_rows(player('b'))).to eq(['Loans 3/5', '10%+5%=15%'])
         pass_until_round(Engine::Game::G1892CT::Round::Bank)
 
         expect(bank_round_messages).to include('WWI: interest is charged at 10% instead of the 5% Prime',
-                                               'b owes 36 L interest (3 loans at 10%+2%)',
+                                               'b owes 45 L interest (3 loans at 10%+5%)',
                                                'c owes 10 L interest (1 loan at 10%+0%)')
         expect(bank_round_messages).not_to include("BoM's share price moves down from 90 L to 82 L")
         expect(game.wwi_status).to eq('WWI: interest is charged at 10% (Prime one step up from 5%).')
@@ -4164,7 +4165,7 @@ describe Engine::Game::G1892CT::Game do
         expect(game.log.map(&:message)).to include('WWI: war is over, interest rate reverted to the 5% Prime')
         expect(game.wwi_status).to be_nil
         expect(game.bank_of_money_notice).to be_nil
-        expect(game.player_interest_rate(player('b'))).to eq(7)
+        expect(game.player_interest_rate(player('b'))).to eq(10)
       end
     end
 
@@ -4227,7 +4228,7 @@ describe Engine::Game::G1892CT::Game do
 
         expect(game.bom_loans_taken).to eq(3)
         expect(game.short_term_loans_taken).to eq(1)
-        expect(game.bom_projected_interest).to eq(21 + 20)
+        expect(game.bom_projected_interest).to eq(30 + 20)
       end
 
       it 'collects regular interest first, then the short-term return: principal to the Bank, interest to the BoM' do
@@ -4236,11 +4237,11 @@ describe Engine::Game::G1892CT::Game do
         pass_until_round(Engine::Game::G1892CT::Round::Bank)
 
         owes = bank_round_messages.select { |message| message.include?(' owes ') }
-        expect(owes).to eq(['b owes 21 L interest (3 loans at 5%+2%)',
+        expect(owes).to eq(['b owes 30 L interest (3 loans at 5%+5%)',
                             'c owes 120 L for Short-Term Loans (1 Short-Term Loan: 100 L + 20 L interest)'])
         expect(bank_round_messages).to include(
           'c repays 100 L to The Bank and pays 20 L interest to the BoM for Short-Term Loans',
-          a_string_starting_with('BoM collected 41 L interest'),
+          a_string_starting_with('BoM collected 50 L interest'),
         )
         expect(player('c').cash).to eq(cash - 120)
         expect([player('c').short_term_loans, player('c').short_term_return]).to eq([0, 0])
@@ -4379,14 +4380,14 @@ describe Engine::Game::G1892CT::Game do
       expect(step).to be_a(Engine::Game::G1892CT::Step::CollectInterest)
       expect(game.current_entity).to eq(player('b'))
       expect(game.round.actions_for(player('b'))).to include('sell_shares', 'choose')
-      expect(bank_round_messages).to include('b must raise 16 L by selling shares or taking loans')
+      expect(bank_round_messages).to include('b must raise 25 L by selling shares or taking loans')
 
       choose('loan')
 
       expect(player('b').loans.size).to eq(4)
-      expect(player('b').cash).to eq(85)
+      expect(player('b').cash).to eq(76)
       expect(bank_round_messages).to include('b takes 1 loan from the BoM and receives 100 L',
-                                             'b pays 21 L interest to the BoM')
+                                             'b pays 30 L interest to the BoM')
       expect(game.round.active_step).to be_a(Engine::Game::G1892CT::Step::RepayLoans)
     end
 
@@ -4403,7 +4404,7 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.exception).to be_nil
       expect(player('b').loans.size).to eq(3)
-      expect(player('b').cash).to eq(74)
+      expect(player('b').cash).to eq(65)
       expect(game.round.active_step).to be_a(Engine::Game::G1892CT::Step::RepayLoans)
     end
 
@@ -4441,7 +4442,7 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.exception).to be_nil
       expect(player('b').bankrupt).to be(true)
-      expect(bank_round_messages).to include('b cannot pay 21 L interest, pays 5 L to the BoM and is bankrupt',
+      expect(bank_round_messages).to include('b cannot pay 30 L interest, pays 5 L to the BoM and is bankrupt',
                                              'BoM collected 5 L interest and pays a dividend of 0 L (0 L per share)')
       expect(game.finished).to be(true)
       expect(game.game_end_reason).to eq(:bankrupt)
@@ -4501,7 +4502,7 @@ describe Engine::Game::G1892CT::Game do
       choose(2)
 
       expect(player('b').loans.size).to eq(1)
-      expect(player('b').cash).to eq(51)
+      expect(player('b').cash).to eq(42)
       expect(game.bom_loans_taken).to eq(1)
       expect(bank_round_messages).to include('b repays 2 loans to the BoM for 200 L')
       expect(game.current_entity).to eq(player('b'))
@@ -4524,7 +4525,7 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.log.map(&:message).last(3)).to eq(['b repays 2 loans to the BoM for 200 L',
                                                      'Prime rate falls from 10% to 5%',
-                                                     "b's margin falls from 4% to 2%"])
+                                                     "b's margin falls from 12% to 5%"])
     end
 
     it 'ends the repayment turn once a player has repaid every loan' do
