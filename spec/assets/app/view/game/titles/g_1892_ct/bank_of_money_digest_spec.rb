@@ -46,17 +46,19 @@ describe View::Game::G1892CT::BankOfMoneyDigest do
 
     game.take_loans!(game.players.first, 3)
 
-    expect(strings(component.render)).to include('Projected Run: ', game.format_currency(21))
+    expect(strings(component.render)).to include('Projected Run: ', game.format_currency(30))
   end
 
   it 'shows the treasury shares and price in a single row' do
     expect(cells(component.render_treasury)).to eq(['Treasury', '10', game.format_currency(90)])
   end
 
-  it 'shows the prime rate, loans taken and the current phase loan limit' do
+  it 'shows the prime rate, loans taken of each kind and the current phase loan limit' do
     expect(cells(component.render_loan_digest)).to eq([
       'Prime Rate', "#{game.prime_rate}%",
-      'Loans Taken', "#{game.bom_loans_taken}/#{game.bom_loan_count}",
+      'Regular Loans', "#{game.bom_loans_taken}/#{game.bom_loan_count}",
+      'Short-Term Loans', '0',
+      'Loans Taken', '0',
       'Phase', 'Max Loans', 'Yellow', '5'
     ])
   end
