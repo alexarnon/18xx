@@ -357,6 +357,10 @@ module Engine
           par_corporation(bom, @stock_market.market.first.find { |sp| sp.price == self.class::BOM_STARTING_PRICE })
         end
 
+        def corporation_opts
+          { always_market_price: true }
+        end
+
         def bom
           @bom ||= corporation_by_id(self.class::BOM)
         end
@@ -1031,7 +1035,7 @@ module Engine
 
           company = investor_company(corporation)
           shares = available_treasury_shares(corporation).first(num_shares)
-          amount = corporation.par_price.price * num_shares
+          amount = corporation.share_price.price * num_shares
           @share_pool.transfer_shares(ShareBundle.new(shares), company)
           @bank.spend(amount, corporation)
           company.owner = @bank
@@ -1073,7 +1077,6 @@ module Engine
           moves = corporation.share_price.buy_multiple? ? self.class::MULTIPLE_BUY_SOLD_OUT_MOVES : 1
           @log << "#{corporation.name} is sold out and moves up #{moves == 1 ? 'once' : "#{moves} times"}"
           moves.times { @stock_market.move_up(corporation) }
-          sync_bom_par_price! if corporation == bom
         end
 
         def redeemable_shares(entity)
@@ -1453,12 +1456,7 @@ module Engine
         def move_bom_price!(direction, times)
           old_price = bom.share_price
           times.times { direction == :right ? @stock_market.move_right(bom) : @stock_market.move_left(bom) }
-          sync_bom_par_price!
           log_share_price(bom, old_price)
-        end
-
-        def sync_bom_par_price!
-          bom.par_price = bom.share_price
         end
 
         def sold_out?(corporation)
@@ -1505,7 +1503,6 @@ module Engine
           @share_pool.transfer_shares(bundle, bom, spender: @bank, receiver: seller, price: price,
                                                    allow_president_change: false)
           bundle.num_shares.times { @stock_market.move_down(bom) }
-          sync_bom_par_price!
           log_share_price(bom, old_price)
         end
 

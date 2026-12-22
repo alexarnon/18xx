@@ -3051,6 +3051,104 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'treasury share price' do
+    let(:corporation) { game.corporation_by_id('ENR') }
+    let(:bom) { game.bom }
+
+    def treasury_share
+      game.available_treasury_shares(corporation).first
+    end
+
+    def buy(share)
+      game.process_action(Engine::Action::BuyShares.new(game.current_entity, shares: share, share_price: share.price))
+      raise game.exception if game.exception
+    end
+
+    def cmv
+      corporation.share_price.price
+    end
+
+    before do
+      pass_all
+      game.players.each { |player| game.bank.spend(500, player) }
+      start_in_stock_round(corporation)
+    end
+
+    it 'gives no corporation a separate IPO price' do
+      expect(game.corporations.map(&:always_market_price).uniq).to eq([true])
+    end
+
+    it 'prices treasury shares at the par price when the corporation starts' do
+      expect(cmv).to eq(67)
+      expect(treasury_share.price).to eq(67)
+    end
+
+    { 'rose' => :move_right, 'fell' => :move_left }.each do |change, move|
+      it "charges the buyer the CMV for a treasury share after the CMV #{change}, paid to the corporation" do
+        game.stock_market.send(move, corporation)
+        expect(cmv).not_to eq(67)
+        buyer = game.current_entity
+        buyer_cash = buyer.cash
+        corporation_cash = corporation.cash
+
+        expect(treasury_share.price).to eq(cmv)
+        buy(treasury_share)
+
+        expect(buyer.cash).to eq(buyer_cash - cmv)
+        expect(corporation.cash).to eq(corporation_cash + cmv)
+        expect(game.log.map(&:message).last).to include(game.format_currency(cmv))
+      end
+    end
+
+    it 'prices treasury and Bank Pool shares alike as the CMV moves' do
+      game.share_pool.transfer_shares(treasury_share.to_bundle, game.share_pool)
+      pool_share = game.share_pool.shares_of(corporation).first
+
+      %i[move_right move_right move_left move_left move_left].each do |move|
+        game.stock_market.send(move, corporation)
+        expect([treasury_share.price, pool_share.price]).to eq([cmv, cmv])
+      end
+    end
+
+    it 'shows the CMV as the Treasury price on the corporation card' do
+      game.stock_market.move_right(corporation)
+
+      expect(corporation.par_price).to eq(corporation.share_price)
+      expect(corporation.par_price.price).not_to eq(67)
+    end
+
+    it 'charges a president buying two treasury shares in the grey zone the CMV for each' do
+      game.stock_market.move(corporation, [6, 0], force: true)
+      president = corporation.owner
+      game.process_action(Engine::Action::Pass.new(game.current_entity)) until game.current_entity == president
+      cash = president.cash
+      corporation_cash = corporation.cash
+
+      2.times { buy(treasury_share) }
+
+      expect(cmv).not_to eq(67)
+      expect(president.cash).to eq(cash - (2 * cmv))
+      expect(corporation.cash).to eq(corporation_cash + (2 * cmv))
+    end
+
+    it 'places reserved shares in the Bank Pool at the CMV' do
+      game.stock_market.move_right(corporation)
+      corporation_cash = corporation.cash
+
+      game.release_reserved_shares!(corporation)
+
+      expect(corporation.cash).to eq(corporation_cash + (2 * cmv))
+    end
+
+    it 'prices BoM treasury shares at the BoM CMV' do
+      game.stock_market.move_right(bom)
+      game.stock_market.move_right(bom)
+
+      expect(bom.shares_of(bom).first.price).to eq(bom.share_price.price)
+      expect(bom.share_price.price).not_to eq(90)
+    end
+  end
+
   describe 'corporation availability' do
     def parrable_syms
       game.corporations.select { |corporation| game.can_par?(corporation, game.players.first) }.map(&:id)
@@ -3286,7 +3384,6 @@ describe Engine::Game::G1892CT::Game do
 
     it 'sells only one share per turn in the grey zone' do
       game.stock_market.move(bom, [7, 1])
-      game.sync_bom_par_price!
       buyer = game.current_entity
 
       buy_bom_share

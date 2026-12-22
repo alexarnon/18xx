@@ -53,6 +53,13 @@ describe View::Game::G1892CT::BankOfMoneyDigest do
     expect(cells(component.render_treasury)).to eq(['Treasury', '10', game.format_currency(90)])
   end
 
+  it 'shows the BoM CMV as the treasury price after the CMV moves' do
+    game.stock_market.move_right(bom)
+
+    expect(cells(component.render_treasury)).to eq(['Treasury', '10', game.format_currency(bom.share_price.price)])
+    expect(bom.share_price.price).not_to eq(90)
+  end
+
   it 'shows the prime rate, loans taken of each kind and the current phase loan limit' do
     expect(cells(component.render_loan_digest)).to eq([
       'Prime Rate', "#{game.prime_rate}%",
