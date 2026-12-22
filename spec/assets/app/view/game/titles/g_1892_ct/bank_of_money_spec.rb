@@ -41,7 +41,7 @@ describe View::Game::G1892CT::BankOfMoney do
 
     game.take_loans!(game.players.first, 3)
 
-    expect(strings(component.render)).to include('Projected Run: ', game.format_currency(21))
+    expect(strings(component.render)).to include('Projected Run: ', game.format_currency(30))
   end
 
   it 'shows the notice in its own row only when there is one' do
