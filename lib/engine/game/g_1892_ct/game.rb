@@ -1013,6 +1013,7 @@ module Engine
                                       spender: winner, receiver: corporation, price: item.price)
           @log << "#{winner.name} becomes the president of #{corporation.name}; "\
                   "#{corporation.name} receives #{format_currency(item.price)}"
+          float_corporation(corporation) if corporation.floated?
           reserve_shares!(corporation)
           after_par(corporation)
           return @log << "WWI: #{corporation.name} starts without an Investor Private" if wwi_phase?
@@ -1041,7 +1042,6 @@ module Engine
           company.owner = @bank
           @log << "#{company.name} starts in the Bank Pool with #{num_shares * shares.first.percent}% of "\
                   "#{corporation.name}; #{corporation.name} receives #{format_currency(amount)}"
-          float_corporation(corporation) if corporation.floated?
         end
 
         def pay_investor_dividend!(corporation, per_share)

@@ -1127,20 +1127,12 @@ describe Engine::Game::G1892CT::Game do
       expect(game.phase.name).to eq('B')
     end
 
-    def float_corporation
-      until corporation.floated?
-        share = game.available_treasury_shares(corporation).first
-        game.process_action(Engine::Action::BuyShares.new(game.current_entity, shares: share, share_price: share.price))
-      end
-    end
-
     def operate_with_full_train_limit
       pass_all
       advance_to_phase('B')
       company = buy_in_stock_round('3TR')
       game.players.each { |p| game.bank.spend(500, p) }
       start_in_stock_round(corporation)
-      float_corporation
       game.process_action(Engine::Action::Pass.new(game.current_entity)) until game.round.is_a?(Engine::Round::Operating)
       4.times { game.buy_train(corporation, game.depot.upcoming.first, :free) }
       company
@@ -2246,10 +2238,6 @@ describe Engine::Game::G1892CT::Game do
       game.close_auctions!
       game.start_corporation!(game.pending_presidents_shares.first, share_price)
       game.start_investor!(corporation, 2)
-      until corporation.floated?
-        share = game.available_treasury_shares(corporation).first
-        process(Engine::Action::BuyShares.new(game.current_entity, shares: share, share_price: share.price))
-      end
       pass_turn_until { at_route_step? }
     end
 
@@ -2639,10 +2627,6 @@ describe Engine::Game::G1892CT::Game do
       advance_to_phase('B')
       game.players.each { |p| game.bank.spend(500, p) }
       start_in_stock_round(corporation)
-      until corporation.floated?
-        share = game.available_treasury_shares(corporation).first
-        game.process_action(Engine::Action::BuyShares.new(game.current_entity, shares: share, share_price: share.price))
-      end
       pass_turn until step.is_a?(Engine::Game::G1892CT::Step::BuyTrain)
     end
 
@@ -2901,9 +2885,9 @@ describe Engine::Game::G1892CT::Game do
       expect(round.steps.map(&:class)).not_to include(Engine::Step::Dividend)
     end
 
-    it 'floats railway corporations at 50% with incremental capitalization' do
+    it 'floats railway corporations at 20% with incremental capitalization' do
       railways = game.corporations.reject { |c| c == game.bom }
-      expect(railways.map(&:float_percent).uniq).to eq([50])
+      expect(railways.map(&:float_percent).uniq).to eq([20])
       expect(railways.map(&:capitalization).uniq).to eq([:incremental])
     end
 
@@ -3498,7 +3482,7 @@ describe Engine::Game::G1892CT::Game do
         advance_to_phase('B')
         game.players.each { |p| game.bank.spend(500, p) }
         start_in_stock_round(corporation)
-        until corporation.floated?
+        3.times do
           share = game.available_treasury_shares(corporation).first
           game.process_action(Engine::Action::BuyShares.new(game.current_entity, shares: share, share_price: share.price))
         end
@@ -4070,22 +4054,21 @@ describe Engine::Game::G1892CT::Game do
         expect(game.round).not_to be_a(Engine::Game::G1892CT::Round::Auction)
       end
 
-      it 'floats the corporation when the Investor Private takes it to 50%' do
+      it 'floats the corporation with the President\'s Share alone when its auction is won' do
+        win_and_par
+
+        messages = game.log.map(&:message)
+        president = messages.index { |message| message.include?('becomes the president of ENR; ENR receives') }
+        expect(enr.floated?).to be(true)
+        expect(enr.percent_of(enr)).to eq(80)
+        expect(messages[president + 1]).to eq('ENR floats')
+      end
+
+      it 'does not float the corporation again when the Investor Private starts' do
         win_and_par
         choose_investor(3)
 
-        messages = game.log.map(&:message)
-        started = messages.index { |message| message.start_with?('Investor: Egyptian National Railways starts') }
-        expect(enr.floated?).to be(true)
-        expect(messages[started + 1]).to eq('ENR floats')
-      end
-
-      it 'does not float the corporation with fewer Investor shares' do
-        win_and_par
-        choose_investor(2)
-
-        expect(enr.floated?).to be(false)
-        expect(game.log.map(&:message)).not_to include('ENR floats')
+        expect(game.log.map(&:message).count('ENR floats')).to eq(1)
       end
 
       it 'lets a player win the bank-owned Investor Private at auction, with its shares' do
