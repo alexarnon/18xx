@@ -96,7 +96,7 @@ module Engine
           end
 
           def sellable_bundle?(bundle)
-            return super unless bundle.corporation == @game.bom
+            return super unless bundle.corporation == @game.bio
 
             @game.share_pool.fit_in_bank?(bundle)
           end
@@ -122,7 +122,7 @@ module Engine
             end
 
             @round.interest_collected = true
-            @game.pay_bom_dividend!
+            @game.pay_bio_dividend!
             pass!
           end
 

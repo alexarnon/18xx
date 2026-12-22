@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
-require 'view/game/titles/g_1892_ct/bank_of_money_digest'
+require 'view/game/titles/g_1892_ct/banque_imperiale_ottomane_digest'
 
-describe View::Game::G1892CT::BankOfMoneyDigest do
+describe View::Game::G1892CT::BanqueImperialeOttomaneDigest do
   let(:game) { Engine::Game::G1892CT::Game.new(%w[Alice Bob Carol], seed: 1) }
-  let(:bom) { game.bom }
-  let(:component) { described_class.new(nil, corporation: bom, game: game) }
+  let(:bio) { game.bio }
+  let(:component) { described_class.new(nil, corporation: bio, game: game) }
 
   def strings(node, found = [])
     case node
@@ -35,8 +35,8 @@ describe View::Game::G1892CT::BankOfMoneyDigest do
   it 'shows the last dividend as the last run once one has been paid' do
     expect(strings(component.render)).not_to include('Last Run: ')
 
-    game.bank.spend(90, bom)
-    game.pay_bom_dividend!
+    game.bank.spend(90, bio)
+    game.pay_bio_dividend!
 
     expect(strings(component.render)).to include('Last Run: ', game.format_currency(40))
   end
@@ -53,17 +53,17 @@ describe View::Game::G1892CT::BankOfMoneyDigest do
     expect(cells(component.render_treasury)).to eq(['Treasury', '10', game.format_currency(90)])
   end
 
-  it 'shows the BoM CMV as the treasury price after the CMV moves' do
-    game.stock_market.move_right(bom)
+  it 'shows the BIO CMV as the treasury price after the CMV moves' do
+    game.stock_market.move_right(bio)
 
-    expect(cells(component.render_treasury)).to eq(['Treasury', '10', game.format_currency(bom.share_price.price)])
-    expect(bom.share_price.price).not_to eq(90)
+    expect(cells(component.render_treasury)).to eq(['Treasury', '10', game.format_currency(bio.share_price.price)])
+    expect(bio.share_price.price).not_to eq(90)
   end
 
   it 'shows the prime rate, loans taken of each kind and the current phase loan limit' do
     expect(cells(component.render_loan_digest)).to eq([
       'Prime Rate', "#{game.prime_rate}%",
-      'Regular Loans', "#{game.bom_loans_taken}/#{game.bom_loan_count}",
+      'Regular Loans', "#{game.bio_loans_taken}/#{game.bio_loan_count}",
       'Short-Term Loans', '0',
       'Loans Taken', '0',
       'Phase', 'Max Loans', 'Yellow', '5'
