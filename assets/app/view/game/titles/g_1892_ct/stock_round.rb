@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'view/game/titles/g_1892_ct/auction_slots'
-require 'view/game/titles/g_1892_ct/bank_of_money_digest'
+require 'view/game/titles/g_1892_ct/banque_imperiale_ottomane_digest'
 require 'view/game/round/stock'
 
 module View
@@ -9,24 +9,24 @@ module View
     module G1892CT
       class StockRound < View::Game::Round::Stock
         def render_bank
-          h(:div, [super, render_bom])
+          h(:div, [super, render_bio])
         end
 
         def render_corporations
-          [h(AuctionSlots), *super, render_bom_digest]
+          [h(AuctionSlots), *super, render_bio_digest]
         end
 
-        def render_bom_digest
-          bom = @game.bom
-          input = render_input(bom)
-          children = [h(BankOfMoneyDigest, corporation: bom)]
-          children << input if input && @selected_corporation == bom
+        def render_bio_digest
+          bio = @game.bio
+          input = render_input(bio)
+          children = [h(BanqueImperialeOttomaneDigest, corporation: bio)]
+          children << input if input && @selected_corporation == bio
           h(:div, { style: { display: 'inline-block', verticalAlign: 'top' } }, children)
         end
 
-        def render_bom
+        def render_bio
           h(:div, { style: { display: 'inline-block', verticalAlign: 'top', marginBottom: '1rem' } }, [
-            h(Corporation, corporation: @game.bom, selectable: false),
+            h(Corporation, corporation: @game.bio, selectable: false),
           ])
         end
       end

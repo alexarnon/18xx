@@ -5,7 +5,7 @@ require 'view/game/corporation'
 module View
   module Game
     module G1892CT
-      class BankOfMoney < Corporation
+      class BanqueImperialeOttomane < Corporation
         NO_DIVIDEND_STR = '—'
 
         def render
@@ -25,14 +25,14 @@ module View
 
         def card_children
           children = [render_title]
-          children << render_notice if @game.bank_of_money_notice
+          children << render_notice if @game.banque_imperiale_ottomane_notice
           children << render_last_dividend
           children << render_projected_interest
           children.concat([render_shares, render_loans])
         end
 
         def render_notice
-          h(:div, bg2_row_props, @game.bank_of_money_notice)
+          h(:div, bg2_row_props, @game.banque_imperiale_ottomane_notice)
         end
 
         def bg2_row_props
@@ -59,12 +59,12 @@ module View
           props[:style][:display] = 'block'
           h(:div, props, [
             'Projected Run: ',
-            h('span.bold', { attrs: { title: 'interest due now' } }, @game.format_currency(@game.bom_projected_interest)),
+            h('span.bold', { attrs: { title: 'interest due now' } }, @game.format_currency(@game.bio_projected_interest)),
           ])
         end
 
         def last_dividend_str
-          dividend = @game.bom_last_dividend
+          dividend = @game.bio_last_dividend
           dividend ? @game.format_currency(dividend) : self.class::NO_DIVIDEND_STR
         end
 
@@ -105,11 +105,11 @@ module View
         end
 
         def render_loan_status_rows
-          regular = @game.bom_loans_taken
+          regular = @game.bio_loans_taken
           short_term = @game.short_term_loans_taken
           [
             h('tr.ipo', [h('td.left', 'Prime Rate'), h('td.right', "#{@game.prime_rate}%")]),
-            h('tr.ipo', [h('td.left', 'Regular Loans'), h('td.right', "#{regular}/#{@game.bom_loan_count}")]),
+            h('tr.ipo', [h('td.left', 'Regular Loans'), h('td.right', "#{regular}/#{@game.bio_loan_count}")]),
             h('tr.ipo', [h('td.left', 'Short-Term Loans'), h('td.right', short_term.to_s)]),
             h('tr.ipo', [h('td.left', 'Loans Taken'), h('td.right', (regular + short_term).to_s)]),
           ]

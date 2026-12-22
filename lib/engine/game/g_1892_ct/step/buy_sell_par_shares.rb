@@ -43,7 +43,7 @@ module Engine
 
           def visible_corporations
             @game.sorted_corporations.select do |corporation|
-              !corporation.closed? && corporation != @game.bom && @game.corporation_available?(corporation)
+              !corporation.closed? && corporation != @game.bio && @game.corporation_available?(corporation)
             end
           end
 
@@ -52,11 +52,11 @@ module Engine
           end
 
           def can_dump?(entity, bundle)
-            bundle.corporation == @game.bom || super
+            bundle.corporation == @game.bio || super
           end
 
           def allow_president_change?(corporation)
-            corporation != @game.bom && super
+            corporation != @game.bio && super
           end
 
           def committed_cash(player, _show_hidden = false)

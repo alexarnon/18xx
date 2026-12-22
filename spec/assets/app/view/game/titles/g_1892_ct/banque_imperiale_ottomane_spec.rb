@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
-require 'view/game/titles/g_1892_ct/bank_of_money'
+require 'view/game/titles/g_1892_ct/banque_imperiale_ottomane'
 
-describe View::Game::G1892CT::BankOfMoney do
+describe View::Game::G1892CT::BanqueImperialeOttomane do
   let(:game) { Engine::Game::G1892CT::Game.new(%w[Alice Bob Carol], seed: 1) }
-  let(:bom) { game.bom }
-  let(:component) { described_class.new(nil, corporation: bom, game: game) }
+  let(:bio) { game.bio }
+  let(:component) { described_class.new(nil, corporation: bio, game: game) }
 
   def strings(node, found = [])
     case node
@@ -30,8 +30,8 @@ describe View::Game::G1892CT::BankOfMoney do
   end
 
   it 'shows the last dividend as the last run' do
-    game.bank.spend(90, bom)
-    game.pay_bom_dividend!
+    game.bank.spend(90, bio)
+    game.pay_bio_dividend!
 
     expect(strings(component.render)).to include('Last Run: ', game.format_currency(40))
   end
@@ -47,7 +47,7 @@ describe View::Game::G1892CT::BankOfMoney do
   it 'shows the notice in its own row only when there is one' do
     expect(strings(component.render)).not_to include('WWI')
 
-    allow(game).to receive(:bank_of_money_notice).and_return('WWI')
+    allow(game).to receive(:banque_imperiale_ottomane_notice).and_return('WWI')
     expect(strings(component.render)).to include('WWI')
   end
 

@@ -713,8 +713,8 @@ describe 'Assets' do
 
         html = render(app_route: '/game/1', **needs)
         expect(html).to include(
-          'Take loans', 'class="players"', 'Bank of Money', 'Prime Rate', 'The Bank', 'ENR', 'Alexandria Tramway Company',
-          'Regular Loans', 'Short-Term Loans', 'Short-Term Loan 2', 'No bids',
+          'Take loans', 'class="players"', 'Banque Imperiale Ottomane', 'Prime Rate', 'The Bank', 'ENR',
+          'Alexandria Tramway Company', 'Regular Loans', 'Short-Term Loans', 'Short-Term Loan 2', 'No bids',
         )
       end
 

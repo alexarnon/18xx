@@ -36,12 +36,12 @@ module View
         end
 
         def render_corporations
-          corporations = @game.stock_round_corporations.reject { |corporation| corporation == @game.bom }
+          corporations = @game.stock_round_corporations.reject { |corporation| corporation == @game.bio }
           corporations.map { |corporation| render_card(h(Corporation, corporation: corporation)) }
         end
 
         def render_banks
-          h(:div, [render_card(h(Corporation, corporation: @game.bom)), render_card(h(Bank, game: @game))])
+          h(:div, [render_card(h(Corporation, corporation: @game.bio)), render_card(h(Bank, game: @game))])
         end
 
         def render_companies

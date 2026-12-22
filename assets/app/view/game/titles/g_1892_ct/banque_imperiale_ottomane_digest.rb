@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-require 'view/game/titles/g_1892_ct/bank_of_money'
+require 'view/game/titles/g_1892_ct/banque_imperiale_ottomane'
 
 module View
   module Game
     module G1892CT
-      class BankOfMoneyDigest < BankOfMoney
+      class BanqueImperialeOttomaneDigest < BanqueImperialeOttomane
         def card_children
           children = [render_title]
-          children << render_last_dividend if @game.bom_last_dividend
+          children << render_last_dividend if @game.bio_last_dividend
           children << render_projected_interest
           children.concat([render_treasury, render_loan_digest])
         end
