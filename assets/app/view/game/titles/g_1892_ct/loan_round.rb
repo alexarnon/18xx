@@ -26,21 +26,13 @@ module View
         end
 
         def render_regular_loans(step)
-          children = [h(:h3, 'Regular Loans'), *render_blocked(@game.regular_loan_blocked_players)]
+          children = [h(:h3, 'Regular Loans')]
           children << h(Choose) if step.current_entity && step.can_take_loans?(step.current_entity)
           children
         end
 
         def render_short_term_loans(step)
-          [
-            h(:h3, 'Short-Term Loans'),
-            *render_blocked(@game.short_term_loan_blocked_players),
-            h(ShortTermLoanSlots, step: step),
-          ]
-        end
-
-        def render_blocked(players)
-          players.map { |player| h(:div, "#{player.name} may not take this kind of Loan.") }
+          [h(:h3, 'Short-Term Loans'), h(ShortTermLoanSlots, step: step)]
         end
 
         def render_corporations

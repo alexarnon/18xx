@@ -1272,26 +1272,6 @@ module Engine
           slot.price ? slot.price + bid_multiple : short_term_loan_min_return
         end
 
-        def holds_short_term_loans?(player)
-          player.short_term_return.positive? || short_term_loan_slots.any? { |slot| slot.bidder == player }
-        end
-
-        def can_take_regular_loans?(player)
-          !holds_short_term_loans?(player)
-        end
-
-        def can_bid_short_term_loans?(player)
-          player.loans.empty?
-        end
-
-        def regular_loan_blocked_players
-          @players.reject(&:bankrupt).reject { |player| can_take_regular_loans?(player) }
-        end
-
-        def short_term_loan_blocked_players
-          @players.reject(&:bankrupt).reject { |player| can_bid_short_term_loans?(player) }
-        end
-
         def bid_short_term_loan!(player, slot, price)
           index = short_term_loan_slots.index(slot)
           @log << "#{player.name} bids #{format_currency(price)} on Short-Term Loan #{index + 1}"

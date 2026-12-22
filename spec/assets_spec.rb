@@ -760,16 +760,16 @@ describe 'Assets' do
           expect(bid_buttons(html)).to eq(2)
         end
 
-        it 'offers no regular loans to a player leading on a Short-Term Loan' do
+        it 'offers regular loans and the other slot to a player leading on a Short-Term Loan' do
           bid_short_term_loan(105)
           pass_until(first)
           html = render_loan_round
 
-          expect(html).not_to include('Take loans')
+          expect(html).to include('Take loans')
           expect(bid_buttons(html)).to eq(1)
         end
 
-        it 'offers no regular loans to a player holding a Short-Term Loan' do
+        it 'offers both kinds of loans to a player holding a Short-Term Loan' do
           bid_short_term_loan(105)
           game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
           game.process_action(Engine::Action::Bid.new(game.current_entity, company: game.company_by_id('ATCo'), price: 50))
@@ -778,17 +778,17 @@ describe 'Assets' do
           expect(first.short_term_return).to eq(105)
           html = render_loan_round
 
-          expect(html).not_to include('Take loans')
+          expect(html).to include('Take loans')
           expect(bid_buttons(html)).to eq(2)
         end
 
-        it 'offers no Short-Term Loan bids to a player holding a regular loan' do
+        it 'offers both kinds of loans to a player holding a regular loan' do
           game.process_action(Engine::Action::Choose.new(first, choice: '1'))
           pass_until(first)
           html = render_loan_round
 
           expect(html).to include('Take loans')
-          expect(bid_buttons(html)).to eq(0)
+          expect(bid_buttons(html)).to eq(2)
         end
       end
 
@@ -811,8 +811,8 @@ describe 'Assets' do
         }
 
         html = render(app_route: '/game/1', **needs)
-        expect(html).to include('Return: 110 L', 'Bidder: Player 1', 'Player 1 may not take this kind of Loan.',
-                                'Player 2 may not take this kind of Loan.', 'Bid')
+        expect(html).to include('Return: 110 L', 'Bidder: Player 1', 'Bid')
+        expect(html).not_to include('may not take')
       end
 
       it 'renders auction slots in the stock round' do
