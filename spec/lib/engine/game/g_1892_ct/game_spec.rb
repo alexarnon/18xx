@@ -595,6 +595,23 @@ describe Engine::Game::G1892CT::Game do
       expect(game.player_card_rows(players[0])).to eq(['Loans 3/5', '5%+5%=10%'])
     end
 
+    it 'caps the interest rate at 70%' do
+      players[1].loans.concat(game.loan_pool.pop(30))
+      players[0].loans.concat(game.loan_pool.pop(10))
+
+      expect(game.prime_rate).to eq(50)
+      expect(game.player_interest_rate(players[0])).to eq(70)
+      expect(game.player_interest_owed(players[0])).to eq(700)
+      expect(game.interest_description(players[0])).to eq('10 loans at 50%+40%, capped at 70%')
+      expect(game.player_card_rows(players[0])).to eq(['Loans 10/5', '50%+40%=70% (capped)'])
+
+      players[0].loans.pop(5)
+
+      expect(game.player_interest_rate(players[0])).to eq(62)
+      expect(game.interest_description(players[0])).to eq('5 loans at 50%+12%')
+      expect(game.player_card_rows(players[0])).to eq(['Loans 5/5', '50%+12%=62%'])
+    end
+
     it 'projects the interest all players would pay now' do
       expect(game.bom_projected_interest).to eq(0)
 
