@@ -270,6 +270,7 @@ module Engine
         LOAN_TABLE = [[5, 4], [10, 4], [15, 6], [20, 6], [30, 5], [40, 5], [50, 20]].freeze
         VOLUNTARY_LOAN_LIMITS = { yellow: 5, green: 7, brown: 8, black: 5, gray: 10 }.freeze
         PLAYER_LOAN_LIMIT = 10
+        MAX_INTEREST_RATE = 70
         LOAN_MARGINS = [[1, 0], [2, 2], [3, 5], [4, 8], [5, 12], [6, 16], [7, 21], [8, 27], [9, 34], [10, 40]].freeze
         MAX_LOANS_PER_TURN = 5
         LOAN_VALUE = 100
@@ -1210,8 +1211,16 @@ module Engine
           loan_margin(player.loans.size)
         end
 
+        def max_interest_rate
+          self.class::MAX_INTEREST_RATE
+        end
+
+        def interest_rate_capped?(player)
+          interest_prime_rate + player_loan_margin(player) > max_interest_rate
+        end
+
         def player_interest_rate(player)
-          interest_prime_rate + player_loan_margin(player)
+          [interest_prime_rate + player_loan_margin(player), max_interest_rate].min
         end
 
         def loan_margin_rows
@@ -1355,7 +1364,8 @@ module Engine
 
         def interest_description(player)
           count = player.loans.size
-          "#{count} loan#{count == 1 ? '' : 's'} at #{interest_prime_rate}%+#{player_loan_margin(player)}%"
+          description = "#{count} loan#{count == 1 ? '' : 's'} at #{interest_prime_rate}%+#{player_loan_margin(player)}%"
+          interest_rate_capped?(player) ? "#{description}, capped at #{max_interest_rate}%" : description
         end
 
         def pay_interest!(player, amount)
@@ -1505,7 +1515,8 @@ module Engine
 
         def player_card_rows(player)
           rows = ["Loans #{player.loans.size}/#{voluntary_loan_limit}",
-                  "#{interest_prime_rate}%+#{player_loan_margin(player)}%=#{player_interest_rate(player)}%"]
+                  "#{interest_prime_rate}%+#{player_loan_margin(player)}%=#{player_interest_rate(player)}%"\
+                  "#{interest_rate_capped?(player) ? ' (capped)' : ''}"]
           rows << "Short-Term Return #{format_currency(player.short_term_return)}" if player.short_term_return.positive?
           rows
         end
