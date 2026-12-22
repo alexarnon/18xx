@@ -2543,11 +2543,11 @@ describe Engine::Game::G1892CT::Game do
       raise game.exception if game.exception
     end
 
-    it 'prices every private from 1 to twice its face value' do
+    it 'prices every private from 1 to its face value' do
       privates = game.companies.reject { |company| game.investor?(company) }
 
       expect(privates.map(&:min_price).uniq).to eq([1])
-      expect(privates.map { |company| company.max_price - (company.value * 2) }.uniq).to eq([0])
+      expect(privates.map { |company| company.max_price - company.value }.uniq).to eq([0])
     end
 
     it 'values an Investor Private at the current market value of its shares' do
@@ -2562,7 +2562,7 @@ describe Engine::Game::G1892CT::Game do
 
       game.stock_market.move_right(corporation)
       expect(investor.value).to eq(corporation.share_price.price * 2)
-      expect([investor.min_price, investor.max_price]).to eq([1, investor.value * 2])
+      expect([investor.min_price, investor.max_price]).to eq([1, investor.value])
     end
 
     it 'never offers a private held by a corporation to another corporation' do
@@ -2572,7 +2572,7 @@ describe Engine::Game::G1892CT::Game do
       expect(game.purchasable_companies(other_corporation).map(&:sym)).to eq(['CTCo'])
     end
 
-    it 'lets a corporation buy from any player for 1 up to twice face value' do
+    it 'lets a corporation buy from any player for 1 up to face value' do
       company = give('ATCo', seller)
       step = Engine::Step::BuyCompany.new(game, game.round)
       game.round.define_singleton_method(:just_sold_company=) { |_| nil }
@@ -2580,8 +2580,8 @@ describe Engine::Game::G1892CT::Game do
       game.bank.spend(500, corporation)
 
       expect { step.buy_company(corporation, company, 0, seller) }.to raise_error(Engine::GameError, /between/)
-      expect { step.buy_company(corporation, company, 101, seller) }.to raise_error(Engine::GameError, /between/)
-      step.buy_company(corporation, company, 1, seller)
+      expect { step.buy_company(corporation, company, 51, seller) }.to raise_error(Engine::GameError, /between/)
+      step.buy_company(corporation, company, 50, seller)
       expect(company.owner).to eq(corporation)
     end
 

@@ -10,7 +10,6 @@ module Engine
         include Engine::ShareHolder
 
         MIN_PRICE = 1
-        MAX_PRICE_MULTIPLIER = 2
 
         def value
           shares.empty? ? super : shares.sum(&:price)
@@ -21,7 +20,7 @@ module Engine
         end
 
         def max_price(_buyer = nil)
-          value * self.class::MAX_PRICE_MULTIPLIER
+          value
         end
       end
     end
