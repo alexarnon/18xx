@@ -1186,7 +1186,7 @@ describe 'Assets' do
         html = render(app_route: '/game/1', **needs)
         expect(html).to include(
           'Take loans', 'class="players"', 'Bank of Money', 'Prime Rate', 'The Bank', 'ENR', 'Alexandria Tramway Company',
-          'Regular Loans', 'Short-Term Loans', 'Short-Term Loan 4', 'No bids',
+          'Regular Loans', 'Short-Term Loans', 'Short-Term Loan 2', 'No bids',
         )
       end
 
@@ -1229,7 +1229,7 @@ describe 'Assets' do
           html = render_loan_round
 
           expect(html).to include('Take loans')
-          expect(bid_buttons(html)).to eq(4)
+          expect(bid_buttons(html)).to eq(2)
         end
 
         it 'offers no regular loans to a player leading on a Short-Term Loan' do
@@ -1238,7 +1238,7 @@ describe 'Assets' do
           html = render_loan_round
 
           expect(html).not_to include('Take loans')
-          expect(bid_buttons(html)).to eq(3)
+          expect(bid_buttons(html)).to eq(1)
         end
 
         it 'offers no regular loans to a player holding a Short-Term Loan' do
@@ -1251,7 +1251,7 @@ describe 'Assets' do
           html = render_loan_round
 
           expect(html).not_to include('Take loans')
-          expect(bid_buttons(html)).to eq(4)
+          expect(bid_buttons(html)).to eq(2)
         end
 
         it 'offers no Short-Term Loan bids to a player holding a regular loan' do
