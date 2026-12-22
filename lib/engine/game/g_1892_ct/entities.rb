@@ -210,7 +210,7 @@ module Engine
 
         CORPORATIONS = [
           {
-            float_percent: 50,
+            float_percent: 20,
             max_ownership_percent: 100,
             sym: 'ENR',
             type: :yellow,
@@ -222,7 +222,7 @@ module Engine
             color: '#d81e3e',
           },
           {
-            float_percent: 50,
+            float_percent: 20,
             max_ownership_percent: 100,
             sym: 'DHR',
             type: :yellow,
@@ -234,7 +234,7 @@ module Engine
             color: '#0189d1',
           },
           {
-            float_percent: 50,
+            float_percent: 20,
             max_ownership_percent: 100,
             sym: 'JJR',
             type: :yellow,
@@ -247,7 +247,7 @@ module Engine
             text_color: 'black',
           },
           {
-            float_percent: 50,
+            float_percent: 20,
             max_ownership_percent: 100,
             sym: 'HJZ',
             type: :brown,
@@ -259,7 +259,7 @@ module Engine
             color: '#00a993',
           },
           {
-            float_percent: 50,
+            float_percent: 20,
             max_ownership_percent: 100,
             sym: 'JVR',
             type: :brown,
@@ -271,7 +271,7 @@ module Engine
             color: '#f48221',
           },
           {
-            float_percent: 50,
+            float_percent: 20,
             max_ownership_percent: 100,
             sym: 'ER',
             type: :green,
@@ -283,7 +283,7 @@ module Engine
             color: '#6f533e',
           },
           {
-            float_percent: 50,
+            float_percent: 20,
             max_ownership_percent: 100,
             sym: 'TSL',
             type: :green,
@@ -295,7 +295,7 @@ module Engine
             color: '#7b3ea3',
           },
           {
-            float_percent: 50,
+            float_percent: 20,
             max_ownership_percent: 100,
             sym: 'PR',
             type: :gray,
