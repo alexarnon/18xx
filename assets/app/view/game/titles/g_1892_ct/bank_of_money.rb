@@ -105,9 +105,13 @@ module View
         end
 
         def render_loan_status_rows
+          regular = @game.bom_loans_taken
+          short_term = @game.short_term_loans_taken
           [
             h('tr.ipo', [h('td.left', 'Prime Rate'), h('td.right', "#{@game.prime_rate}%")]),
-            h('tr.ipo', [h('td.left', 'Loans Taken'), h('td.right', "#{@game.bom_loans_taken}/#{@game.bom_loan_count}")]),
+            h('tr.ipo', [h('td.left', 'Regular Loans'), h('td.right', "#{regular}/#{@game.bom_loan_count}")]),
+            h('tr.ipo', [h('td.left', 'Short-Term Loans'), h('td.right', short_term.to_s)]),
+            h('tr.ipo', [h('td.left', 'Loans Taken'), h('td.right', (regular + short_term).to_s)]),
           ]
         end
 

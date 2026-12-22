@@ -32,9 +32,9 @@ module View
         def status(step, player, actions)
           loans = "#{player.name} holds #{player.loans.size} loan#{player.loans.size == 1 ? '' : 's'} "\
                   "and has #{@game.format_currency(player.cash)}"
-          return loans unless step.respond_to?(:interest_owed)
+          return loans unless step.respond_to?(:amount_owed)
 
-          owes = "#{player.name} owes #{@game.format_currency(step.interest_owed)} interest and has "\
+          owes = "#{player.name} owes #{@game.format_currency(step.amount_owed)} #{step.debt_name} and has "\
                  "#{@game.format_currency(player.cash)}"
           return "#{owes}, but cannot sell shares or take loans to pay it." if actions.include?('bankrupt')
 

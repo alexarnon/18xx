@@ -11,7 +11,9 @@ module Engine
           include Engine::Step::EmergencyMoney
 
           def setup
-            @debtors = @round.entities.reject { |player| player.loans.empty? }
+            players = @round.entities
+            @debts = players.reject { |player| player.loans.empty? }.map { |player| [player, :interest] } +
+                     players.select { |player| player.short_term_return.positive? }.map { |player| [player, :short_term] }
             @owed = nil
             @waiting = false
           end
@@ -25,11 +27,11 @@ module Engine
           end
 
           def active_entities
-            @waiting ? [@debtors.first] : []
+            @waiting ? [current_debtor] : []
           end
 
           def actions(entity)
-            return [] if !@waiting || entity != @debtors.first
+            return [] if !@waiting || entity != current_debtor
 
             actions = []
             actions << 'sell_shares' if can_sell_any?(entity)
@@ -50,8 +52,12 @@ module Engine
             entity.cash
           end
 
-          def interest_owed
+          def amount_owed
             @owed
+          end
+
+          def debt_name
+            short_term? ? 'for Short-Term Loans' : 'interest'
           end
 
           def choice_name
@@ -79,8 +85,13 @@ module Engine
             player = action.entity
             raise GameError, "#{player.name} can still sell shares or take a loan" unless can_go_bankrupt?(player)
 
-            @game.bankrupt_on_interest!(player, @owed)
-            next_debtor!
+            if short_term?
+              @game.bankrupt_on_short_term_loans!(player)
+            else
+              @game.bankrupt_on_interest!(player, @owed)
+            end
+            @debts.reject! { |debtor, _kind| debtor == player }
+            reset_debt!
             collect_interest!
           end
 
@@ -97,14 +108,15 @@ module Engine
           end
 
           def collect_interest!
-            until @debtors.empty?
-              player = @debtors.first
+            until @debts.empty?
+              player = current_debtor
               @owed ||= start_collection(player)
               @waiting = player.cash < @owed
               return if @waiting
 
-              @game.pay_interest!(player, @owed)
-              next_debtor!
+              short_term? ? @game.repay_short_term_loans!(player) : @game.pay_interest!(player, @owed)
+              @debts.shift
+              reset_debt!
             end
 
             @round.interest_collected = true
@@ -114,16 +126,23 @@ module Engine
 
           private
 
-          def next_debtor!
-            @debtors.shift
+          def current_debtor
+            @debts.first&.first
+          end
+
+          def short_term?
+            @debts.first&.last == :short_term
+          end
+
+          def reset_debt!
             @owed = nil
             @waiting = false
           end
 
           def start_collection(player)
-            owed = @game.player_interest_owed(player)
-            @log << "#{player.name} owes #{@game.format_currency(owed)} interest "\
-                    "(#{@game.interest_description(player)})"
+            owed = short_term? ? player.short_term_return : @game.player_interest_owed(player)
+            details = short_term? ? @game.short_term_loan_description(player) : @game.interest_description(player)
+            @log << "#{player.name} owes #{@game.format_currency(owed)} #{debt_name} (#{details})"
             if player.cash < owed
               @log << "#{player.name} must raise #{@game.format_currency(owed - player.cash)} "\
                       'by selling shares or taking loans'

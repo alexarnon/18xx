@@ -714,7 +714,105 @@ describe 'Assets' do
         html = render(app_route: '/game/1', **needs)
         expect(html).to include(
           'Take loans', 'class="players"', 'Bank of Money', 'Prime Rate', 'The Bank', 'ENR', 'Alexandria Tramway Company',
+          'Regular Loans', 'Short-Term Loans', 'Short-Term Loan 4', 'No bids',
         )
+      end
+
+      describe 'loan options per player' do
+        let(:game) { Engine::Game::G1892CT::Game.new({ 1 => 'Player 1', 2 => 'Player 2', 3 => 'Player 3' }, id: 1) }
+        let!(:seating) { game.players.dup }
+        let(:first) { seating.first }
+
+        def bid_short_term_loan(price)
+          game.process_action(Engine::Action::Choose.new(game.current_entity, choice: { 'slot' => 0, 'price' => price }))
+        end
+
+        def pass_until(player)
+          game.process_action(Engine::Action::Pass.new(game.current_entity)) until game.current_entity == player
+        end
+
+        def render_loan_round
+          player = game.current_entity
+          needs = {
+            game_data: {
+              id: 1,
+              user: { id: player.id, name: player.name },
+              players: seating.map { |p| { id: p.id, name: p.name } },
+              title: '1892CT',
+              actions: game.actions.map(&:to_h),
+              loaded: true,
+            },
+            user: { id: player.id, name: player.name, settings: { consent: true } },
+          }
+          html = render(app_route: '/game/1', **needs)
+          expect(html).not_to include('cannot be continued')
+          html
+        end
+
+        def bid_buttons(html)
+          html.scan('>Bid</button>').size
+        end
+
+        it 'offers a player without loans regular loans and a bid on every Short-Term Loan' do
+          html = render_loan_round
+
+          expect(html).to include('Take loans')
+          expect(bid_buttons(html)).to eq(4)
+        end
+
+        it 'offers no regular loans to a player leading on a Short-Term Loan' do
+          bid_short_term_loan(105)
+          pass_until(first)
+          html = render_loan_round
+
+          expect(html).not_to include('Take loans')
+          expect(bid_buttons(html)).to eq(3)
+        end
+
+        it 'offers no regular loans to a player holding a Short-Term Loan' do
+          bid_short_term_loan(105)
+          game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
+          game.process_action(Engine::Action::Bid.new(game.current_entity, company: game.company_by_id('ATCo'), price: 50))
+          game.process_action(Engine::Action::Pass.new(game.current_entity)) until game.round.is_a?(Engine::Game::G1892CT::Round::Loan)
+          pass_until(first)
+          expect(first.short_term_return).to eq(105)
+          html = render_loan_round
+
+          expect(html).not_to include('Take loans')
+          expect(bid_buttons(html)).to eq(4)
+        end
+
+        it 'offers no Short-Term Loan bids to a player holding a regular loan' do
+          game.process_action(Engine::Action::Choose.new(first, choice: '1'))
+          pass_until(first)
+          html = render_loan_round
+
+          expect(html).to include('Take loans')
+          expect(bid_buttons(html)).to eq(0)
+        end
+      end
+
+      it 'renders the Short-Term Loan bids and the players blocked from each kind of loan' do
+        game = Engine::Game::G1892CT::Game.new({ 1 => 'Player 1', 2 => 'Player 2', 3 => 'Player 3' }, id: 1)
+        game.process_action(Engine::Action::Choose.new(game.current_entity, choice: { 'slot' => 0, 'price' => 110 }))
+        game.process_action(Engine::Action::Choose.new(game.current_entity, choice: '1'))
+        player = game.current_entity
+
+        needs = {
+          game_data: {
+            id: 1,
+            user: { id: player.id, name: player.name },
+            players: game.players.map { |p| { id: p.id, name: p.name } },
+            title: '1892CT',
+            actions: game.actions.map(&:to_h),
+            loaded: true,
+          },
+          user: { id: player.id, name: player.name, settings: { consent: true } },
+        }
+
+        html = render(app_route: '/game/1', **needs)
+        expect(html).to include('Return: 110 L', 'Bidder: Player 1', 'Player 1 may not take this kind of Loan.',
+                                'Player 2 may not take this kind of Loan.', 'Bid')
       end
 
       it 'renders auction slots in the stock round' do
