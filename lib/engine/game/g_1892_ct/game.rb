@@ -270,7 +270,7 @@ module Engine
         LOAN_TABLE = [[5, 4], [10, 4], [15, 6], [20, 6], [30, 5], [40, 5], [50, 20]].freeze
         VOLUNTARY_LOAN_LIMITS = { yellow: 5, green: 7, brown: 8, black: 5, gray: 10 }.freeze
         PLAYER_LOAN_LIMIT = 10
-        LOAN_MARGINS = [[1, 0], [3, 2], [5, 4], [8, 7], [11, 10]].freeze
+        LOAN_MARGINS = [[1, 0], [2, 2], [3, 5], [4, 8], [5, 12], [6, 16], [7, 21], [8, 27], [9, 34], [10, 40]].freeze
         MAX_LOANS_PER_TURN = 5
         LOAN_VALUE = 100
         SHORT_TERM_LOAN_VALUE = 100
