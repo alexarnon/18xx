@@ -55,7 +55,7 @@ describe Engine::Game::G1892CT::Game do
   describe 'investor privates' do
     it 'creates one investor private per railway corporation' do
       investors = game.companies.select { |company| game.investor?(company) }
-      railways = game.corporations.reject { |corporation| corporation == game.bom }
+      railways = game.corporations.reject { |corporation| corporation == game.bio }
 
       expect(investors.size).to eq(railways.size)
       expect(investors.map { |company| game.investor_corporation(company) }).to match_array(railways)
@@ -216,7 +216,7 @@ describe Engine::Game::G1892CT::Game do
       expect(game.status_str(game.corporation_by_id('ER'))).to eq('Available in Green (phase B)')
       expect(game.status_str(game.corporation_by_id('PR'))).to eq('Available in Gray (phase G)')
       expect(game.status_str(game.corporation_by_id('ENR'))).to be_nil
-      expect(game.status_str(game.bom)).to be_nil
+      expect(game.status_str(game.bio)).to be_nil
       game.phase.next!
       expect(game.status_str(game.corporation_by_id('ER'))).to be_nil
     end
@@ -242,7 +242,7 @@ describe Engine::Game::G1892CT::Game do
 
     let(:players) { game.players.dup }
 
-    it 'starts with 50 loans of 100 L in the BoM at a 5% prime rate' do
+    it 'starts with 50 loans of 100 L in the BIO at a 5% prime rate' do
       expect(game.loan_pool.size).to eq(50)
       expect(game.loan_value).to eq(100)
       expect(game.prime_rate).to eq(5)
@@ -256,7 +256,7 @@ describe Engine::Game::G1892CT::Game do
       expect(players[0].loans.size).to eq(3)
       expect(players[0].cash).to eq(500)
       expect(game.loan_pool.size).to eq(47)
-      expect(game.log.map(&:message).last(2)).to eq(['a takes 3 loans from the BoM and receives 300 L',
+      expect(game.log.map(&:message).last(2)).to eq(['a takes 3 loans from the BIO and receives 300 L',
                                                      "a's margin rises from 0% to 5%"])
       expect(game.current_entity).to eq(players[1])
     end
@@ -278,7 +278,7 @@ describe Engine::Game::G1892CT::Game do
       take_loans(1)
 
       expect(game.prime_rate).to eq(10)
-      expect(game.log.map(&:message).last(2)).to eq(['b takes 1 loan from the BoM and receives 100 L',
+      expect(game.log.map(&:message).last(2)).to eq(['b takes 1 loan from the BIO and receives 100 L',
                                                      'Prime rate rises from 5% to 10%'])
     end
 
@@ -463,7 +463,7 @@ describe Engine::Game::G1892CT::Game do
       expect(game.prime_rate).to eq(50)
     end
 
-    it 'summarises the loan table for the BoM' do
+    it 'summarises the loan table for the BIO' do
       expect(game.prime_rate_changes).to eq([[:taken, 5, 10]])
       expect(game.loan_table_rows).to eq(
         [[5, 4, 4], [10, 4, 4], [15, 6, 6], [20, 6, 6], [30, 5, 5], [40, 5, 5], [50, 20, 20]]
@@ -471,7 +471,7 @@ describe Engine::Game::G1892CT::Game do
 
       take_loans(5)
 
-      expect(game.bom_loans_taken).to eq(5)
+      expect(game.bio_loans_taken).to eq(5)
       expect(game.prime_rate_changes).to eq([[:repaid, 1, 5], [:taken, 4, 15]])
       expect(game.loan_table_rows).to eq(
         [[5, 0, 4], [10, 3, 4], [15, 6, 6], [20, 6, 6], [30, 5, 5], [40, 5, 5], [50, 20, 20]]
@@ -573,7 +573,7 @@ describe Engine::Game::G1892CT::Game do
       expect(game.buyable_bank_owned_companies.map(&:sym)).to match_array(%w[ATCo CTCo PhSN 2PT])
       expect(game.stock_round_corporations)
         .to match_array(game.corporations.select { |c| c.ipoed || game.corporation_available?(c) })
-      expect(game.stock_round_corporations).to include(game.bom)
+      expect(game.stock_round_corporations).to include(game.bio)
     end
 
     it 'sets the margin from the number of loans a player holds' do
@@ -613,14 +613,14 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'projects the interest all players would pay now' do
-      expect(game.bom_projected_interest).to eq(0)
+      expect(game.bio_projected_interest).to eq(0)
 
       take_loans(3)
       take_loans(1)
 
       expect(game.prime_rate).to eq(5)
-      expect(game.bom_projected_interest).to eq((3 * 10) + (1 * 5))
-      expect(game.bom_projected_interest).to eq(players.sum { |player| game.player_interest_owed(player) })
+      expect(game.bio_projected_interest).to eq((3 * 10) + (1 * 5))
+      expect(game.bio_projected_interest).to eq(players.sum { |player| game.player_interest_owed(player) })
     end
 
     it 'shows ipoed corporations regardless of phase colour' do
@@ -739,8 +739,8 @@ describe Engine::Game::G1892CT::Game do
       messages = game.log.map(&:message)
       bank_round = messages.index('-- Bank Round 1 --')
       expect(messages.index('-- Operating Round 1.2 (of 2) --')).to be < bank_round
-      expect(messages[bank_round + 1]).to eq('BoM collected 0 L interest and pays a dividend of 0 L (0 L per share)')
-      expect(messages[bank_round + 2]).to eq("BoM's share price moves down from 90 L to 82 L")
+      expect(messages[bank_round + 1]).to eq('BIO collected 0 L interest and pays a dividend of 0 L (0 L per share)')
+      expect(messages[bank_round + 2]).to eq("BIO's share price moves down from 90 L to 82 L")
       expect(messages[bank_round + 3]).to eq('-- Loan Round 2.1 --')
       expect(game.players.first.history.map(&:round_name)).to include('BR')
       expect(round_name).to eq('Loan')
@@ -2291,7 +2291,7 @@ describe Engine::Game::G1892CT::Game do
 
   it 'names the unsold shares of every corporation the Treasury' do
     expect(game.ipo_name(game.corporation_by_id('ENR'))).to eq('Treasury')
-    expect(game.ipo_name(game.bom)).to eq('Treasury')
+    expect(game.ipo_name(game.bio)).to eq('Treasury')
   end
 
   describe 'reserved shares' do
@@ -2886,7 +2886,7 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'floats railway corporations at 20% with incremental capitalization' do
-      railways = game.corporations.reject { |c| c == game.bom }
+      railways = game.corporations.reject { |c| c == game.bio }
       expect(railways.map(&:float_percent).uniq).to eq([20])
       expect(railways.map(&:capitalization).uniq).to eq([:incremental])
     end
@@ -3037,7 +3037,7 @@ describe Engine::Game::G1892CT::Game do
 
   describe 'treasury share price' do
     let(:corporation) { game.corporation_by_id('ENR') }
-    let(:bom) { game.bom }
+    let(:bio) { game.bio }
 
     def treasury_share
       game.available_treasury_shares(corporation).first
@@ -3124,12 +3124,12 @@ describe Engine::Game::G1892CT::Game do
       expect(corporation.cash).to eq(corporation_cash + (2 * cmv))
     end
 
-    it 'prices BoM treasury shares at the BoM CMV' do
-      game.stock_market.move_right(bom)
-      game.stock_market.move_right(bom)
+    it 'prices BIO treasury shares at the BIO CMV' do
+      game.stock_market.move_right(bio)
+      game.stock_market.move_right(bio)
 
-      expect(bom.shares_of(bom).first.price).to eq(bom.share_price.price)
-      expect(bom.share_price.price).not_to eq(90)
+      expect(bio.shares_of(bio).first.price).to eq(bio.share_price.price)
+      expect(bio.share_price.price).not_to eq(90)
     end
   end
 
@@ -3170,21 +3170,21 @@ describe Engine::Game::G1892CT::Game do
   end
 
   describe 'bank of money' do
-    let(:bom) { game.bom }
+    let(:bio) { game.bio }
     let(:player) { game.players.first }
 
-    def buy_bom_share
-      share = bom.shares_of(bom).first
+    def buy_bio_share
+      share = bio.shares_of(bio).first
       game.process_action(Engine::Action::BuyShares.new(game.current_entity, shares: share, share_price: share.price))
     end
 
-    def give_bom_shares(count)
-      game.share_pool.transfer_shares(Engine::ShareBundle.new(bom.shares_of(bom).first(count)), player,
+    def give_bio_shares(count)
+      game.share_pool.transfer_shares(Engine::ShareBundle.new(bio.shares_of(bio).first(count)), player,
                                       allow_president_change: false)
     end
 
-    def sell_bom_shares(count)
-      bundle = game.sellable_bundles(player, bom).find { |b| b.num_shares == count }
+    def sell_bio_shares(count)
+      bundle = game.sellable_bundles(player, bio).find { |b| b.num_shares == count }
       game.process_action(Engine::Action::SellShares.new(
         player, shares: bundle.shares, share_price: bundle.price_per_share, percent: bundle.percent
       ))
@@ -3200,184 +3200,184 @@ describe Engine::Game::G1892CT::Game do
       step = game.round.active_step
 
       expect(game.round.g1892ct_view).to eq(:stock_round)
-      expect(game.corporation_available?(bom)).to be(true)
-      expect(step.visible_corporations).not_to include(bom)
+      expect(game.corporation_available?(bio)).to be(true)
+      expect(step.visible_corporations).not_to include(bio)
       expect(step.visible_corporations).to include(game.corporation_by_id('ENR'))
-      expect(step.can_buy?(game.current_entity, bom.shares_of(bom).first.to_bundle)).to be(true)
+      expect(step.can_buy?(game.current_entity, bio.shares_of(bio).first.to_bundle)).to be(true)
     end
 
     before { pass_all }
 
     it 'starts on the top row at 90 with its 10 shares in its treasury and no map presence' do
-      expect(bom.share_price.coordinates).to eq([0, 0])
-      expect(bom.share_price.price).to eq(90)
-      expect(bom.num_treasury_shares).to eq(10)
-      expect(bom.tokens).to be_empty
-      expect(bom.owner).to be_nil
-      expect(bom.floated?).to be(false)
-      expect(game.companies.map(&:sym)).not_to include('INV-BoM')
+      expect(bio.share_price.coordinates).to eq([0, 0])
+      expect(bio.share_price.price).to eq(90)
+      expect(bio.num_treasury_shares).to eq(10)
+      expect(bio.tokens).to be_empty
+      expect(bio.owner).to be_nil
+      expect(bio.floated?).to be(false)
+      expect(game.companies.map(&:sym)).not_to include('INV-BIO')
     end
 
     it 'sells treasury shares at CMV to the bank without a president' do
       buyer = game.current_entity
       cash = buyer.cash
 
-      buy_bom_share
+      buy_bio_share
 
       expect(game.exception).to be_nil
       expect(buyer.cash).to eq(cash - 90)
-      expect(buyer.percent_of(bom)).to eq(10)
-      expect(bom.cash).to eq(0)
-      expect(bom.owner).to be_nil
-      expect(game.log.last.message).to eq("#{buyer.name} buys a 10% share of BoM from the Treasury for 90 L")
+      expect(buyer.percent_of(bio)).to eq(10)
+      expect(bio.cash).to eq(0)
+      expect(bio.owner).to be_nil
+      expect(game.log.last.message).to eq("#{buyer.name} buys a 10% share of BIO from the Treasury for 90 L")
     end
 
     it 'cannot be auctioned' do
-      give_bom_shares(7)
+      give_bio_shares(7)
 
-      expect(game.auctionable_presidents_share?(bom)).to be(false)
-      expect(game.auctionable_share?(bom, game.players.last)).to be(false)
+      expect(game.auctionable_presidents_share?(bio)).to be(false)
+      expect(game.auctionable_share?(bio, game.players.last)).to be(false)
     end
 
     it 'takes sold shares back into its treasury at CMV, beyond the pool limit, moving down once per share' do
-      give_bom_shares(7)
+      give_bio_shares(7)
       advance_to_next_stock_round
       pass_turn until game.current_entity == player
       cash = player.cash
-      share_price = bom.share_price
+      share_price = bio.share_price
       proceeds = share_price.price * 7
 
-      sell_bom_shares(7)
+      sell_bio_shares(7)
 
       expect(game.exception).to be_nil
       expect(player.cash).to eq(cash + proceeds)
-      expect(bom.num_treasury_shares).to eq(10)
-      expect(game.share_pool.percent_of(bom)).to eq(0)
-      expect(bom.share_price.coordinates).to eq([share_price.coordinates[0] + 7, share_price.coordinates[1]])
-      expect(bom.par_price).to eq(bom.share_price)
-      expect(bom.owner).to be_nil
+      expect(bio.num_treasury_shares).to eq(10)
+      expect(game.share_pool.percent_of(bio)).to eq(0)
+      expect(bio.share_price.coordinates).to eq([share_price.coordinates[0] + 7, share_price.coordinates[1]])
+      expect(bio.par_price).to eq(bio.share_price)
+      expect(bio.owner).to be_nil
       expect(game.log.map(&:message).last(2))
-        .to eq(["#{player.name} sells 70% of BoM to the Treasury and receives #{game.format_currency(proceeds)}",
-                "BoM's share price moves down from #{game.format_currency(share_price.price)} to "\
-                "#{game.format_currency(bom.share_price.price)}"])
+        .to eq(["#{player.name} sells 70% of BIO to the Treasury and receives #{game.format_currency(proceeds)}",
+                "BIO's share price moves down from #{game.format_currency(share_price.price)} to "\
+                "#{game.format_currency(bio.share_price.price)}"])
     end
 
     it 'moves right once or twice on revenue, and left on revenue below half its CMV' do
-      game.move_bom!(180)
-      expect(bom.share_price.price).to eq(109)
+      game.move_bio!(180)
+      expect(bio.share_price.price).to eq(109)
 
-      game.move_bom!(109)
-      expect(bom.share_price.price).to eq(115)
+      game.move_bio!(109)
+      expect(bio.share_price.price).to eq(115)
 
-      game.move_bom!(58)
-      expect(bom.share_price.price).to eq(115)
+      game.move_bio!(58)
+      expect(bio.share_price.price).to eq(115)
 
-      game.move_bom!(57)
-      expect(bom.share_price.price).to eq(109)
-      expect(bom.par_price.price).to eq(109)
+      game.move_bio!(57)
+      expect(bio.share_price.price).to eq(109)
+      expect(bio.par_price.price).to eq(109)
     end
 
     it 'moves around the market like a regular corporation' do
-      game.move_bom!(0)
-      expect(bom.share_price.coordinates).to eq([1, 0])
+      game.move_bio!(0)
+      expect(bio.share_price.coordinates).to eq([1, 0])
 
-      game.stock_market.move(bom, [1, 13])
-      game.move_bom!(10_000)
-      expect(bom.share_price.coordinates).to eq([0, 13])
+      game.stock_market.move(bio, [1, 13])
+      game.move_bio!(10_000)
+      expect(bio.share_price.coordinates).to eq([0, 13])
 
-      game.move_bom!(10_000)
-      expect(bom.share_price.coordinates).to eq([0, 13])
+      game.move_bio!(10_000)
+      expect(bio.share_price.coordinates).to eq([0, 13])
     end
 
     it 'moves along a row in the middle of the market' do
-      game.stock_market.move(bom, [3, 5])
-      game.move_bom!(100)
-      expect(bom.share_price.coordinates).to eq([3, 6])
-      expect(bom.par_price.price).to eq(108)
+      game.stock_market.move(bio, [3, 5])
+      game.move_bio!(100)
+      expect(bio.share_price.coordinates).to eq([3, 6])
+      expect(bio.par_price.price).to eq(108)
 
-      game.stock_market.move(bom, [3, 5])
-      game.move_bom!(200)
-      expect(bom.share_price.coordinates).to eq([3, 7])
+      game.stock_market.move(bio, [3, 5])
+      game.move_bio!(200)
+      expect(bio.share_price.coordinates).to eq([3, 7])
 
-      game.stock_market.move(bom, [3, 5])
-      game.move_bom!(50)
-      expect(bom.share_price.coordinates).to eq([3, 5])
+      game.stock_market.move(bio, [3, 5])
+      game.move_bio!(50)
+      expect(bio.share_price.coordinates).to eq([3, 5])
 
-      game.move_bom!(49)
-      expect(bom.share_price.coordinates).to eq([3, 4])
-      expect(game.log.last.message).to eq("BoM's share price moves left from 100 L to 93 L")
+      game.move_bio!(49)
+      expect(bio.share_price.coordinates).to eq([3, 4])
+      expect(game.log.last.message).to eq("BIO's share price moves left from 100 L to 93 L")
     end
 
     it 'moves down from the left edge of a row in the middle of the market' do
-      game.stock_market.move(bom, [5, 0])
-      game.move_bom!(0)
+      game.stock_market.move(bio, [5, 0])
+      game.move_bio!(0)
 
-      expect(bom.share_price.coordinates).to eq([6, 0])
+      expect(bio.share_price.coordinates).to eq([6, 0])
     end
 
     it 'moves left along the bottom row and stays in its bottom-left corner' do
-      game.stock_market.move(bom, [10, 2])
-      game.move_bom!(0)
-      expect(bom.share_price.coordinates).to eq([10, 1])
+      game.stock_market.move(bio, [10, 2])
+      game.move_bio!(0)
+      expect(bio.share_price.coordinates).to eq([10, 1])
 
-      game.move_bom!(0)
-      expect(bom.share_price.coordinates).to eq([10, 0])
+      game.move_bio!(0)
+      expect(bio.share_price.coordinates).to eq([10, 0])
 
-      game.move_bom!(0)
-      expect(bom.share_price.coordinates).to eq([10, 0])
+      game.move_bio!(0)
+      expect(bio.share_price.coordinates).to eq([10, 0])
     end
 
     it 'moves up from the right end of the bottom row' do
-      game.stock_market.move(bom, [10, 4])
-      game.move_bom!(50)
-      expect(bom.share_price.coordinates).to eq([9, 4])
+      game.stock_market.move(bio, [10, 4])
+      game.move_bio!(50)
+      expect(bio.share_price.coordinates).to eq([9, 4])
 
-      game.stock_market.move(bom, [10, 3])
-      game.move_bom!(80)
-      expect(bom.share_price.coordinates).to eq([9, 4])
+      game.stock_market.move(bio, [10, 3])
+      game.move_bio!(80)
+      expect(bio.share_price.coordinates).to eq([9, 4])
     end
 
     it 'rises once when sold out, and twice in the grey zone' do
-      give_bom_shares(10)
-      game.stock_market.move(bom, [3, 5])
+      give_bio_shares(10)
+      game.stock_market.move(bio, [3, 5])
       game.move_sold_out_corporations!
-      expect(bom.share_price.coordinates).to eq([2, 5])
-      expect(bom.par_price).to eq(bom.share_price)
+      expect(bio.share_price.coordinates).to eq([2, 5])
+      expect(bio.par_price).to eq(bio.share_price)
 
-      game.stock_market.move(bom, [7, 1])
+      game.stock_market.move(bio, [7, 1])
       game.move_sold_out_corporations!
-      expect(bom.share_price.coordinates).to eq([5, 1])
-      expect(game.log.map(&:message)).to include('BoM is sold out and moves up 2 times')
+      expect(bio.share_price.coordinates).to eq([5, 1])
+      expect(game.log.map(&:message)).to include('BIO is sold out and moves up 2 times')
     end
 
     it 'does not rise while shares remain in its treasury' do
-      give_bom_shares(9)
+      give_bio_shares(9)
       game.move_sold_out_corporations!
 
-      expect(bom.share_price.coordinates).to eq([0, 0])
+      expect(bio.share_price.coordinates).to eq([0, 0])
     end
 
     it 'does not count towards the cert limit in the grey zone' do
-      give_bom_shares(3)
+      give_bio_shares(3)
       certs = game.num_certs(player)
 
-      game.stock_market.move(bom, [7, 1])
+      game.stock_market.move(bio, [7, 1])
 
       expect(game.num_certs(player)).to eq(certs - 3)
     end
 
     it 'sells only one share per turn in the grey zone' do
-      game.stock_market.move(bom, [7, 1])
+      game.stock_market.move(bio, [7, 1])
       buyer = game.current_entity
 
-      buy_bom_share
+      buy_bio_share
 
       expect(game.exception).to be_nil
       expect(game.current_entity).not_to eq(buyer)
     end
 
     it 'does not end the game at the right edge of the market' do
-      20.times { game.move_bom!(10_000) }
+      20.times { game.move_bio!(10_000) }
 
       expect(game.stock_market.max_reached?).to be_falsy
       expect(game.class::GAME_END_CHECK).not_to have_key(:stock_market)
@@ -3385,7 +3385,7 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'uses its own card view' do
-      expect(game.corporation_view(bom)).to eq('G1892CT::BankOfMoney')
+      expect(game.corporation_view(bio)).to eq('G1892CT::BanqueImperialeOttomane')
       expect(game.corporation_view(game.corporation_by_id('ENR'))).to be_nil
     end
   end
@@ -3509,22 +3509,22 @@ describe Engine::Game::G1892CT::Game do
 
       before { float_and_reach_buy_train }
 
-      it 'lets the corporation\'s president raise cash by selling a BoM share at CMV, moving the BoM down' do
-        bom = game.bom
-        game.share_pool.transfer_shares(Engine::ShareBundle.new(bom.shares_of(bom).first(2)), president,
+      it 'lets the corporation\'s president raise cash by selling a BIO share at CMV, moving the BIO down' do
+        bio = game.bio
+        game.share_pool.transfer_shares(Engine::ShareBundle.new(bio.shares_of(bio).first(2)), president,
                                         allow_president_change: false)
-        expect(game.value_for_sellable(president, bom)).to eq(90)
+        expect(game.value_for_sellable(president, bio)).to eq(90)
 
-        bundle = game.sellable_bundles(president, bom).first
+        bundle = game.sellable_bundles(president, bio).first
         game.process_action(Engine::Action::SellShares.new(president, shares: bundle.shares,
                                                                       share_price: bundle.price_per_share,
                                                                       percent: bundle.percent))
 
         expect(game.exception).to be_nil
         expect(president.cash).to eq(90)
-        expect(bom.share_price.coordinates).to eq([1, 0])
-        expect(bom.par_price).to eq(bom.share_price)
-        expect(bom.num_treasury_shares).to eq(9)
+        expect(bio.share_price.coordinates).to eq([1, 0])
+        expect(bio.par_price).to eq(bio.share_price)
+        expect(bio.num_treasury_shares).to eq(9)
       end
 
       it 'offers the president a loan alongside selling shares' do
@@ -3602,7 +3602,7 @@ describe Engine::Game::G1892CT::Game do
       buyable = game.corporations.select { |c| step.can_buy?(entity, c.shares_of(c).first.to_bundle) }
 
       expect(step.actions(entity)).to eq(%w[buy_shares bid pass])
-      expect(buyable).to eq([game.bom])
+      expect(buyable).to eq([game.bio])
     end
 
     it 'requires initial bids of at least face value, twice the lowest par and 150% of CMV rounded up' do
@@ -4106,7 +4106,7 @@ describe Engine::Game::G1892CT::Game do
   end
 
   describe 'bank round' do
-    let(:bom) { game.bom }
+    let(:bio) { game.bio }
 
     def player(name)
       game.players.find { |p| p.name == name }
@@ -4126,8 +4126,8 @@ describe Engine::Game::G1892CT::Game do
       end
     end
 
-    def give_bom_share(holder)
-      share = bom.shares_of(bom).reject(&:president).first
+    def give_bio_share(holder)
+      share = bio.shares_of(bio).reject(&:president).first
       game.share_pool.transfer_shares(Engine::ShareBundle.new(share), holder)
     end
 
@@ -4144,36 +4144,36 @@ describe Engine::Game::G1892CT::Game do
 
     it 'collects interest in priority order and pays half of it, rounded down to 10, as a dividend' do
       take_loans_in_first_loan_round('b' => 3, 'c' => 1)
-      give_bom_share(player('a'))
+      give_bio_share(player('a'))
       pass_until_round(Engine::Game::G1892CT::Round::Bank)
 
       debtors = game.players.reject { |p| p.loans.empty? }.map(&:name)
       owes = bank_round_messages.select { |message| message.include?(' owes ') }
       expect(owes.map { |message| message.split.first }).to eq(debtors)
       expect(bank_round_messages).to include('b owes 30 L interest (3 loans at 5%+5%)',
-                                             'b pays 30 L interest to the BoM',
+                                             'b pays 30 L interest to the BIO',
                                              'c owes 5 L interest (1 loan at 5%+0%)',
-                                             'c pays 5 L interest to the BoM',
-                                             'BoM collected 35 L interest and pays a dividend of 10 L (1 L per share)',
+                                             'c pays 5 L interest to the BIO',
+                                             'BIO collected 35 L interest and pays a dividend of 10 L (1 L per share)',
                                              'a receives 1 L',
-                                             'BoM returns 34 L to The Bank')
-      expect(bom.cash).to eq(0)
-      expect(bom.share_price.price).to eq(82)
+                                             'BIO returns 34 L to The Bank')
+      expect(bio.cash).to eq(0)
+      expect(bio.share_price.price).to eq(82)
       expect(game.round.active_step).to be_a(Engine::Game::G1892CT::Step::RepayLoans)
     end
 
     describe 'WWI' do
-      it 'is declared when the Black phase starts and moves the BoM CMV one step left immediately' do
+      it 'is declared when the Black phase starts and moves the BIO CMV one step left immediately' do
         expect(game.wwi?).to be(false)
-        expect(game.bank_of_money_notice).to be_nil
+        expect(game.banque_imperiale_ottomane_notice).to be_nil
         advance_to_phase('F')
 
         expect(game.wwi?).to be(true)
-        expect(game.bank_of_money_notice).to eq('WWI')
-        expect(bom.share_price.price).to eq(82)
-        expect(game.log.map(&:message)).to include('-- WWI: the BoM CMV moves one step left, and interest in the next '\
+        expect(game.banque_imperiale_ottomane_notice).to eq('WWI')
+        expect(bio.share_price.price).to eq(82)
+        expect(game.log.map(&:message)).to include('-- WWI: the BIO CMV moves one step left, and interest in the next '\
                                                    'Bank Round is charged at Prime one step up --',
-                                                   "BoM's share price moves down from 90 L to 82 L")
+                                                   "BIO's share price moves down from 90 L to 82 L")
       end
 
       def auction_atco_then_pass_until_round(klass)
@@ -4241,7 +4241,7 @@ describe Engine::Game::G1892CT::Game do
         advance_to_phase('G')
 
         expect(game.wwi?).to be(false)
-        expect(bom.share_price.price).to eq(82)
+        expect(bio.share_price.price).to eq(82)
       end
 
       it 'charges interest at Prime one step up in the next Bank Round only' do
@@ -4253,7 +4253,7 @@ describe Engine::Game::G1892CT::Game do
         expect(bank_round_messages).to include('WWI: interest is charged at 10% instead of the 5% Prime',
                                                'b owes 45 L interest (3 loans at 10%+5%)',
                                                'c owes 10 L interest (1 loan at 10%+0%)')
-        expect(bank_round_messages).not_to include("BoM's share price moves down from 90 L to 82 L")
+        expect(bank_round_messages).not_to include("BIO's share price moves down from 90 L to 82 L")
         expect(game.wwi_status).to eq('WWI: interest is charged at 10% (Prime one step up from 5%).')
 
         pass_until_round(Engine::Game::G1892CT::Round::Stock)
@@ -4261,45 +4261,45 @@ describe Engine::Game::G1892CT::Game do
         expect(game.wwi?).to be(false)
         expect(game.log.map(&:message)).to include('WWI: war is over, interest rate reverted to the 5% Prime')
         expect(game.wwi_status).to be_nil
-        expect(game.bank_of_money_notice).to be_nil
+        expect(game.banque_imperiale_ottomane_notice).to be_nil
         expect(game.player_interest_rate(player('b'))).to eq(10)
       end
     end
 
-    it 'moves the BoM CMV by the interest collected, not the dividend' do
-      game.bank.spend(90, bom)
-      game.pay_bom_dividend!
-      expect(bom.share_price.price).to eq(99)
+    it 'moves the BIO CMV by the interest collected, not the dividend' do
+      game.bank.spend(90, bio)
+      game.pay_bio_dividend!
+      expect(bio.share_price.price).to eq(99)
 
-      game.bank.spend(198, bom)
-      game.pay_bom_dividend!
-      expect(bom.share_price.price).to eq(115)
+      game.bank.spend(198, bio)
+      game.pay_bio_dividend!
+      expect(bio.share_price.price).to eq(115)
 
-      game.bank.spend(57, bom)
-      game.pay_bom_dividend!
-      expect(bom.share_price.price).to eq(109)
+      game.bank.spend(57, bio)
+      game.pay_bio_dividend!
+      expect(bio.share_price.price).to eq(109)
 
-      game.bank.spend(55, bom)
-      game.pay_bom_dividend!
-      expect(bom.share_price.price).to eq(109)
+      game.bank.spend(55, bio)
+      game.pay_bio_dividend!
+      expect(bio.share_price.price).to eq(109)
     end
 
-    it 'records the last BoM dividend' do
-      expect(game.bom_last_dividend).to be_nil
-      game.bank.spend(90, bom)
-      game.pay_bom_dividend!
-      expect(game.bom_last_dividend).to eq(40)
+    it 'records the last BIO dividend' do
+      expect(game.bio_last_dividend).to be_nil
+      game.bank.spend(90, bio)
+      game.pay_bio_dividend!
+      expect(game.bio_last_dividend).to eq(40)
     end
 
-    it 'moves the BoM CMV down at the left edge and up at the right end of a row' do
-      game.pay_bom_dividend!
-      expect(bom.share_price.coordinates).to eq([1, 0])
-      expect(game.log.last.message).to eq("BoM's share price moves down from 90 L to 82 L")
+    it 'moves the BIO CMV down at the left edge and up at the right end of a row' do
+      game.pay_bio_dividend!
+      expect(bio.share_price.coordinates).to eq([1, 0])
+      expect(game.log.last.message).to eq("BIO's share price moves down from 90 L to 82 L")
 
-      game.stock_market.move(bom, [2, 12])
-      game.bank.spend(400, bom)
-      game.pay_bom_dividend!
-      expect(bom.share_price.coordinates).to eq([1, 12])
+      game.stock_market.move(bio, [2, 12])
+      game.bank.spend(400, bio)
+      game.pay_bio_dividend!
+      expect(bio.share_price.coordinates).to eq([1, 12])
     end
 
     describe 'short-term loans' do
@@ -4323,12 +4323,12 @@ describe Engine::Game::G1892CT::Game do
       it 'counts regular and short-term loans taken, and projects the short-term interest' do
         act_in_first_loan_round('b' => 3, 'c' => { 'slot' => 0, 'price' => 120 })
 
-        expect(game.bom_loans_taken).to eq(3)
+        expect(game.bio_loans_taken).to eq(3)
         expect(game.short_term_loans_taken).to eq(1)
-        expect(game.bom_projected_interest).to eq(30 + 20)
+        expect(game.bio_projected_interest).to eq(30 + 20)
       end
 
-      it 'collects regular interest first, then the short-term return: principal to the Bank, interest to the BoM' do
+      it 'collects regular interest first, then the short-term return: principal to the Bank, interest to the BIO' do
         act_in_first_loan_round('b' => 3, 'c' => { 'slot' => 0, 'price' => 120 })
         cash = player('c').cash
         pass_until_round(Engine::Game::G1892CT::Round::Bank)
@@ -4337,8 +4337,8 @@ describe Engine::Game::G1892CT::Game do
         expect(owes).to eq(['b owes 30 L interest (3 loans at 5%+5%)',
                             'c owes 120 L for Short-Term Loans (1 Short-Term Loan: 100 L + 20 L interest)'])
         expect(bank_round_messages).to include(
-          'c repays 100 L to The Bank and pays 20 L interest to the BoM for Short-Term Loans',
-          a_string_starting_with('BoM collected 50 L interest'),
+          'c repays 100 L to The Bank and pays 20 L interest to the BIO for Short-Term Loans',
+          a_string_starting_with('BIO collected 50 L interest'),
         )
         expect(player('c').cash).to eq(cash - 120)
         expect([player('c').short_term_loans, player('c').short_term_return]).to eq([0, 0])
@@ -4366,13 +4366,13 @@ describe Engine::Game::G1892CT::Game do
 
       it 'lets a player raise the short-term return by selling shares' do
         act_in_first_loan_round('c' => { 'slot' => 0, 'price' => 120 })
-        give_bom_share(player('c'))
+        give_bio_share(player('c'))
         set_cash(player('c'), 40)
         pass_until_round(Engine::Game::G1892CT::Round::Bank)
 
         expect(game.current_entity).to eq(player('c'))
         expect(game.round.actions_for(player('c'))).to include('sell_shares', 'choose')
-        bundle = game.bundles_for_corporation(player('c'), bom).first
+        bundle = game.bundles_for_corporation(player('c'), bio).first
         game.process_action(Engine::Action::SellShares.new(player('c'), shares: bundle.shares,
                                                                         share_price: bundle.price_per_share,
                                                                         percent: bundle.percent))
@@ -4382,7 +4382,7 @@ describe Engine::Game::G1892CT::Game do
         expect(player('c').cash).to eq(10)
         expect(player('c').short_term_return).to eq(0)
         expect(bank_round_messages).to include('c must raise 80 L by selling shares or taking loans',
-                                               'c repays 100 L to The Bank and pays 20 L interest to the BoM '\
+                                               'c repays 100 L to The Bank and pays 20 L interest to the BIO '\
                                                'for Short-Term Loans')
       end
 
@@ -4397,7 +4397,7 @@ describe Engine::Game::G1892CT::Game do
                                                'c must raise 5 L by selling shares or taking loans')
         choose('loan')
 
-        expect(bank_round_messages).to include('c pays 5 L interest to the BoM',
+        expect(bank_round_messages).to include('c pays 5 L interest to the BIO',
                                                'c must raise 25 L by selling shares or taking loans')
         expect(game.current_entity).to eq(player('c'))
         choose('loan')
@@ -4411,18 +4411,18 @@ describe Engine::Game::G1892CT::Game do
 
       it 'bankrupts a player on the short-term return after an emergency that covered the interest' do
         act_in_first_loan_round('c' => [1, { 'slot' => 0, 'price' => 120 }])
-        give_bom_share(player('c'))
+        give_bio_share(player('c'))
         set_cash(player('c'), 0)
         allow(game).to receive(:can_take_emergency_loan?).and_return(false)
         pass_until_round(Engine::Game::G1892CT::Round::Bank)
 
-        bundle = game.bundles_for_corporation(player('c'), bom).first
+        bundle = game.bundles_for_corporation(player('c'), bio).first
         game.process_action(Engine::Action::SellShares.new(player('c'), shares: bundle.shares,
                                                                         share_price: bundle.price_per_share,
                                                                         percent: bundle.percent))
 
         expect(game.exception).to be_nil
-        expect(bank_round_messages).to include('c pays 5 L interest to the BoM',
+        expect(bank_round_messages).to include('c pays 5 L interest to the BIO',
                                                'c must raise 35 L by selling shares or taking loans')
         expect(game.current_entity).to eq(player('c'))
         expect(game.round.active_step.actions(player('c'))).to eq(%w[bankrupt])
@@ -4446,7 +4446,7 @@ describe Engine::Game::G1892CT::Game do
 
         expect(game.exception).to be_nil
         expect(player('c').bankrupt).to be(true)
-        expect(bank_round_messages).to include('c cannot pay 5 L interest, pays 0 L to the BoM and is bankrupt')
+        expect(bank_round_messages).to include('c cannot pay 5 L interest, pays 0 L to the BIO and is bankrupt')
         expect(bank_round_messages).not_to include(a_string_including('for Short-Term Loans'))
         expect(game.finished).to be(true)
       end
@@ -4469,7 +4469,7 @@ describe Engine::Game::G1892CT::Game do
 
     it 'lets a player who cannot pay raise money by selling shares or taking a loan' do
       take_loans_in_first_loan_round('b' => 3)
-      give_bom_share(player('b'))
+      give_bio_share(player('b'))
       set_cash(player('b'), 5)
       pass_until_round(Engine::Game::G1892CT::Round::Bank)
 
@@ -4483,18 +4483,18 @@ describe Engine::Game::G1892CT::Game do
 
       expect(player('b').loans.size).to eq(4)
       expect(player('b').cash).to eq(76)
-      expect(bank_round_messages).to include('b takes 1 loan from the BoM and receives 100 L',
-                                             'b pays 30 L interest to the BoM')
+      expect(bank_round_messages).to include('b takes 1 loan from the BIO and receives 100 L',
+                                             'b pays 30 L interest to the BIO')
       expect(game.round.active_step).to be_a(Engine::Game::G1892CT::Step::RepayLoans)
     end
 
     it 'stops the emergency once a share sale covers the interest' do
       take_loans_in_first_loan_round('b' => 3)
-      give_bom_share(player('b'))
+      give_bio_share(player('b'))
       set_cash(player('b'), 5)
       pass_until_round(Engine::Game::G1892CT::Round::Bank)
 
-      bundle = game.bundles_for_corporation(player('b'), bom).first
+      bundle = game.bundles_for_corporation(player('b'), bio).first
       game.process_action(Engine::Action::SellShares.new(player('b'), shares: bundle.shares,
                                                                       share_price: bundle.price_per_share,
                                                                       percent: bundle.percent))
@@ -4505,22 +4505,22 @@ describe Engine::Game::G1892CT::Game do
       expect(game.round.active_step).to be_a(Engine::Game::G1892CT::Step::RepayLoans)
     end
 
-    it 'moves the BoM down for a share sold to pay interest, before its interest move' do
+    it 'moves the BIO down for a share sold to pay interest, before its interest move' do
       take_loans_in_first_loan_round('b' => 3)
-      give_bom_share(player('b'))
+      give_bio_share(player('b'))
       set_cash(player('b'), 5)
       pass_until_round(Engine::Game::G1892CT::Round::Bank)
 
-      bundle = game.bundles_for_corporation(player('b'), bom).first
+      bundle = game.bundles_for_corporation(player('b'), bio).first
       game.process_action(Engine::Action::SellShares.new(player('b'), shares: bundle.shares,
                                                                       share_price: bundle.price_per_share,
                                                                       percent: bundle.percent))
 
       expect(game.exception).to be_nil
-      expect(bank_round_messages).to include("BoM's share price moves down from 90 L to 82 L",
-                                             "BoM's share price moves down from 82 L to 75 L")
-      expect(bom.share_price.coordinates).to eq([2, 0])
-      expect(bom.par_price).to eq(bom.share_price)
+      expect(bank_round_messages).to include("BIO's share price moves down from 90 L to 82 L",
+                                             "BIO's share price moves down from 82 L to 75 L")
+      expect(bio.share_price.coordinates).to eq([2, 0])
+      expect(bio.par_price).to eq(bio.share_price)
     end
 
     it 'leaves a player who cannot raise the interest only the choice to declare bankruptcy' do
@@ -4539,8 +4539,8 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.exception).to be_nil
       expect(player('b').bankrupt).to be(true)
-      expect(bank_round_messages).to include('b cannot pay 30 L interest, pays 5 L to the BoM and is bankrupt',
-                                             'BoM collected 5 L interest and pays a dividend of 0 L (0 L per share)')
+      expect(bank_round_messages).to include('b cannot pay 30 L interest, pays 5 L to the BIO and is bankrupt',
+                                             'BIO collected 5 L interest and pays a dividend of 0 L (0 L per share)')
       expect(game.finished).to be(true)
       expect(game.game_end_reason).to eq(:bankrupt)
     end
@@ -4580,14 +4580,14 @@ describe Engine::Game::G1892CT::Game do
 
     it 'scores players as cash plus certificate values minus 100 per loan' do
       take_loans_in_first_loan_round('b' => 3)
-      give_bom_share(player('b'))
+      give_bio_share(player('b'))
 
       expect(game.player_value(player('b'))).to eq(player('b').cash + 90 - 300)
     end
 
     it 'lets borrowers repay loans with cash, skipping players without loans, until all pass' do
       take_loans_in_first_loan_round('b' => 3)
-      give_bom_share(player('b'))
+      give_bio_share(player('b'))
       set_cash(player('b'), 271)
       pass_until_round(Engine::Game::G1892CT::Round::Bank)
 
@@ -4600,8 +4600,8 @@ describe Engine::Game::G1892CT::Game do
 
       expect(player('b').loans.size).to eq(1)
       expect(player('b').cash).to eq(42)
-      expect(game.bom_loans_taken).to eq(1)
-      expect(bank_round_messages).to include('b repays 2 loans to the BoM for 200 L')
+      expect(game.bio_loans_taken).to eq(1)
+      expect(bank_round_messages).to include('b repays 2 loans to the BIO for 200 L')
       expect(game.current_entity).to eq(player('b'))
 
       pass_turn
@@ -4620,7 +4620,7 @@ describe Engine::Game::G1892CT::Game do
       expect(game.current_entity).to eq(player('b'))
       choose(2)
 
-      expect(game.log.map(&:message).last(3)).to eq(['b repays 2 loans to the BoM for 200 L',
+      expect(game.log.map(&:message).last(3)).to eq(['b repays 2 loans to the BIO for 200 L',
                                                      'Prime rate falls from 10% to 5%',
                                                      "b's margin falls from 12% to 5%"])
     end

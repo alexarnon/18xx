@@ -21,7 +21,7 @@ module Engine
         include StubsAreRestricted
 
         attr_reader :reserved_train, :auction_items, :pending_presidents_shares, :pending_investor_corporation,
-                    :loan_pool, :bom_last_dividend
+                    :loan_pool, :bio_last_dividend
 
         COMPANY_CLASS = G1892CT::Company
         PLAYER_CLASS = G1892CT::Player
@@ -277,8 +277,8 @@ module Engine
         SHORT_TERM_LOAN_VALUE = 100
         SHORT_TERM_LOAN_SLOTS = 2
         SHORT_TERM_LOAN_MIN_INTEREST = { yellow: 5, green: 10, brown: 10, black: 20, gray: 10 }.freeze
-        BOM = 'BoM'
-        BOM_STARTING_PRICE = 90
+        BIO = 'BIO'
+        BIO_STARTING_PRICE = 90
 
         def setup_preround
           setup_privates
@@ -296,9 +296,9 @@ module Engine
           @pending_investor_corporation = nil
           @auctioned_items = false
           @wwi = false
-          @bom_last_dividend = nil
+          @bio_last_dividend = nil
           setup_private_set
-          setup_bom
+          setup_bio
           setup_destinations
         end
 
@@ -350,19 +350,19 @@ module Engine
           self.class::DESTINATION_ICON_LOCATIONS.dig(hex_id, corporation.id)
         end
 
-        def setup_bom
-          @loan_pool = Array.new(bom_loan_count) { |id| Loan.new(id, loan_value) }
-          bom.ipoed = true
-          bom.capitalization = :full
-          par_corporation(bom, @stock_market.market.first.find { |sp| sp.price == self.class::BOM_STARTING_PRICE })
+        def setup_bio
+          @loan_pool = Array.new(bio_loan_count) { |id| Loan.new(id, loan_value) }
+          bio.ipoed = true
+          bio.capitalization = :full
+          par_corporation(bio, @stock_market.market.first.find { |sp| sp.price == self.class::BIO_STARTING_PRICE })
         end
 
         def corporation_opts
           { always_market_price: true }
         end
 
-        def bom
-          @bom ||= corporation_by_id(self.class::BOM)
+        def bio
+          @bio ||= corporation_by_id(self.class::BIO)
         end
 
         def permanent_train_company
@@ -745,7 +745,7 @@ module Engine
         end
 
         def investor_companies
-          game_corporations.reject { |corporation| corporation[:sym] == self.class::BOM }.map do |corporation|
+          game_corporations.reject { |corporation| corporation[:sym] == self.class::BIO }.map do |corporation|
             {
               sym: "#{self.class::INVESTOR_SYM_PREFIX}#{corporation[:sym]}",
               name: "#{self.class::INVESTOR_NAME_PREFIX}#{corporation[:name]}",
@@ -769,7 +769,7 @@ module Engine
         end
 
         def corporation_available?(corporation)
-          corporation == bom || phase_color_available?(corporation.type)
+          corporation == bio || phase_color_available?(corporation.type)
         end
 
         def phase_color_available?(color)
@@ -881,7 +881,7 @@ module Engine
         end
 
         def auctionable_share?(corporation, bidder)
-          corporation != bom && corporation.ipoed && !auction_item_for(corporation) && !!auction_share_seller(corporation, bidder)
+          corporation != bio && corporation.ipoed && !auction_item_for(corporation) && !!auction_share_seller(corporation, bidder)
         end
 
         def auction_share_seller(corporation, bidder)
@@ -1065,7 +1065,7 @@ module Engine
         end
 
         def move_sold_out_corporations!
-          @corporations.select { |c| (c.floated? || c == bom) && c.share_price && sold_out?(c) && sold_out_increase?(c) }
+          @corporations.select { |c| (c.floated? || c == bio) && c.share_price && sold_out?(c) && sold_out_increase?(c) }
             .sort.each do |corporation|
               old_price = corporation.share_price
               sold_out_stock_movement(corporation)
@@ -1091,12 +1091,12 @@ module Engine
           self.class::LOAN_TABLE
         end
 
-        def bom_loan_count
+        def bio_loan_count
           loan_table.sum(&:last)
         end
 
-        def bom_loans_taken
-          bom_loan_count - @loan_pool.size
+        def bio_loans_taken
+          bio_loan_count - @loan_pool.size
         end
 
         def loan_value(_entity = nil)
@@ -1104,7 +1104,7 @@ module Engine
         end
 
         def prime_rate_index
-          remaining = bom_loans_taken
+          remaining = bio_loans_taken
           loan_table.index { |bucket| (remaining -= bucket.last) <= 0 } || (loan_table.size - 1)
         end
 
@@ -1138,9 +1138,9 @@ module Engine
 
         def declare_wwi!
           @wwi = true
-          @log << '-- WWI: the BoM CMV moves one step left, and interest in the next Bank Round '\
+          @log << '-- WWI: the BIO CMV moves one step left, and interest in the next Bank Round '\
                   'is charged at Prime one step up --'
-          move_bom_price!(:left, 1)
+          move_bio_price!(:left, 1)
         end
 
         def start_wwi_bank_round!
@@ -1160,7 +1160,7 @@ module Engine
           "WWI: interest is charged at #{interest_prime_rate}% (Prime one step up from #{prime_rate}%)."
         end
 
-        def bank_of_money_notice
+        def banque_imperiale_ottomane_notice
           'WWI' if wwi?
         end
 
@@ -1169,11 +1169,11 @@ module Engine
           changes = []
 
           if index.positive?
-            repaid = bom_loans_taken - loan_table.first(index).sum(&:last)
+            repaid = bio_loans_taken - loan_table.first(index).sum(&:last)
             changes << [:repaid, repaid, loan_table[index - 1].first]
           end
           if index < loan_table.size - 1
-            taken = loan_table.first(index + 1).sum(&:last) - bom_loans_taken + 1
+            taken = loan_table.first(index + 1).sum(&:last) - bio_loans_taken + 1
             changes << [:taken, taken, loan_table[index + 1].first]
           end
 
@@ -1185,7 +1185,7 @@ module Engine
           loan_table.map do |bucket|
             rate, size = bucket
             bucket_end += size
-            [rate, [[bucket_end - bom_loans_taken, 0].max, size].min, size]
+            [rate, [[bucket_end - bio_loans_taken, 0].max, size].min, size]
           end
         end
 
@@ -1244,7 +1244,7 @@ module Engine
           player.loans.concat(taken)
           amount = taken.sum(&:amount)
           @bank.spend(amount, player)
-          @log << "#{player.name} takes #{count} loan#{count == 1 ? '' : 's'} from the #{bom.name} "\
+          @log << "#{player.name} takes #{count} loan#{count == 1 ? '' : 's'} from the #{bio.name} "\
                   "and receives #{format_currency(amount)}"
           log_loan_rate_changes(player, old_prime, old_margin)
         end
@@ -1329,9 +1329,9 @@ module Engine
           principal = short_term_loan_principal(player)
           interest = short_term_loan_interest(player)
           player.spend(principal, @bank)
-          player.spend(interest, bom)
+          player.spend(interest, bio)
           @log << "#{player.name} repays #{format_currency(principal)} to #{@bank.name} and pays "\
-                  "#{format_currency(interest)} interest to the #{bom.name} for Short-Term Loans"
+                  "#{format_currency(interest)} interest to the #{bio.name} for Short-Term Loans"
           clear_short_term_loans!(player)
         end
 
@@ -1340,7 +1340,7 @@ module Engine
           paid = player.cash
           to_bank = [paid, short_term_loan_principal(player)].min
           player.spend(to_bank, @bank) if to_bank.positive?
-          player.spend(paid - to_bank, bom) if paid > to_bank
+          player.spend(paid - to_bank, bio) if paid > to_bank
           clear_short_term_loans!(player)
           declare_bankrupt(player)
           @log << "#{player.name} cannot return #{format_currency(owed)} for Short-Term Loans, pays "\
@@ -1361,7 +1361,7 @@ module Engine
           player.loans.sum { |loan| (loan.amount * rate / 100.0).floor }
         end
 
-        def bom_projected_interest
+        def bio_projected_interest
           @players.reject(&:bankrupt).sum { |player| player_interest_owed(player) + short_term_loan_interest(player) }
         end
 
@@ -1372,16 +1372,16 @@ module Engine
         end
 
         def pay_interest!(player, amount)
-          player.spend(amount, bom)
-          @log << "#{player.name} pays #{format_currency(amount)} interest to the #{bom.name}"
+          player.spend(amount, bio)
+          @log << "#{player.name} pays #{format_currency(amount)} interest to the #{bio.name}"
         end
 
         def bankrupt_on_interest!(player, owed)
           paid = player.cash
-          player.spend(paid, bom) if paid.positive?
+          player.spend(paid, bio) if paid.positive?
           declare_bankrupt(player)
           @log << "#{player.name} cannot pay #{format_currency(owed)} interest, pays #{format_currency(paid)} "\
-                  "to the #{bom.name} and is bankrupt"
+                  "to the #{bio.name} and is bankrupt"
         end
 
         def can_go_bankrupt?(player, corporation)
@@ -1391,28 +1391,28 @@ module Engine
           super && !can_take_emergency_loan?(player)
         end
 
-        def bom_dividend
-          round_down_to_dividend_multiple(bom.cash / 2.0)
+        def bio_dividend
+          round_down_to_dividend_multiple(bio.cash / 2.0)
         end
 
-        def pay_bom_dividend!
-          collected = bom.cash
-          dividend = bom_dividend
-          @bom_last_dividend = dividend
-          @log << "#{bom.name} collected #{format_currency(collected)} interest and pays a dividend of "\
+        def pay_bio_dividend!
+          collected = bio.cash
+          dividend = bio_dividend
+          @bio_last_dividend = dividend
+          @log << "#{bio.name} collected #{format_currency(collected)} interest and pays a dividend of "\
                   "#{format_currency(dividend)} (#{format_currency((dividend / 10.0).floor)} per share)"
-          bom.player_share_holders.each do |holder, percent|
+          bio.player_share_holders.each do |holder, percent|
             amount = (dividend * percent / 100.0).floor
             next unless amount.positive?
 
-            bom.spend(amount, holder)
+            bio.spend(amount, holder)
             @log << "#{holder.name} receives #{format_currency(amount)}"
           end
-          if bom.cash.positive?
-            @log << "#{bom.name} returns #{format_currency(bom.cash)} to #{@bank.name}"
-            bom.spend(bom.cash, @bank)
+          if bio.cash.positive?
+            @log << "#{bio.name} returns #{format_currency(bio.cash)} to #{@bank.name}"
+            bio.spend(bio.cash, @bank)
           end
-          move_bom!(collected)
+          move_bio!(collected)
           end_game!(:bankrupt) if @players.any?(&:bankrupt)
         end
 
@@ -1423,7 +1423,7 @@ module Engine
           amount = repaid.sum(&:amount)
           player.spend(amount, @bank)
           @loan_pool.concat(repaid)
-          @log << "#{player.name} repays #{count} loan#{count == 1 ? '' : 's'} to the #{bom.name} "\
+          @log << "#{player.name} repays #{count} loan#{count == 1 ? '' : 's'} to the #{bio.name} "\
                   "for #{format_currency(amount)}"
           log_loan_rate_changes(player, old_prime, old_margin)
         end
@@ -1433,15 +1433,15 @@ module Engine
         end
 
         def can_dump_bundle?(seller, bundle)
-          bundle.corporation == bom || bundle.can_dump?(seller)
+          bundle.corporation == bio || bundle.can_dump?(seller)
         end
 
         def check_sale_timing(entity, bundle)
           @round.is_a?(G1892CT::Round::Bank) || super
         end
 
-        def bom_price_change(interest)
-          price = bom.share_price.price
+        def bio_price_change(interest)
+          price = bio.share_price.price
           return [:left, 1] if interest < price / 2.0
           return [:right, 2] if interest >= price * 2
           return [:right, 1] if interest >= price
@@ -1449,14 +1449,14 @@ module Engine
           [nil, 0]
         end
 
-        def move_bom!(interest)
-          move_bom_price!(*bom_price_change(interest))
+        def move_bio!(interest)
+          move_bio_price!(*bio_price_change(interest))
         end
 
-        def move_bom_price!(direction, times)
-          old_price = bom.share_price
-          times.times { direction == :right ? @stock_market.move_right(bom) : @stock_market.move_left(bom) }
-          log_share_price(bom, old_price)
+        def move_bio_price!(direction, times)
+          old_price = bio.share_price
+          times.times { direction == :right ? @stock_market.move_right(bio) : @stock_market.move_left(bio) }
+          log_share_price(bio, old_price)
         end
 
         def sold_out?(corporation)
@@ -1469,7 +1469,7 @@ module Engine
         end
 
         def corporation_view(corporation)
-          'G1892CT::BankOfMoney' if corporation == bom
+          'G1892CT::BanqueImperialeOttomane' if corporation == bio
         end
 
         def ipo_name(_entity = nil)
@@ -1485,25 +1485,25 @@ module Engine
         end
 
         def market_share_limit(corporation = nil)
-          corporation == bom ? 100 : super
+          corporation == bio ? 100 : super
         end
 
         def sell_shares_and_change_price(bundle, allow_president_change: true, swap: nil, movement: nil)
-          return sell_shares_to_bom!(bundle) if bundle.corporation == bom
+          return sell_shares_to_bio!(bundle) if bundle.corporation == bio
 
           super
         end
 
-        def sell_shares_to_bom!(bundle)
+        def sell_shares_to_bio!(bundle)
           seller = bundle.owner
           price = bundle.price
-          old_price = bom.share_price
-          @log << "#{seller.name} sells #{bundle.percent}% of #{bom.name} to the #{ipo_name(bom)} "\
+          old_price = bio.share_price
+          @log << "#{seller.name} sells #{bundle.percent}% of #{bio.name} to the #{ipo_name(bio)} "\
                   "and receives #{format_currency(price)}"
-          @share_pool.transfer_shares(bundle, bom, spender: @bank, receiver: seller, price: price,
+          @share_pool.transfer_shares(bundle, bio, spender: @bank, receiver: seller, price: price,
                                                    allow_president_change: false)
-          bundle.num_shares.times { @stock_market.move_down(bom) }
-          log_share_price(bom, old_price)
+          bundle.num_shares.times { @stock_market.move_down(bio) }
+          log_share_price(bio, old_price)
         end
 
         def stock_round_corporations
