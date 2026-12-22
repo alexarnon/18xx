@@ -45,6 +45,17 @@ describe View::Game::Corporation do
     expect(corporation.num_market_shares).to eq(2)
   end
 
+  it 'shows the CMV as the Treasury, Reserved and Market price after the CMV moves' do
+    game.stock_market.move_right(corporation)
+    cmv = game.format_currency(corporation.share_price.price)
+    rendered = strings(component.render_shares).grep_v(/\A(td|tr|th|table|div)\b/)
+
+    expect(rendered[rendered.index('Treasury') + 2]).to eq(cmv)
+    expect(rendered[rendered.index('Reserved') + 2]).to eq(cmv)
+    expect(rendered[rendered.index('Market') + 2]).to eq(cmv)
+    expect(rendered).not_to include(game.format_currency(67))
+  end
+
   it 'does not list the reserved shares separately below the share table' do
     expect(game.corporation_show_individual_reserved_shares?(corporation)).to be(false)
   end
