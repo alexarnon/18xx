@@ -311,9 +311,21 @@ describe Engine::Game::G1892CT::Game do
         game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
       end
 
-      it 'offers one Short-Term Loan slot more than the number of players' do
-        expect(game.short_term_loan_slots.size).to eq(4)
+      it 'offers two Short-Term Loan slots' do
+        expect(game.short_term_loan_slots.size).to eq(2)
         expect(game.short_term_loan_slots.map(&:bidder)).to all(be_nil)
+      end
+
+      it 'sets the first bid by phase to 100 L plus 5/10/10/20/10 L' do
+        first_bids = {}
+        loop do
+          first_bids[game.phase.tiles.last] ||= game.min_short_term_loan_bid(game.short_term_loan_slots[0])
+          break unless game.phase.upcoming
+
+          game.phase.next!
+        end
+
+        expect(first_bids).to eq(yellow: 105, green: 110, brown: 110, black: 120, gray: 110)
       end
 
       it 'starts the bidding at 105 L and raises it in 5 L steps' do
@@ -377,15 +389,14 @@ describe Engine::Game::G1892CT::Game do
         bid_short_term_loan(0, 105)
         bid_short_term_loan(1, 110)
         bid_short_term_loan(1, 115)
-        bid_short_term_loan(2, 120)
+        bid_short_term_loan(1, 120)
         pass_all
 
-        expect(players.map(&:cash)).to eq([400, 200, 300])
-        expect(players.map(&:short_term_return)).to eq([225, 0, 115])
+        expect(players.map(&:cash)).to eq([400, 200, 200])
+        expect(players.map(&:short_term_return)).to eq([225, 0, 0])
         expect(game.short_term_loan_slots).to eq([])
         expect(game.log.map(&:message)).to include(
           'a wins 2 Short-Term Loans, receives 200 L and will return 225 L in the next Bank Round',
-          'c wins 1 Short-Term Loan, receives 100 L and will return 115 L in the next Bank Round',
         )
         expect(game.round).to be_a(Engine::Round::Stock)
       end

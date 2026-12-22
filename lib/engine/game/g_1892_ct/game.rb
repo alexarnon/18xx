@@ -274,7 +274,8 @@ module Engine
         MAX_LOANS_PER_TURN = 5
         LOAN_VALUE = 100
         SHORT_TERM_LOAN_VALUE = 100
-        SHORT_TERM_LOAN_MIN_RETURN = 105
+        SHORT_TERM_LOAN_SLOTS = 2
+        SHORT_TERM_LOAN_MIN_INTEREST = { yellow: 5, green: 10, brown: 10, black: 20, gray: 10 }.freeze
         BOM = 'BoM'
         BOM_STARTING_PRICE = 90
 
@@ -1255,13 +1256,16 @@ module Engine
           self.class::SHORT_TERM_LOAN_VALUE
         end
 
+        def short_term_loan_slot_count
+          self.class::SHORT_TERM_LOAN_SLOTS
+        end
+
         def short_term_loan_min_return
-          self.class::SHORT_TERM_LOAN_MIN_RETURN
+          short_term_loan_value + self.class::SHORT_TERM_LOAN_MIN_INTEREST[@phase.tiles.last]
         end
 
         def open_short_term_loan_slots!
-          count = @players.count { |player| !player.bankrupt } + 1
-          @short_term_loan_slots = Array.new(count) { G1892CT::ShortTermLoanSlot.new }
+          @short_term_loan_slots = Array.new(short_term_loan_slot_count) { G1892CT::ShortTermLoanSlot.new }
         end
 
         def min_short_term_loan_bid(slot)
