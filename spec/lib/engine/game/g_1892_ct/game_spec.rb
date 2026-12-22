@@ -4210,7 +4210,8 @@ describe Engine::Game::G1892CT::Game do
         place_company('ATCo')
         pass_until_round(Engine::Game::G1892CT::Round::Loan)
         until game.round.is_a?(Engine::Game::G1892CT::Round::Stock)
-          act = acts.delete(game.current_entity.name)
+          queue = acts[game.current_entity.name]
+          act = queue.is_a?(Array) ? queue.shift : acts.delete(game.current_entity.name)
           if act.is_a?(Hash)
             game.process_action(Engine::Action::Choose.new(game.current_entity, choice: act))
           elsif act
@@ -4263,6 +4264,93 @@ describe Engine::Game::G1892CT::Game do
         expect(player('c').cash).to eq(85)
         expect(player('c').short_term_return).to eq(0)
         expect(game.round.active_step).to be_a(Engine::Game::G1892CT::Step::RepayLoans)
+      end
+
+      it 'lets a player raise the short-term return by selling shares' do
+        act_in_first_loan_round('c' => { 'slot' => 0, 'price' => 120 })
+        give_bom_share(player('c'))
+        set_cash(player('c'), 40)
+        pass_until_round(Engine::Game::G1892CT::Round::Bank)
+
+        expect(game.current_entity).to eq(player('c'))
+        expect(game.round.actions_for(player('c'))).to include('sell_shares', 'choose')
+        bundle = game.bundles_for_corporation(player('c'), bom).first
+        game.process_action(Engine::Action::SellShares.new(player('c'), shares: bundle.shares,
+                                                                        share_price: bundle.price_per_share,
+                                                                        percent: bundle.percent))
+
+        expect(game.exception).to be_nil
+        expect(player('c').loans).to be_empty
+        expect(player('c').cash).to eq(10)
+        expect(player('c').short_term_return).to eq(0)
+        expect(bank_round_messages).to include('c must raise 80 L by selling shares or taking loans',
+                                               'c repays 100 L to The Bank and pays 20 L interest to the BoM '\
+                                               'for Short-Term Loans')
+      end
+
+      it 'runs a separate emergency for the interest and for the short-term return of a player holding both' do
+        act_in_first_loan_round('c' => [1, { 'slot' => 0, 'price' => 120 }])
+        expect([player('c').loans.size, player('c').short_term_return]).to eq([1, 120])
+        set_cash(player('c'), 0)
+        pass_until_round(Engine::Game::G1892CT::Round::Bank)
+
+        expect(game.current_entity).to eq(player('c'))
+        expect(bank_round_messages).to include('c owes 5 L interest (1 loan at 5%+0%)',
+                                               'c must raise 5 L by selling shares or taking loans')
+        choose('loan')
+
+        expect(bank_round_messages).to include('c pays 5 L interest to the BoM',
+                                               'c must raise 25 L by selling shares or taking loans')
+        expect(game.current_entity).to eq(player('c'))
+        choose('loan')
+
+        expect(game.exception).to be_nil
+        expect(player('c').loans.size).to eq(3)
+        expect(player('c').cash).to eq(75)
+        expect(player('c').short_term_return).to eq(0)
+        expect(game.round.active_step).to be_a(Engine::Game::G1892CT::Step::RepayLoans)
+      end
+
+      it 'bankrupts a player on the short-term return after an emergency that covered the interest' do
+        act_in_first_loan_round('c' => [1, { 'slot' => 0, 'price' => 120 }])
+        give_bom_share(player('c'))
+        set_cash(player('c'), 0)
+        allow(game).to receive(:can_take_emergency_loan?).and_return(false)
+        pass_until_round(Engine::Game::G1892CT::Round::Bank)
+
+        bundle = game.bundles_for_corporation(player('c'), bom).first
+        game.process_action(Engine::Action::SellShares.new(player('c'), shares: bundle.shares,
+                                                                        share_price: bundle.price_per_share,
+                                                                        percent: bundle.percent))
+
+        expect(game.exception).to be_nil
+        expect(bank_round_messages).to include('c pays 5 L interest to the BoM',
+                                               'c must raise 35 L by selling shares or taking loans')
+        expect(game.current_entity).to eq(player('c'))
+        expect(game.round.active_step.actions(player('c'))).to eq(%w[bankrupt])
+
+        game.process_action(Engine::Action::Bankrupt.new(player('c')))
+
+        expect(game.exception).to be_nil
+        expect(player('c').bankrupt).to be(true)
+        expect(bank_round_messages).to include('c cannot return 120 L for Short-Term Loans, pays 85 L and is bankrupt')
+        expect(player('c').short_term_return).to eq(0)
+        expect(game.finished).to be(true)
+      end
+
+      it 'skips the short-term return of a player who went bankrupt on interest' do
+        act_in_first_loan_round('c' => [1, { 'slot' => 0, 'price' => 120 }])
+        set_cash(player('c'), 0)
+        allow(game).to receive(:can_take_emergency_loan?).and_return(false)
+        pass_until_round(Engine::Game::G1892CT::Round::Bank)
+
+        game.process_action(Engine::Action::Bankrupt.new(player('c')))
+
+        expect(game.exception).to be_nil
+        expect(player('c').bankrupt).to be(true)
+        expect(bank_round_messages).to include('c cannot pay 5 L interest, pays 0 L to the BoM and is bankrupt')
+        expect(bank_round_messages).not_to include(a_string_including('for Short-Term Loans'))
+        expect(game.finished).to be(true)
       end
 
       it 'bankrupts a player who cannot raise the short-term return' do
