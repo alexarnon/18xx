@@ -90,7 +90,7 @@ module Engine
             else
               @game.bankrupt_on_interest!(player, @owed)
             end
-            @debts.reject! { |debtor, _kind| debtor == player }
+            @debts.shift
             reset_debt!
             collect_interest!
           end
@@ -110,6 +110,8 @@ module Engine
           def collect_interest!
             until @debts.empty?
               player = current_debtor
+              next @debts.shift if player.bankrupt
+
               @owed ||= start_collection(player)
               @waiting = player.cash < @owed
               return if @waiting
