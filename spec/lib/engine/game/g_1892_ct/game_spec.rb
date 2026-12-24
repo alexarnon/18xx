@@ -310,9 +310,56 @@ describe Engine::Game::G1892CT::Game do
         game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
       end
 
-      it 'offers two Short-Term Loan slots' do
+      def messages
+        game.log.map(&:message)
+      end
+
+      it 'offers two Short-Term Loan slots in the first Loan Round' do
+        expect(game.short_term_loan_slot_count).to eq(2)
         expect(game.short_term_loan_slots.size).to eq(2)
         expect(game.short_term_loan_slots.map(&:bidder)).to all(be_nil)
+        expect(messages[messages.index('-- Loan Round 1.1 --') + 1]).to eq('2 Short-Term Loans offered in this Loan Round')
+      end
+
+      it 'keeps two Short-Term Loans on offer when none is taken' do
+        pass_all
+
+        expect(game.short_term_loan_slot_count).to eq(2)
+        expect(messages.last(2)).to eq(['0 Short-Term Loans taken: Short-Term Loans offered 2 - 0 = 2',
+                                        '-- Stock Round 1.1 --'])
+      end
+
+      it 'takes one taken Short-Term Loan off the offer, then adds one back up to the max' do
+        bid_short_term_loan(0, 105)
+        pass_all
+
+        expect(game.short_term_loan_slot_count).to eq(2)
+        taken = messages.index('1 Short-Term Loan taken: Short-Term Loans offered 2 - 1 = 1')
+        expect(messages[taken + 1]).to eq('Short-Term Loans offered rise by 1 to 2 (max 2) for the next Loan Round')
+      end
+
+      it 'offers one Short-Term Loan in the next Loan Round after both are taken' do
+        bid_short_term_loan(0, 105)
+        bid_short_term_loan(1, 105)
+        pass_all
+
+        expect(game.short_term_loan_slot_count).to eq(1)
+        expect(messages).to include('2 Short-Term Loans taken: Short-Term Loans offered 2 - 2 = 0',
+                                    'Short-Term Loans offered rise by 1 to 1 (max 2) for the next Loan Round')
+
+        place_company('ATCo')
+        pass_until_round(Engine::Game::G1892CT::Round::Loan)
+
+        expect(game.short_term_loan_slots.size).to eq(1)
+        expect(messages[messages.index('-- Loan Round 1.2 --') + 1]).to eq('1 Short-Term Loan offered in this Loan Round')
+      end
+
+      it 'raises the offer by only 1 per Loan Round below the max' do
+        stub_const('Engine::Game::G1892CT::Game::SHORT_TERM_LOAN_MAX_SLOTS', 3)
+        pass_all
+
+        expect(game.short_term_loan_slot_count).to eq(3)
+        expect(messages).to include('Short-Term Loans offered rise by 1 to 3 (max 3) for the next Loan Round')
       end
 
       it 'sets the first bid by phase to 100 L plus 5/10/10/20/10 L' do

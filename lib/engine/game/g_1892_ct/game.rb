@@ -275,7 +275,8 @@ module Engine
         MAX_LOANS_PER_TURN = 5
         LOAN_VALUE = 100
         SHORT_TERM_LOAN_VALUE = 100
-        SHORT_TERM_LOAN_SLOTS = 2
+        SHORT_TERM_LOAN_STARTING_SLOTS = 2
+        SHORT_TERM_LOAN_MAX_SLOTS = 2
         SHORT_TERM_LOAN_MIN_INTEREST = { yellow: 5, green: 10, brown: 10, black: 20, gray: 10 }.freeze
         BIO = 'BIO'
         BIO_STARTING_PRICE = 90
@@ -1269,7 +1270,11 @@ module Engine
         end
 
         def short_term_loan_slot_count
-          self.class::SHORT_TERM_LOAN_SLOTS
+          @short_term_loan_slot_count ||= self.class::SHORT_TERM_LOAN_STARTING_SLOTS
+        end
+
+        def short_term_loan_max_slots
+          self.class::SHORT_TERM_LOAN_MAX_SLOTS
         end
 
         def short_term_loan_min_return
@@ -1278,6 +1283,23 @@ module Engine
 
         def open_short_term_loan_slots!
           @short_term_loan_slots = Array.new(short_term_loan_slot_count) { G1892CT::ShortTermLoanSlot.new }
+          @log << "#{short_term_loan_count_text(short_term_loan_slot_count)} offered in this Loan Round"
+        end
+
+        def short_term_loan_count_text(count)
+          "#{count} Short-Term Loan#{count == 1 ? '' : 's'}"
+        end
+
+        def update_short_term_loan_slot_count!(taken)
+          old_count = short_term_loan_slot_count
+          @short_term_loan_slot_count -= taken
+          @log << "#{short_term_loan_count_text(taken)} taken: Short-Term Loans offered #{old_count} - #{taken} = "\
+                  "#{@short_term_loan_slot_count}"
+          return if @short_term_loan_slot_count >= short_term_loan_max_slots
+
+          @short_term_loan_slot_count += 1
+          @log << "Short-Term Loans offered rise by 1 to #{@short_term_loan_slot_count} "\
+                  "(max #{short_term_loan_max_slots}) for the next Loan Round"
         end
 
         def min_short_term_loan_bid(slot)
@@ -1304,6 +1326,7 @@ module Engine
             @log << "#{player.name} wins #{slots.size} Short-Term Loan#{slots.size == 1 ? '' : 's'}, receives "\
                     "#{format_currency(amount)} and will return #{format_currency(total)} in the next Bank Round"
           end
+          update_short_term_loan_slot_count!(short_term_loan_slots.count(&:bidder))
           @short_term_loan_slots = []
         end
 
