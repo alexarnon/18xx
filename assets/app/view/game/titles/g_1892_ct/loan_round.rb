@@ -16,7 +16,7 @@ module View
         def render
           round = @game.round
           step = round.active_step
-          children = [*render_regular_loans(step), *render_short_term_loans(step)]
+          children = [*render_open_term_loans(step), *render_short_term_loans(step)]
           children.concat(render_corporations)
           children.concat(render_companies)
           children << h(Players, game: @game)
@@ -25,8 +25,8 @@ module View
           h(:div, { style: { marginTop: '1rem' } }, children)
         end
 
-        def render_regular_loans(step)
-          children = [h(:h3, 'Regular Loans')]
+        def render_open_term_loans(step)
+          children = [h(:h3, 'Open-Term Loans')]
           children << h(Choose) if step.current_entity && step.can_take_loans?(step.current_entity)
           children
         end
