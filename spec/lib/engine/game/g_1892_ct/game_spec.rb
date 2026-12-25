@@ -261,7 +261,7 @@ describe Engine::Game::G1892CT::Game do
       expect(game.current_entity).to eq(players[1])
     end
 
-    it 'still offers Short-Term Loan bids to a player at the regular loan limit' do
+    it 'still offers Short-Term Loan bids to a player at the Open-Term Loan limit' do
       take_loans(5)
       game.process_action(Engine::Action::Pass.new(players[1]))
       game.process_action(Engine::Action::Pass.new(players[2]))
@@ -288,7 +288,7 @@ describe Engine::Game::G1892CT::Game do
       expect(step.choices.keys).to eq(%w[1 2 3])
     end
 
-    it 'only offers Short-Term Loan bids when no regular loans remain' do
+    it 'only offers Short-Term Loan bids when no Open-Term Loans remain' do
       game.loan_pool.clear
 
       expect(step.actions(game.current_entity)).to eq(%w[choose pass])
@@ -425,12 +425,12 @@ describe Engine::Game::G1892CT::Game do
         expect(game.round).to be_a(Engine::Round::Stock)
       end
 
-      it 'offers a player without loans both regular loans and a bid on every Short-Term Loan' do
+      it 'offers a player without loans both Open-Term Loans and a bid on every Short-Term Loan' do
         expect(step.choices.keys).to eq(%w[1 2 3 4 5])
         expect(game.short_term_loan_slots).to all(satisfy { |slot| step.can_bid_short_term_loan_slot?(players[0], slot) })
       end
 
-      it 'lets a player without loans take a regular loan' do
+      it 'lets a player without loans take an Open-Term Loan' do
         take_loans(1)
 
         expect(game.exception).to be_nil
@@ -444,7 +444,7 @@ describe Engine::Game::G1892CT::Game do
         expect(game.short_term_loan_slots[0].bidder).to eq(players[0])
       end
 
-      it 'lets a player holding regular loans bid on Short-Term Loans' do
+      it 'lets a player holding Open-Term Loans bid on Short-Term Loans' do
         take_loans(1)
         game.process_action(Engine::Action::Pass.new(players[1]))
         game.process_action(Engine::Action::Pass.new(players[2]))
@@ -456,7 +456,7 @@ describe Engine::Game::G1892CT::Game do
         expect(game.short_term_loan_slots[0].bidder).to eq(players[0])
       end
 
-      it 'lets a player leading on a Short-Term Loan take regular loans' do
+      it 'lets a player leading on a Short-Term Loan take Open-Term Loans' do
         bid_short_term_loan(0, 105)
         game.process_action(Engine::Action::Pass.new(players[1]))
         game.process_action(Engine::Action::Pass.new(players[2]))
@@ -468,7 +468,7 @@ describe Engine::Game::G1892CT::Game do
         expect(players[0].loans.size).to eq(1)
       end
 
-      it 'lets a player holding Short-Term Loans take regular loans' do
+      it 'lets a player holding Short-Term Loans take Open-Term Loans' do
         players[0].short_term_return = 105
 
         expect(step.choices.keys).to eq(%w[1 2 3 4 5])
@@ -579,7 +579,7 @@ describe Engine::Game::G1892CT::Game do
       advance_to_phase('F')
 
       expect(players[0].loans.size).to eq(8)
-      expect(game.player_card_rows(players[0])).to eq(['Loans 8/5', '15%+27%=42%'])
+      expect(game.player_card_rows(players[0])).to eq(['OT Loans 8/5', '42% 336 L'])
       pass_turn
       pass_turn
       expect(step.actions(players[0])).to eq(%w[choose pass])
@@ -638,13 +638,13 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'charges every loan of a player the prime rate plus their margin' do
-      expect(game.player_card_rows(players[0])).to eq(['Loans 0/5', '5%+0%=5%'])
+      expect(game.player_card_rows(players[0])).to eq(['OT Loans 0/5', '5% 0 L'])
 
       take_loans(3)
 
       expect(game.prime_rate).to eq(5)
       expect(game.player_interest_rate(players[0])).to eq(10)
-      expect(game.player_card_rows(players[0])).to eq(['Loans 3/5', '5%+5%=10%'])
+      expect(game.player_card_rows(players[0])).to eq(['OT Loans 3/5', '10% 30 L'])
     end
 
     it 'caps the interest rate at 70%' do
@@ -655,13 +655,13 @@ describe Engine::Game::G1892CT::Game do
       expect(game.player_interest_rate(players[0])).to eq(70)
       expect(game.player_interest_owed(players[0])).to eq(700)
       expect(game.interest_description(players[0])).to eq('10 loans at 50%+40%, capped at 70%')
-      expect(game.player_card_rows(players[0])).to eq(['Loans 10/5', '50%+40%=70% (capped)'])
+      expect(game.player_card_rows(players[0])).to eq(['OT Loans 10/5', '70% 700 L'])
 
       players[0].loans.pop(5)
 
       expect(game.player_interest_rate(players[0])).to eq(62)
       expect(game.interest_description(players[0])).to eq('5 loans at 50%+12%')
-      expect(game.player_card_rows(players[0])).to eq(['Loans 5/5', '50%+12%=62%'])
+      expect(game.player_card_rows(players[0])).to eq(['OT Loans 5/5', '62% 310 L'])
     end
 
     it 'projects the interest all players would pay now' do
@@ -4299,7 +4299,7 @@ describe Engine::Game::G1892CT::Game do
       it 'charges interest at Prime one step up in the next Bank Round only' do
         take_loans_in_first_loan_round('b' => 3, 'c' => 1)
         advance_to_phase('F')
-        expect(game.player_card_rows(player('b'))).to eq(['Loans 3/5', '10%+5%=15%'])
+        expect(game.player_card_rows(player('b'))).to eq(['OT Loans 3/5', '15% 45 L'])
         pass_until_round(Engine::Game::G1892CT::Round::Bank)
 
         expect(bank_round_messages).to include('WWI: interest is charged at 10% instead of the 5% Prime',
@@ -4372,7 +4372,7 @@ describe Engine::Game::G1892CT::Game do
         end
       end
 
-      it 'counts regular and short-term loans taken, and projects the short-term interest' do
+      it 'counts Open-Term and Short-Term Loans taken, and projects the short-term interest' do
         act_in_first_loan_round('b' => 3, 'c' => { 'slot' => 0, 'price' => 120 })
 
         expect(game.bio_loans_taken).to eq(3)
@@ -4380,7 +4380,7 @@ describe Engine::Game::G1892CT::Game do
         expect(game.bio_projected_interest).to eq(30 + 20)
       end
 
-      it 'collects regular interest first, then the short-term return: principal to the Bank, interest to the BIO' do
+      it 'collects Open-Term interest first, then the short-term return: principal to the Bank, interest to the BIO' do
         act_in_first_loan_round('b' => 3, 'c' => { 'slot' => 0, 'price' => 120 })
         cash = player('c').cash
         pass_until_round(Engine::Game::G1892CT::Round::Bank)
@@ -4398,7 +4398,7 @@ describe Engine::Game::G1892CT::Game do
         expect(game.round.active_step).to be_a(Engine::Game::G1892CT::Step::RepayLoans)
       end
 
-      it 'turns a short-term return the player cannot pay into regular loans' do
+      it 'turns a short-term return the player cannot pay into Open-Term Loans' do
         act_in_first_loan_round('c' => { 'slot' => 0, 'price' => 120 })
         set_cash(player('c'), 5)
         pass_until_round(Engine::Game::G1892CT::Round::Bank)

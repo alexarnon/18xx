@@ -63,7 +63,7 @@ describe View::Game::G1892CT::BanqueImperialeOttomaneDigest do
   it 'shows the prime rate, loans taken of each kind and the current phase loan limit' do
     expect(cells(component.render_loan_digest)).to eq([
       'Prime Rate', "#{game.prime_rate}%",
-      'Regular Loans', "#{game.bio_loans_taken}/#{game.bio_loan_count}",
+      'Open-Term Loans', "#{game.bio_loans_taken}/#{game.bio_loan_count}",
       'Short-Term Loans', '0',
       'Loans Taken', '0',
       'Phase', 'Max Loans', 'Yellow', '5'

@@ -1534,9 +1534,8 @@ module Engine
         end
 
         def player_card_rows(player)
-          ["Loans #{player.loans.size}/#{voluntary_loan_limit}",
-           "#{interest_prime_rate}%+#{player_loan_margin(player)}%=#{player_interest_rate(player)}%"\
-           "#{interest_rate_capped?(player) ? ' (capped)' : ''}"]
+          ["OT Loans #{player.loans.size}/#{voluntary_loan_limit}",
+           "#{player_interest_rate(player)}% #{format_currency(player_interest_owed(player))}"]
         end
 
         def player_card_extra_rows(player)

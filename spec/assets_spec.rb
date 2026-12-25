@@ -714,7 +714,7 @@ describe 'Assets' do
         html = render(app_route: '/game/1', **needs)
         expect(html).to include(
           'Take loans', 'class="players"', 'Banque Imperiale Ottomane', 'Prime Rate', 'The Bank', 'ENR',
-          'Alexandria Tramway Company', 'Regular Loans', 'Short-Term Loans', 'Short-Term Loan 2', 'No bids',
+          'Alexandria Tramway Company', 'Open-Term Loans', 'Short-Term Loans', 'Short-Term Loan 2', 'No bids',
         )
       end
 
@@ -753,14 +753,14 @@ describe 'Assets' do
           html.scan('>Bid</button>').size
         end
 
-        it 'offers a player without loans regular loans and a bid on every Short-Term Loan' do
+        it 'offers a player without loans Open-Term Loans and a bid on every Short-Term Loan' do
           html = render_loan_round
 
           expect(html).to include('Take loans')
           expect(bid_buttons(html)).to eq(2)
         end
 
-        it 'offers regular loans and the other slot to a player leading on a Short-Term Loan' do
+        it 'offers Open-Term Loans and the other slot to a player leading on a Short-Term Loan' do
           bid_short_term_loan(105)
           pass_until(first)
           html = render_loan_round
@@ -787,11 +787,11 @@ describe 'Assets' do
           game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
           html = render_loan_round
 
-          expect(html).to match(%r{>Loans 0/5</td><td[^>]*>[^<]*</td></tr><tr><td>ST Loans 1</td><td[^>]*>105 L</td>})
+          expect(html).to match(%r{>OT Loans 0/5</td><td[^>]*>5% 0 L</td></tr><tr><td>ST Loans 1</td><td[^>]*>105 L</td>})
           expect(html.scan('>ST Loans 0<').size).to eq(2)
         end
 
-        it 'offers both kinds of loans to a player holding a regular loan' do
+        it 'offers both kinds of loans to a player holding an Open-Term Loan' do
           game.process_action(Engine::Action::Choose.new(first, choice: '1'))
           pass_until(first)
           html = render_loan_round
