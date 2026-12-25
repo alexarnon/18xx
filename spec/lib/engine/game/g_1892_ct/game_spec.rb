@@ -489,10 +489,15 @@ describe Engine::Game::G1892CT::Game do
         expect(game.exception.message).to eq('a already has the high bid on this Short-Term Loan')
       end
 
-      it 'shows the Short-Term Return on the player card' do
+      it 'shows the Short-Term Loans and their total return on the player card' do
+        players[0].short_term_loans = 2
         players[0].short_term_return = 230
 
-        expect(game.player_card_rows(players[0])).to include('Short-Term Return 230 L')
+        expect(game.player_card_extra_rows(players[0])).to eq([['ST Loans 2', '230 L']])
+      end
+
+      it 'shows no Short-Term Loans on the player card when none are held' do
+        expect(game.player_card_extra_rows(players[0])).to eq([['ST Loans 0', '0 L']])
       end
     end
 
