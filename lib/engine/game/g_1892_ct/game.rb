@@ -1534,11 +1534,13 @@ module Engine
         end
 
         def player_card_rows(player)
-          rows = ["Loans #{player.loans.size}/#{voluntary_loan_limit}",
-                  "#{interest_prime_rate}%+#{player_loan_margin(player)}%=#{player_interest_rate(player)}%"\
-                  "#{interest_rate_capped?(player) ? ' (capped)' : ''}"]
-          rows << "Short-Term Return #{format_currency(player.short_term_return)}" if player.short_term_return.positive?
-          rows
+          ["Loans #{player.loans.size}/#{voluntary_loan_limit}",
+           "#{interest_prime_rate}%+#{player_loan_margin(player)}%=#{player_interest_rate(player)}%"\
+           "#{interest_rate_capped?(player) ? ' (capped)' : ''}"]
+        end
+
+        def player_card_extra_rows(player)
+          [["ST Loans #{player.short_term_loans}", format_currency(player.short_term_return)]]
         end
 
         def new_stock_round

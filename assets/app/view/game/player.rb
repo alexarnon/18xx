@@ -182,6 +182,11 @@ module View
           label, value = @game.player_card_rows(@player)
           trs << h(:tr, [h(:td, label), h('td.right', value)])
         end
+        if @game.respond_to?(:player_card_extra_rows)
+          @game.player_card_extra_rows(@player).each do |extra_label, extra_value|
+            trs << h(:tr, [h(:td, extra_label), h('td.right', extra_value)])
+          end
+        end
 
         priority_props = {
           attrs: { colspan: '2' },

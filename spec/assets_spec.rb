@@ -782,6 +782,15 @@ describe 'Assets' do
           expect(bid_buttons(html)).to eq(2)
         end
 
+        it 'shows the Short-Term Loans and their total return on the player card, after the Loans line' do
+          bid_short_term_loan(105)
+          game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
+          html = render_loan_round
+
+          expect(html).to match(%r{>Loans 0/5</td><td[^>]*>[^<]*</td></tr><tr><td>ST Loans 1</td><td[^>]*>105 L</td>})
+          expect(html.scan('>ST Loans 0<').size).to eq(2)
+        end
+
         it 'offers both kinds of loans to a player holding a regular loan' do
           game.process_action(Engine::Action::Choose.new(first, choice: '1'))
           pass_until(first)
