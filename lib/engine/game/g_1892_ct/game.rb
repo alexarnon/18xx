@@ -222,7 +222,10 @@ module Engine
 
         SELL_BUY_ORDER = :sell_buy
 
-        GAME_END_CHECK = { final_phase: :one_more_full_or_set }.freeze
+        GAME_END_CHECK = { bankrupt: :immediate, final_phase: :one_more_full_or_set }.freeze
+        BANKRUPTCY_ENDS_GAME_AFTER = :all_but_one
+        CLOSED_CORP_TOKENS_REMOVED = false
+        ELIMINATION_KEPT_PRIVATES = %w[ATCo CTCo BTLC DT&E PhSN 2PT SD&O Mt&B DALi ANCo].freeze
         GAME_END_DESCRIPTION_REASON_MAP_TEXT = Base::GAME_END_DESCRIPTION_REASON_MAP_TEXT.merge(
           final_phase: 'First I train was purchased',
         ).freeze
@@ -1358,18 +1361,6 @@ module Engine
           clear_short_term_loans!(player)
         end
 
-        def bankrupt_on_short_term_loans!(player)
-          owed = player.short_term_return
-          paid = player.cash
-          to_bank = [paid, short_term_loan_principal(player)].min
-          player.spend(to_bank, @bank) if to_bank.positive?
-          player.spend(paid - to_bank, bio) if paid > to_bank
-          clear_short_term_loans!(player)
-          declare_bankrupt(player)
-          @log << "#{player.name} cannot return #{format_currency(owed)} for Short-Term Loans, pays "\
-                  "#{format_currency(paid)} and is bankrupt"
-        end
-
         def clear_short_term_loans!(player)
           player.short_term_loans = 0
           player.short_term_return = 0
@@ -1399,12 +1390,156 @@ module Engine
           @log << "#{player.name} pays #{format_currency(amount)} interest to the #{bio.name}"
         end
 
-        def bankrupt_on_interest!(player, owed)
-          paid = player.cash
-          player.spend(paid, bio) if paid.positive?
+        def eliminated_players
+          @eliminated_players ||= []
+        end
+
+        def eliminate_player!(player, open_term_interest: player_interest_owed(player))
+          short_term_interest = short_term_loan_interest(player)
+          @log << "-- #{player.name} is bankrupt and is eliminated from the game --"
+          @corporations.select { |corporation| corporation != bio && corporation.owner == player }
+                       .each { |corporation| nationalize!(corporation, player) }
+          liquidate_eliminated_player!(player)
+          settle_eliminated_player_debts!(player, open_term_interest, short_term_interest)
           declare_bankrupt(player)
-          @log << "#{player.name} cannot pay #{format_currency(owed)} interest, pays #{format_currency(paid)} "\
-                  "to the #{bio.name} and is bankrupt"
+          eliminated_players << player
+        end
+
+        def nationalize!(corporation, player)
+          price = corporation.share_price.price
+          @log << "#{corporation.name} is nationalized at #{format_currency(price)} per share"
+          corporation.player_share_holders.each_key do |holder|
+            next if holder == player
+
+            pay_nationalized_holder!(holder, holder.num_shares_of(corporation), price, corporation.name)
+          end
+          nationalize_investor!(corporation, player, price)
+          remove_destination_icons!(corporation)
+          close_corporation(corporation)
+        end
+
+        def nationalize_investor!(corporation, player, price)
+          company = investor_company(corporation)
+          return if !company || company.closed?
+
+          owner = company.owner
+          if owner && owner != @bank && owner != player
+            pay_nationalized_holder!(owner, company.num_shares_of(corporation), price, company.name)
+          end
+          company.close!
+          @log << "#{company.name} closes"
+        end
+
+        def pay_nationalized_holder!(holder, num_shares, price, source)
+          amount = num_shares * price
+          return unless amount.positive?
+
+          @bank.spend(amount, holder)
+          @log << "#{holder.name} receives #{format_currency(amount)} for #{share_count_text(num_shares)} of #{source}"
+        end
+
+        def share_count_text(num_shares)
+          "#{num_shares} share#{num_shares == 1 ? '' : 's'}"
+        end
+
+        def remove_destination_icons!(corporation)
+          name = destination_icon_name(corporation)
+          destinations(corporation).each do |hex_id|
+            hex_by_id(hex_id).tile.icons.reject! { |icon| icon.name == name }
+          end
+        end
+
+        def liquidate_eliminated_player!(player)
+          player.shares_by_corporation.each do |corporation, shares|
+            next if shares.empty? || corporation.closed?
+
+            sell_eliminated_shares!(player, corporation, shares.dup)
+          end
+          player.companies.dup.each { |company| liquidate_eliminated_company!(player, company) }
+        end
+
+        def sell_eliminated_shares!(player, corporation, shares)
+          bundle = ShareBundle.new(shares)
+          amount = bundle.num_shares * corporation.share_price.price
+          @share_pool.transfer_shares(bundle, @share_pool, allow_president_change: false)
+          @bank.spend(amount, player) if amount.positive?
+          @log << "#{player.name}'s #{share_count_text(bundle.num_shares)} of #{corporation.name} go to the Bank Pool "\
+                  "for #{format_currency(amount)}"
+        end
+
+        def kept_on_elimination?(company)
+          investor?(company) || self.class::ELIMINATION_KEPT_PRIVATES.include?(company.id)
+        end
+
+        def liquidate_eliminated_company!(player, company)
+          unless kept_on_elimination?(company)
+            company.close!
+            return @log << "#{company.name} closes"
+          end
+
+          amount = elimination_company_value(company)
+          player.companies.delete(company)
+          company.owner = @bank
+          @bank.spend(amount, player) if amount.positive?
+          @log << "#{company.name} goes to #{@bank.name} for #{format_currency(amount)}"
+        end
+
+        def elimination_company_value(company)
+          return company.value unless investor?(company)
+
+          corporation = investor_corporation(company)
+          return 0 unless corporation.share_price
+
+          company.num_shares_of(corporation) * corporation.share_price.price
+        end
+
+        def settle_eliminated_player_debts!(player, open_term_interest, short_term_interest)
+          old_prime = prime_rate
+          open_term_paid = pay_elimination_debt!(player, bio, open_term_interest, 'Open-Term interest')
+          short_term_paid = pay_elimination_debt!(player, bio, short_term_interest, 'Short-Term interest')
+          repay_eliminated_open_term_loans!(player)
+          pay_elimination_debt!(player, @bank, short_term_loan_principal(player), 'Short-Term principal')
+          clear_short_term_loans!(player)
+          if player.cash.positive?
+            @log << "#{player.name}'s remaining #{format_currency(player.cash)} goes to #{@bank.name}"
+            player.spend(player.cash, @bank)
+          end
+          remove_pool_loans!([open_term_paid, short_term_paid].count(false))
+          @log << "Prime rate #{rate_change(old_prime, prime_rate)}" if prime_rate != old_prime
+        end
+
+        def pay_elimination_debt!(player, creditor, owed, debt)
+          return true unless owed.positive?
+
+          paid = [player.cash, owed].min
+          player.spend(paid, creditor) if paid.positive?
+          @log << "#{player.name} pays #{format_currency(paid)} of #{format_currency(owed)} #{debt} to #{creditor_name(creditor)}"
+          paid == owed
+        end
+
+        def creditor_name(creditor)
+          creditor == bio ? "the #{bio.name}" : creditor.name
+        end
+
+        def repay_eliminated_open_term_loans!(player)
+          return if player.loans.empty?
+
+          total = player.loans.size
+          repaid = player.loans.pop([total, (player.cash.to_f / loan_value).floor].min)
+          amount = repaid.sum(&:amount)
+          player.spend(amount, @bank) if amount.positive?
+          @loan_pool.concat(repaid)
+          player.loans.clear
+          lost = total - repaid.size
+          @log << "#{player.name} repays #{repaid.size} of #{total} Open-Term Loan#{total == 1 ? '' : 's'} for "\
+                  "#{format_currency(amount)}; #{lost} #{lost == 1 ? 'is' : 'are'} lost"
+        end
+
+        def remove_pool_loans!(count)
+          removed = @loan_pool.pop(count)
+          return if removed.empty?
+
+          @log << "The angry #{bio.name} removes #{removed.size} loan#{removed.size == 1 ? '' : 's'} from the pool"
         end
 
         def can_go_bankrupt?(player, corporation)
@@ -1436,7 +1571,17 @@ module Engine
             bio.spend(bio.cash, @bank)
           end
           move_bio!(collected)
-          end_game!(:bankrupt) if @players.any?(&:bankrupt)
+          end_final_bank_round!
+        end
+
+        def end_final_bank_round!
+          reason, = game_end_check
+          end_game!(reason) if reason && @turn == @final_turn
+        end
+
+        def result
+          survivors = @players.reject(&:bankrupt).each_with_index.sort_by { |player, index| [-player_value(player), index] }
+          (survivors.map(&:first) + eliminated_players.reverse).to_h { |player| [player.id, player_value(player)] }
         end
 
         def repay_loans!(player, count)
@@ -1649,15 +1794,12 @@ module Engine
 
         def game_ending_reason
           return @game_end_reason if @finished
-          return :bankrupt if @players.any?(&:bankrupt)
 
           game_end_check&.first
         end
 
-        def game_ending_after_text(reason)
-          return "Game ends after this BR's dividend" if reason == :bankrupt
-
-          "Game ends after BR #{@final_turn}"
+        def game_ending_after_text(_reason)
+          "Game ends after the BIO dividend of BR #{@final_turn}"
         end
 
         def bank_round
