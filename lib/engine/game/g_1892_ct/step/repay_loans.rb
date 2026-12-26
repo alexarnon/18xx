@@ -9,7 +9,6 @@ module Engine
         class RepayLoans < Engine::Step::Base
           def setup
             @index = 0
-            @consecutive_passes = 0
             @turn_acted = false
           end
 
@@ -72,7 +71,6 @@ module Engine
           end
 
           def end_turn!(player)
-            @consecutive_passes = @turn_acted ? 0 : @consecutive_passes + 1
             @turn_acted = false
             @index = @round.entities.index(player) + 1
             pass! unless current_player
@@ -98,12 +96,7 @@ module Engine
           def current_player
             return unless @round.interest_collected
 
-            borrowers = @round.entities.reject { |player| player.loans.empty? }
-            return if borrowers.empty? || @consecutive_passes >= borrowers.size
-
-            players = @round.entities
-            Array.new(players.size) { |offset| players[(@index + offset) % players.size] }
-              .find { |player| !player.loans.empty? }
+            @round.entities[@index..]&.find { |player| !player.loans.empty? }
           end
         end
       end
