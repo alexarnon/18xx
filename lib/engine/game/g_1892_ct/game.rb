@@ -926,6 +926,10 @@ module Engine
           (@auction_items + @pending_presidents_shares).sum { |item| item.high_bidder == player ? item.price : 0 }
         end
 
+        def show_committed_cash?
+          active_step.is_a?(G1892CT::Step::BuySellParShares)
+        end
+
         def available_cash(player)
           player.cash - committed_cash(player)
         end

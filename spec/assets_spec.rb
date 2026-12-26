@@ -858,6 +858,35 @@ describe 'Assets' do
           'Par prices:', '<div>95 L</div>', '<div>80 L ✓</div>', '<div>67 L ✓</div>',
         )
       end
+
+      it 'shows committed cash on the player cards in the stock round when the current player cannot place a bid' do
+        game = Engine::Game::G1892CT::Game.new({ 1 => 'Player 1', 2 => 'Player 2', 3 => 'Player 3' }, id: 1)
+        game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
+        game.process_action(Engine::Action::Bid.new(game.current_entity, corporation: game.corporation_by_id('ENR'),
+                                                                         price: 170))
+        %w[ATCo CTCo PhSN].each do |sym|
+          company = game.company_by_id(sym)
+          game.process_action(Engine::Action::Bid.new(game.current_entity, company: company, price: company.value))
+        end
+        player = game.current_entity
+        expect(game.round.active_step.current_actions).not_to include('bid')
+
+        needs = {
+          game_data: {
+            id: 1,
+            user: { id: player.id, name: player.name },
+            players: game.players.map { |p| { id: p.id, name: p.name } },
+            title: '1892CT',
+            actions: game.actions.map(&:to_h),
+            loaded: true,
+          },
+          user: { id: player.id, name: player.name, settings: { consent: true } },
+        }
+        html = render(app_route: '/game/1', **needs)
+
+        expect(html.scan('<td>Committed</td>').size).to eq(3)
+        expect(html).to match(%r{<td>Committed</td><td[^>]*>190 L</td></tr><tr><td>Available</td><td[^>]*>10 L</td>})
+      end
     end
 
     describe 'Frost 1831' do
