@@ -11,6 +11,10 @@ module Engine
             'AR'
           end
 
+          def select_entities
+            @game.players.reject(&:bankrupt)
+          end
+
           def setup
             @game.start_auction_round!
             super

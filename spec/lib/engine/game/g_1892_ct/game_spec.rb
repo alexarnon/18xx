@@ -867,7 +867,7 @@ describe Engine::Game::G1892CT::Game do
         advance_to_phase('I')
         pass_turn
 
-        expect(game.game_ending_description).to eq('First I train was purchased : Game ends after BR 3')
+        expect(game.game_ending_description).to eq('First I train was purchased : Game ends after the BIO dividend of BR 3')
 
         until game.finished
           pass_turn
@@ -3620,7 +3620,7 @@ describe Engine::Game::G1892CT::Game do
         expect(game.exception).to be_a(Engine::GameError)
       end
 
-      it 'allows bankruptcy only without sellable shares or loans, and ends the game' do
+      it 'allows bankruptcy only without sellable shares or loans, and eliminates the president' do
         give_away_shares
         max_out_loans
 
@@ -3629,7 +3629,8 @@ describe Engine::Game::G1892CT::Game do
         raise game.exception if game.exception
 
         expect(president.bankrupt).to be(true)
-        expect(game.finished).to be(true)
+        expect(corporation.closed?).to be(true)
+        expect(game.finished).to be(false)
       end
     end
   end
@@ -4483,9 +4484,12 @@ describe Engine::Game::G1892CT::Game do
 
         expect(game.exception).to be_nil
         expect(player('c').bankrupt).to be(true)
-        expect(bank_round_messages).to include('c cannot return 120 L for Short-Term Loans, pays 85 L and is bankrupt')
+        expect(bank_round_messages).to include('-- c is bankrupt and is eliminated from the game --',
+                                               'c pays 20 L of 20 L Short-Term interest to the BIO',
+                                               'c pays 65 L of 100 L Short-Term principal to The Bank')
+        expect(bank_round_messages).not_to include(a_string_including('angry'))
         expect(player('c').short_term_return).to eq(0)
-        expect(game.finished).to be(true)
+        expect(game.finished).to be(false)
       end
 
       it 'skips the short-term return of a player who went bankrupt on interest' do
@@ -4498,9 +4502,11 @@ describe Engine::Game::G1892CT::Game do
 
         expect(game.exception).to be_nil
         expect(player('c').bankrupt).to be(true)
-        expect(bank_round_messages).to include('c cannot pay 5 L interest, pays 0 L to the BIO and is bankrupt')
-        expect(bank_round_messages).not_to include(a_string_including('for Short-Term Loans'))
-        expect(game.finished).to be(true)
+        expect(bank_round_messages).to include('c pays 0 L of 5 L Open-Term interest to the BIO',
+                                               'c pays 0 L of 20 L Short-Term interest to the BIO',
+                                               'The angry BIO removes 2 loans from the pool')
+        expect(bank_round_messages).not_to include(a_string_including('for Short-Term Loans ('))
+        expect(game.finished).to be(false)
       end
 
       it 'bankrupts a player who cannot raise the short-term return' do
@@ -4514,8 +4520,9 @@ describe Engine::Game::G1892CT::Game do
 
         expect(game.exception).to be_nil
         expect(player('c').bankrupt).to be(true)
-        expect(bank_round_messages).to include('c cannot return 120 L for Short-Term Loans, pays 5 L and is bankrupt')
-        expect(game.finished).to be(true)
+        expect(bank_round_messages).to include('c pays 5 L of 20 L Short-Term interest to the BIO',
+                                               'The angry BIO removes 1 loan from the pool')
+        expect(game.finished).to be(false)
       end
     end
 
@@ -4591,13 +4598,12 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.exception).to be_nil
       expect(player('b').bankrupt).to be(true)
-      expect(bank_round_messages).to include('b cannot pay 30 L interest, pays 5 L to the BIO and is bankrupt',
+      expect(bank_round_messages).to include('b pays 5 L of 30 L Open-Term interest to the BIO',
                                              'BIO collected 5 L interest and pays a dividend of 0 L (0 L per share)')
-      expect(game.finished).to be(true)
-      expect(game.game_end_reason).to eq(:bankrupt)
+      expect(game.finished).to be(false)
     end
 
-    it 'describes the end of the game after this Bank Round while other debtors still pay' do
+    it 'ends the game once a second player is eliminated, after the dividend' do
       take_loans_in_first_loan_round('b' => 3, 'c' => 3)
       set_cash(player('b'), 5)
       set_cash(player('c'), 5)
@@ -4608,12 +4614,14 @@ describe Engine::Game::G1892CT::Game do
       game.process_action(Engine::Action::Bankrupt.new(game.current_entity))
 
       expect(game.finished).to be(false)
-      expect(game.game_ending_description).to eq("Bankruptcy : Game ends after this BR's dividend")
+      expect(game.game_ending_description).to be_nil
 
       game.process_action(Engine::Action::Bankrupt.new(game.current_entity))
 
       expect(game.finished).to be(true)
+      expect(bank_round_messages).to include(a_string_starting_with('BIO collected 10 L interest'))
       expect(game.game_ending_description).to eq('Bankruptcy')
+      expect(game.result.keys).to eq([player('a'), player('c'), player('b')].map(&:id))
     end
 
     it 'rejects bankruptcy while a player can still sell shares or take a loan' do
