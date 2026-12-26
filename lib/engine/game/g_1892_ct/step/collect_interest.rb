@@ -85,11 +85,7 @@ module Engine
             player = action.entity
             raise GameError, "#{player.name} can still sell shares or take a loan" unless can_go_bankrupt?(player)
 
-            if short_term?
-              @game.bankrupt_on_short_term_loans!(player)
-            else
-              @game.bankrupt_on_interest!(player, @owed)
-            end
+            @game.eliminate_player!(player, open_term_interest: short_term? ? 0 : @owed)
             @debts.shift
             reset_debt!
             collect_interest!

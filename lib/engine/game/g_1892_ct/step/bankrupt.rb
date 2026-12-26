@@ -8,8 +8,11 @@ module Engine
       module Step
         class Bankrupt < Engine::Step::Bankrupt
           def process_bankrupt(action)
-            super
-            @game.end_game!(:bankrupt)
+            corporation = action.entity
+            player = corporation.owner
+            raise GameError, "#{player.name} cannot go bankrupt" unless @game.can_go_bankrupt?(player, corporation)
+
+            @game.eliminate_player!(player)
           end
         end
       end
