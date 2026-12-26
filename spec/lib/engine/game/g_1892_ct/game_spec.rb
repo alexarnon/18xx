@@ -4645,7 +4645,7 @@ describe Engine::Game::G1892CT::Game do
       expect(game.player_value(player('b'))).to eq(player('b').cash + 90 - 300)
     end
 
-    it 'lets borrowers repay loans with cash, skipping players without loans, until all pass' do
+    it 'lets borrowers repay loans with cash, skipping players without loans' do
       take_loans_in_first_loan_round('b' => 3)
       give_bio_share(player('b'))
       set_cash(player('b'), 271)
@@ -4665,10 +4665,75 @@ describe Engine::Game::G1892CT::Game do
       expect(game.current_entity).to eq(player('b'))
 
       pass_turn
+      expect(round_name).to eq('Loan')
+    end
+
+    it 'gives each borrower one turn in player order, then moves to the Loan Round' do
+      take_loans_in_first_loan_round('b' => 2, 'c' => 2)
+      set_cash(player('b'), 1000)
+      set_cash(player('c'), 1000)
+      pass_until_round(Engine::Game::G1892CT::Round::Bank)
+      pass_turn until game.round.active_step.is_a?(Engine::Game::G1892CT::Step::RepayLoans)
+
       expect(game.current_entity).to eq(player('b'))
+      choose(1)
+      expect(game.current_entity).to eq(player('b'))
+      pass_turn
+
+      expect(game.current_entity).to eq(player('c'))
+      choose(1)
+      pass_turn
+
+      expect(round_name).to eq('Loan')
+      expect(player('b').loans.size).to eq(1)
+      expect(player('c').loans.size).to eq(1)
+    end
+
+    it 'moves to the Loan Round after one round of passes' do
+      take_loans_in_first_loan_round('b' => 2, 'c' => 2)
+      pass_until_round(Engine::Game::G1892CT::Round::Bank)
+      pass_turn until game.round.active_step.is_a?(Engine::Game::G1892CT::Step::RepayLoans)
 
       pass_turn
+      pass_turn
+
       expect(round_name).to eq('Loan')
+    end
+
+    it 'leaves the Priority Deal unchanged through the Bank Round' do
+      take_loans_in_first_loan_round('b' => 2, 'c' => 1)
+      set_cash(player('c'), 1000)
+      pass_until_round(Engine::Game::G1892CT::Round::Bank)
+      order = game.players.dup
+      holder = game.send(:priority_deal_player)
+      pass_turn until game.round.active_step.is_a?(Engine::Game::G1892CT::Step::RepayLoans)
+
+      pass_turn
+      choose(1)
+
+      expect(round_name).to eq('Loan')
+      expect(game.players).to eq(order)
+      expect(game.round.entities.first).to eq(holder)
+      expect(game.send(:priority_deal_player)).to eq(holder)
+    end
+
+    it 'passes the Priority Deal to the next player when its holder is eliminated in the Bank Round' do
+      take_loans_in_first_loan_round('a' => 3, 'b' => 3, 'c' => 3)
+      holder = player('b')
+      successor = player('c')
+      pass_turn
+      set_cash(holder, 5)
+      allow(game).to receive(:can_take_emergency_loan?).and_return(false)
+      pass_until_round(Engine::Game::G1892CT::Round::Bank)
+
+      expect(game.send(:priority_deal_player)).to eq(holder)
+      expect(game.current_entity).to eq(holder)
+      game.process_action(Engine::Action::Bankrupt.new(holder))
+      pass_turn until game.round.is_a?(Engine::Game::G1892CT::Round::Loan)
+
+      expect(holder.bankrupt).to be(true)
+      expect(game.round.entities.first).to eq(successor)
+      expect(game.send(:priority_deal_player)).to eq(successor)
     end
 
     it 'logs the prime rate and margin falling when loans are repaid' do
