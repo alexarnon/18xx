@@ -107,7 +107,8 @@ module View
           ]),
         ]
 
-        if @game.active_step&.current_actions&.include?('bid') || @game.active_step&.auctioneer?
+        if @game.active_step&.current_actions&.include?('bid') || @game.active_step&.auctioneer? ||
+           (@game.respond_to?(:show_committed_cash?) && @game.show_committed_cash?)
           committed = @game.active_step.committed_cash(@player, @show_hidden)
           if committed.positive?
             trs.push(

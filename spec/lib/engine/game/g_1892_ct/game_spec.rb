@@ -3650,6 +3650,20 @@ describe Engine::Game::G1892CT::Game do
 
     before { pass_all }
 
+    it 'shows committed cash on the player cards throughout the stock round, leaving the auction round to the core' do
+      expect(game.show_committed_cash?).to be(true)
+
+      bid(enr, 170)
+      %w[ATCo CTCo PhSN].each { |sym| bid(game.company_by_id(sym), game.company_by_id(sym).value) }
+
+      expect(step.current_actions).not_to include('bid')
+      expect(game.show_committed_cash?).to be(true)
+
+      pass_until_round(Engine::Game::G1892CT::Round::Auction)
+      expect(game.show_committed_cash?).to be(false)
+      expect(step.auctioneer?).to be(true)
+    end
+
     it 'replaces par and private purchases in the stock round with auction placement' do
       entity = game.current_entity
       buyable = game.corporations.select { |c| step.can_buy?(entity, c.shares_of(c).first.to_bundle) }
