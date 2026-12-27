@@ -15,6 +15,7 @@ module View
         def render
           props = { style: { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', margin: '0.5rem 0 1rem' } }
           boxes = @game.short_term_loan_slots.map.with_index { |slot, index| render_slot(slot, index) }
+          boxes = [h(:div, { style: { fontStyle: 'italic' } }, 'No Short-Term Loans offered in this Loan Round')] if boxes.empty?
 
           h('div#short_term_loan_slots', props, boxes)
         end
