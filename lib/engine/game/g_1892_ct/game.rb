@@ -572,7 +572,16 @@ module Engine
         end
 
         def revenue_for(route, stops)
-          super + hex_bonus_revenue(route, stops) + express_end_revenue(route) + oil_bonus(route)
+          oil = @computing_stops ? candidate_oil_bonus(route, stops) : oil_bonus(route)
+          super + hex_bonus_revenue(route, stops) + express_end_revenue(route) + oil
+        end
+
+        def compute_stops(route, train = nil)
+          computing = @computing_stops
+          @computing_stops = true
+          super
+        ensure
+          @computing_stops = computing
         end
 
         def revenue_str(route)
@@ -663,6 +672,12 @@ module Engine
 
           corporation = route.corporation
           route_set.flat_map(&:stops).uniq { |stop| stop.hex.id }.sum { |stop| oil_stop_bonus(corporation, stop) }
+        end
+
+        def candidate_oil_bonus(route, stops)
+          return 0 if !@oil_fields_hex || stops.none? { |stop| stop.hex == @oil_fields_hex }
+
+          stops.uniq { |stop| stop.hex.id }.sum { |stop| oil_stop_bonus(route.corporation, stop) }
         end
 
         def oil_route_set(routes)
