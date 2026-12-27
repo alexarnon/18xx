@@ -385,6 +385,10 @@ module Engine
           @phase.tiles.include?(self.class::TRAIN_PRIVATES_PHASE_COLOR)
         end
 
+        def companies_to_payout(ignore: [])
+          super.reject { |company| company.owner == @bank }
+        end
+
         def after_buy_company(player, company, price)
           super
           reserve_train! if company == train_reserve_company && !@reserved_train
