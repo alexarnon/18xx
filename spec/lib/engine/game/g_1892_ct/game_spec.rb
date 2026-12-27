@@ -2643,6 +2643,27 @@ describe Engine::Game::G1892CT::Game do
       expect(company.owner).to eq(corporation)
     end
 
+    it 'ends the operating round after a corporation buys a private while others are still bank-owned' do
+      pass_all
+      company = place_company('PhSN')
+      game.close_auctions!
+      start_in_stock_round(corporation)
+      pass_until_round(Engine::Round::Operating)
+      owner = company.owner
+      game.process_action(Engine::Action::BuyCompany.new(corporation, company: company, price: company.value))
+      expect(game.companies.select { |c| c.owner == game.bank && c.revenue.positive? }).not_to be_empty
+
+      cash = corporation.cash
+      pass_turn while game.round.round_num == 1 && !game.exception
+      raise game.exception if game.exception
+
+      expect(game.round).to be_a(Engine::Round::Operating)
+      expect(game.round.round_num).to eq(2)
+      expect(company.owner).to eq(corporation)
+      expect(owner.companies).not_to include(company)
+      expect(corporation.cash).to eq(cash + company.revenue)
+    end
+
     describe 'between players in the stock round' do
       before { pass_all }
 
