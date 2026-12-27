@@ -1321,11 +1321,14 @@ module Engine
           @short_term_loan_slot_count -= taken
           @log << "#{short_term_loan_count_text(taken)} taken: Short-Term Loans offered #{old_count} - #{taken} = "\
                   "#{@short_term_loan_slot_count}"
-          return if @short_term_loan_slot_count >= short_term_loan_max_slots
+        end
+
+        def refill_short_term_loan_slots!
+          return if short_term_loan_slot_count >= short_term_loan_max_slots
 
           @short_term_loan_slot_count += 1
           @log << "Short-Term Loans offered rise by 1 to #{@short_term_loan_slot_count} "\
-                  "(max #{short_term_loan_max_slots}) for the next Loan Round"
+                  "(max #{short_term_loan_max_slots}) for the next Game Round"
         end
 
         def min_short_term_loan_bid(slot)
@@ -1836,6 +1839,7 @@ module Engine
               reorder_players(:after_last_to_act) if @round.last_to_act
               new_stock_round
             when G1892CT::Round::Bank
+              refill_short_term_loan_slots!
               end_wwi!
               @turn += 1
               new_loan_round
