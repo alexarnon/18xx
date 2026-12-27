@@ -2535,6 +2535,33 @@ describe Engine::Game::G1892CT::Game do
         expect(routes.map(&:revenue)).to eq([50 + 20, 30])
       end
 
+      def plus_train(name)
+        game.depot.upcoming.find { |train| train.name == name }.tap { |train| game.buy_train(corporation, train, :free) }
+      end
+
+      it 'scores an n+m train route that stops at Abu Rudeis' do
+        abu_route = real_route(plus_train('2+2'), [], 'H25', 'G24', 'F23')
+
+        expect(abu_route.revenue).to eq(50 + 20)
+        expect(abu_route.revenue_str).to end_with('+ Oil 20 L')
+      end
+
+      it 'pays the set bonus when n+m trains run linked routes' do
+        routes = []
+        routes << real_route(plus_train('2+2'), routes, 'H25', 'G24', 'F23')
+        routes << real_route(plus_train('3+1'), routes, 'F23', 'E24', 'D25')
+
+        expect(routes.map(&:revenue)).to eq([50 + 30, 50])
+      end
+
+      it 'pays the set bonus when the n+m train runs the linked route' do
+        routes = []
+        routes << real_route(trains[0], routes, 'H25', 'G24', 'F23')
+        routes << real_route(plus_train('2D+2'), routes, 'F23', 'E24', 'D25')
+
+        expect(routes.map(&:revenue)).to eq([50 + 30, (2 * 20) + 10 + (2 * 20)])
+      end
+
       it 'includes the bonus when the auto-router scores route combinations' do
         router = Engine::AutoRouter.new(game)
         abu_route, linked_route = linked_routes
