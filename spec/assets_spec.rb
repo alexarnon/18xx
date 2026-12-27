@@ -769,7 +769,7 @@ describe 'Assets' do
           expect(bid_buttons(html)).to eq(1)
         end
 
-        it 'offers both kinds of loans to a player holding a Short-Term Loan' do
+        it 'offers both kinds of loans to a player holding a Short-Term Loan, on the one left in the Game Round' do
           bid_short_term_loan(105)
           game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
           game.process_action(Engine::Action::Bid.new(game.current_entity, company: game.company_by_id('ATCo'), price: 50))
@@ -779,7 +779,7 @@ describe 'Assets' do
           html = render_loan_round
 
           expect(html).to include('Take loans')
-          expect(bid_buttons(html)).to eq(2)
+          expect(bid_buttons(html)).to eq(1)
         end
 
         it 'shows the Short-Term Loans and their total return on the player card, after the Loans line' do
@@ -799,6 +799,31 @@ describe 'Assets' do
           expect(html).to include('Take loans')
           expect(bid_buttons(html)).to eq(2)
         end
+      end
+
+      it 'renders a Loan Round with no Short-Term Loans left on offer in the Game Round' do
+        game = Engine::Game::G1892CT::Game.new({ 1 => 'Player 1', 2 => 'Player 2', 3 => 'Player 3' }, id: 1)
+        2.times { |slot| game.process_action(Engine::Action::Choose.new(game.current_entity, choice: { 'slot' => slot, 'price' => 105 })) }
+        game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
+        game.process_action(Engine::Action::Bid.new(game.current_entity, company: game.company_by_id('ATCo'), price: 50))
+        game.process_action(Engine::Action::Pass.new(game.current_entity)) until game.round.is_a?(Engine::Game::G1892CT::Round::Loan)
+        player = game.current_entity
+
+        needs = {
+          game_data: {
+            id: 1,
+            user: { id: player.id, name: player.name },
+            players: game.players.map { |p| { id: p.id, name: p.name } },
+            title: '1892CT',
+            actions: game.actions.map(&:to_h),
+            loaded: true,
+          },
+          user: { id: player.id, name: player.name, settings: { consent: true } },
+        }
+
+        html = render(app_route: '/game/1', **needs)
+        expect(html).to include('Short-Term Loans', 'No Short-Term Loans offered in this Loan Round')
+        expect(html).not_to include('>Short-Term Loan 1<', 'cannot be continued')
       end
 
       it 'renders the Short-Term Loan bids and the players blocked from each kind of loan' do
