@@ -236,6 +236,8 @@ module Engine
 
         PERMANENT_TRAIN_COMPANY = '2PT'
         PERMANENT_TRAIN = '2P'
+        TRAIN_REMOVAL_SKIPPED_RANKS = 1
+        TRAIN_REMOVAL_COUNT = 2
         TRAIN_RESERVE_COMPANY = '3TR'
         CITY_PRIVATE_HEXES = { 'CTCo' => 'D25', 'BTLC' => 'M12', 'DT&E' => 'P13' }.freeze
         CITY_PRIVATE_BONUS = 10
@@ -267,6 +269,7 @@ module Engine
         }.freeze
         RANDOM_PRIVATES_RULE = :core_random
         SINGLE_LOAN_ROUND_RULE = :single_loan_round
+        NATIONALIZATION_REMOVES_TRAINS_RULE = :nationalization_removes_trains
         REPEATED_ROUNDS = %w[Loan Stock Auction].freeze
         RANDOM_PRIVATE_COUNTS = { optional_1: 3, optional_2: 2 }.freeze
         RESERVED_SHARES = 2
@@ -1442,6 +1445,28 @@ module Engine
           nationalize_investor!(corporation, player, price)
           remove_destination_icons!(corporation)
           close_corporation(corporation)
+          remove_depot_trains! if nationalization_removes_trains?
+        end
+
+        def remove_depot_trains!
+          removable_train_ranks.drop(self.class::TRAIN_REMOVAL_SKIPPED_RANKS)
+                               .select { |rank| rank.size > 1 }
+                               .first(self.class::TRAIN_REMOVAL_COUNT)
+                               .each { |rank| remove_depot_train!(rank) }
+        end
+
+        def removable_train_ranks
+          @depot.upcoming.reject { |train| train_removal_exempt?(train) }.group_by(&:name).values
+        end
+
+        def train_removal_exempt?(train)
+          train.name == self.class::PERMANENT_TRAIN || train.name == self.class::PHASES.last[:on]
+        end
+
+        def remove_depot_train!(rank)
+          train = rank.last
+          @depot.remove_train(train)
+          @log << "A #{train.name} train is removed from the depot (#{rank.size - 1} left)"
         end
 
         def nationalize_investor!(corporation, player, price)
@@ -1759,6 +1784,10 @@ module Engine
 
         def single_loan_round?
           @optional_rules.include?(self.class::SINGLE_LOAN_ROUND_RULE)
+        end
+
+        def nationalization_removes_trains?
+          @optional_rules.include?(self.class::NATIONALIZATION_REMOVES_TRAINS_RULE)
         end
 
         def new_loan_round

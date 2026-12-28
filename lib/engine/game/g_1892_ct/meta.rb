@@ -49,6 +49,11 @@ module Engine
             desc: 'After an Auction Round in which items were auctioned, play returns to the Stock Round instead of '\
                   'the Loan Round',
           },
+          {
+            sym: :nationalization_removes_trains,
+            short_name: 'Nationalization removes trains',
+            desc: 'Each nationalized Corp removes up to 2 trains from the depot, skipping the current train type',
+          },
         ].freeze
 
         MUTEX_RULES = [%i[core_only core_optional_1 core_optional_2 core_random]].freeze
