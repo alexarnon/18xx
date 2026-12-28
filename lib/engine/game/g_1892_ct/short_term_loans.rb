@@ -30,7 +30,7 @@ module Engine
         end
 
         def short_term_loan_count_text(count)
-          "#{count} Short-Term Loan#{count == 1 ? '' : 's'}"
+          "#{count} Short-Term Loan#{'s' unless count == 1}"
         end
 
         def update_short_term_loan_slot_count!(taken)
@@ -69,7 +69,7 @@ module Engine
             @bank.spend(amount, player)
             player.short_term_loans += slots.size
             player.short_term_return += total
-            @log << "#{player.name} wins #{slots.size} Short-Term Loan#{slots.size == 1 ? '' : 's'}, receives "\
+            @log << "#{player.name} wins #{slots.size} Short-Term Loan#{'s' unless slots.size == 1}, receives "\
                     "#{format_currency(amount)} and will return #{format_currency(total)} in the next Bank Round"
           end
           update_short_term_loan_slot_count!(short_term_loan_slots.count(&:bidder))
@@ -90,7 +90,7 @@ module Engine
 
         def short_term_loan_description(player)
           count = player.short_term_loans
-          "#{count} Short-Term Loan#{count == 1 ? '' : 's'}: #{format_currency(short_term_loan_principal(player))} + "\
+          "#{count} Short-Term Loan#{'s' unless count == 1}: #{format_currency(short_term_loan_principal(player))} + "\
             "#{format_currency(short_term_loan_interest(player))} interest"
         end
 

@@ -27,10 +27,10 @@ module Engine
             "Lay Tile for #{pending_purchase_build_company.name}"
           end
 
-          def abilities(entity, **kwargs, &block)
+          def abilities(entity, **, &block)
             return unless entity&.company?
 
-            @game.abilities(entity, :tile_lay, time: 'purchase', **kwargs, &block)
+            @game.abilities(entity, :tile_lay, time: 'purchase', **, &block)
           end
 
           def legal_tile_rotation?(entity_or_entities, hex, tile)

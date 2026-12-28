@@ -98,7 +98,7 @@ module Engine
         end
 
         def share_count_text(num_shares)
-          "#{num_shares} share#{num_shares == 1 ? '' : 's'}"
+          "#{num_shares} share#{'s' unless num_shares == 1}"
         end
 
         def remove_destination_icons!(corporation)
@@ -190,7 +190,7 @@ module Engine
           @loan_pool.concat(repaid)
           player.loans.clear
           lost = total - repaid.size
-          @log << "#{player.name} repays #{repaid.size} of #{total} Open-Term Loan#{total == 1 ? '' : 's'} for "\
+          @log << "#{player.name} repays #{repaid.size} of #{total} Open-Term Loan#{'s' unless total == 1} for "\
                   "#{format_currency(amount)}; #{lost} #{lost == 1 ? 'is' : 'are'} lost"
         end
 
@@ -198,7 +198,7 @@ module Engine
           removed = @loan_pool.pop(count)
           return if removed.empty?
 
-          @log << "The angry #{bio.name} removes #{removed.size} loan#{removed.size == 1 ? '' : 's'} from the pool"
+          @log << "The angry #{bio.name} removes #{removed.size} loan#{'s' unless removed.size == 1} from the pool"
         end
 
         def can_go_bankrupt?(player, corporation)

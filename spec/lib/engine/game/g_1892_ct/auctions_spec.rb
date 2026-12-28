@@ -394,7 +394,7 @@ describe Engine::Game::G1892CT::Game do
         expect(game.round.current_entity).to eq(player)
         expect(step.committed_cash(player)).to eq(170)
         expect(step.get_par_prices(player, enr).map(&:price)).to match_array([80, 67])
-        expect(step.par_price_only(enr, step.get_par_prices(player, enr).first)).to be(true)
+        expect(step.par_price_only?(enr, step.get_par_prices(player, enr).first)).to be(true)
       end
 
       it 'asks the President, as the acting player, for the Investor Private size after par' do
