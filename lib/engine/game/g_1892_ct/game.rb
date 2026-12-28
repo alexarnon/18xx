@@ -1698,6 +1698,10 @@ module Engine
           'G1892CT::BanqueImperialeOttomane' if corporation == bio
         end
 
+        def round_view(round)
+          'G1892CT::RoundView' unless round.is_a?(Engine::Round::Operating)
+        end
+
         def ipo_name(_entity = nil)
           'Treasury'
         end

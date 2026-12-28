@@ -15,14 +15,14 @@ module View
         needs :game
 
         def render
-          case @game.round.g1892ct_view
-          when :loan_round
+          case @game.round
+          when Engine::Game::G1892CT::Round::Loan
             h(LoanRound, game: @game)
-          when :bank_round
+          when Engine::Game::G1892CT::Round::Bank
             h(BankRound, game: @game)
-          when :auction_round
+          when Engine::Game::G1892CT::Round::Auction
             map_action? ? h(Map, game: @game) : h(AuctionRound, game: @game)
-          when :stock_round
+          when Engine::Game::G1892CT::Round::Stock
             map_action? ? h(Map, game: @game) : h(StockRound, game: @game)
           end
         end

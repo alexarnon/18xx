@@ -328,7 +328,7 @@ describe Engine::Game::G1892CT::Game do
       pass_until_round(Engine::Round::Stock)
       step = game.round.active_step
 
-      expect(game.round.g1892ct_view).to eq(:stock_round)
+      expect(game.round).to be_a(Engine::Game::G1892CT::Round::Stock)
       expect(game.corporation_available?(bio)).to be(true)
       expect(step.visible_corporations).not_to include(bio)
       expect(step.visible_corporations).to include(game.corporation_by_id('ENR'))
