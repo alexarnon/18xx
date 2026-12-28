@@ -64,6 +64,14 @@ module Engine
             short_term? ? 'for Short-Term Loans' : 'interest'
           end
 
+          def player_status(player)
+            owes = "#{player.name} owes #{@game.format_currency(amount_owed)} #{debt_name} and has "\
+                   "#{@game.format_currency(player.cash)}"
+            return "#{owes}, but cannot sell shares or take loans to pay it." if actions(player).include?('bankrupt')
+
+            "#{owes}, and must sell shares or take loans to pay it."
+          end
+
           def process_choose(action)
             super
             collect_interest!
