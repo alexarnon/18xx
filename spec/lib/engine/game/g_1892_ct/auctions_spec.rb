@@ -367,7 +367,7 @@ describe Engine::Game::G1892CT::Game do
         bid(enr, 170)
         pass_until_round(Engine::Game::G1892CT::Round::Auction)
 
-        expect(game.round.g1892ct_view).to eq(:auction_round)
+        expect(game.round_view(game.round)).to eq('G1892CT::RoundView')
       end
 
       def win_enr_auction(price: 170)

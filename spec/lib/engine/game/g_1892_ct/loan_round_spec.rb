@@ -423,7 +423,7 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'shows the corporations and privates available in the upcoming stock round' do
-      expect(game.round.g1892ct_view).to eq(:loan_round)
+      expect(game.round).to be_a(Engine::Game::G1892CT::Round::Loan)
       expect(game.buyable_bank_owned_companies.map(&:sym)).to match_array(%w[ATCo CTCo PhSN 2PT])
       expect(game.stock_round_corporations)
         .to match_array(game.corporations.select { |c| c.ipoed || game.corporation_available?(c) })

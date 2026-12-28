@@ -7,10 +7,6 @@ module Engine
     module G1892CT
       module Round
         class Stock < Engine::Round::Stock
-          def g1892ct_view
-            :stock_round
-          end
-
           def finish_round; end
         end
       end

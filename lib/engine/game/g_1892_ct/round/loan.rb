@@ -22,10 +22,6 @@ module Engine
           def show_in_history?
             true
           end
-
-          def g1892ct_view
-            :loan_round
-          end
         end
       end
     end
