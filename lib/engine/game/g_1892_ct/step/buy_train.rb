@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
 require_relative '../../../step/buy_train'
+require_relative 'emergency_loan'
 
 module Engine
   module Game
     module G1892CT
       module Step
         class BuyTrain < Engine::Step::BuyTrain
+          include EmergencyLoan
+
           def actions(entity)
             actions = super
             return actions unless can_take_emergency_loan?(entity)
@@ -14,20 +17,8 @@ module Engine
             actions + ['choose']
           end
 
-          def choice_name
-            'Emergency loan'
-          end
-
-          def choices
-            { 'loan' => "Take a loan (#{@game.format_currency(@game.loan_value)})" }
-          end
-
-          def process_choose(action)
-            corporation = action.entity
-            president = corporation.owner
-            raise GameError, "#{president.name} cannot take a loan" unless can_take_emergency_loan?(corporation)
-
-            @game.take_loans!(president, 1)
+          def loan_borrower(corporation)
+            corporation.owner
           end
 
           def must_take_player_loan?(corporation)

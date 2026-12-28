@@ -2,6 +2,7 @@
 
 require_relative '../../../step/base'
 require_relative '../../../step/emergency_money'
+require_relative 'emergency_loan'
 require_relative 'sellable_shares'
 
 module Engine
@@ -10,6 +11,7 @@ module Engine
       module Step
         class CollectInterest < Engine::Step::Base
           include Engine::Step::EmergencyMoney
+          include EmergencyLoan
           include SellableShares
 
           def setup
@@ -37,7 +39,7 @@ module Engine
 
             actions = []
             actions << 'sell_shares' if can_sell_any?(entity)
-            actions << 'choose' if @game.can_take_emergency_loan?(entity)
+            actions << 'choose' if can_take_emergency_loan?(entity)
             actions << 'bankrupt' if actions.empty?
             actions
           end
@@ -62,20 +64,17 @@ module Engine
             short_term? ? 'for Short-Term Loans' : 'interest'
           end
 
-          def choice_name
-            'Emergency loan'
-          end
-
-          def choices
-            { 'loan' => "Take a loan (#{@game.format_currency(@game.loan_value)})" }
-          end
-
           def process_choose(action)
-            player = action.entity
-            raise GameError, "#{player.name} cannot take a loan" unless @game.can_take_emergency_loan?(player)
-
-            @game.take_loans!(player, 1)
+            super
             collect_interest!
+          end
+
+          def loan_borrower(player)
+            player
+          end
+
+          def can_take_emergency_loan?(player)
+            @game.can_take_emergency_loan?(player)
           end
 
           def process_sell_shares(action)
@@ -145,7 +144,7 @@ module Engine
           end
 
           def emergency_options?(player)
-            can_sell_any?(player) || @game.can_take_emergency_loan?(player)
+            can_sell_any?(player) || can_take_emergency_loan?(player)
           end
         end
       end
