@@ -118,7 +118,7 @@ describe Engine::Game::G1892CT::Game do
       it 'charges interest at Prime one step up in the next Bank Round only' do
         take_loans_in_first_loan_round('b' => 3, 'c' => 1)
         advance_to_phase('F')
-        expect(game.player_card_rows(player('b'))).to eq(['OT Loans 3/5', '15% 45 L'])
+        expect(game.player_card_extra_rows(player('b')).first).to eq(['OT Loans 3/5', '15% 45 L'])
         pass_until_round(Engine::Game::G1892CT::Round::Bank)
 
         expect(bank_round_messages).to include('WWI: interest is charged at 10% instead of the 5% Prime',
