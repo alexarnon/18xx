@@ -118,7 +118,7 @@ describe Engine::Game::G1892CT::Game do
         expect(game_over).to be > dividend
         expect(messages.drop(game_over + 1)).to be_empty
         expect(game.finished).to be(true)
-        expect(game.game_end_reason).to eq(:bankrupt)
+        expect(game.game_end_reason).to eq(:all_players_eliminated)
         expect(game.turn).to eq(4)
         expect(game.round).to be_a(Engine::Game::G1892CT::Round::Bank)
       end

@@ -234,8 +234,14 @@ module Engine
         ELIMINATION_SCORE_STEP = 100_000
         BANKRUPTCY_ENDS_GAME_AFTER = :all_but_one
         CLOSED_CORP_TOKENS_REMOVED = false
+        GAME_END_REASONS_TEXT = Base::GAME_END_REASONS_TEXT.merge(
+          bankrupt: 'player is eliminated (bankruptcy or resignation)',
+        ).freeze
         GAME_END_DESCRIPTION_REASON_MAP_TEXT = Base::GAME_END_DESCRIPTION_REASON_MAP_TEXT.merge(
+          bankrupt: 'Elimination',
           final_phase: 'First I train was purchased',
+          last_player_standing: 'Last player standing',
+          all_players_eliminated: 'All players eliminated',
         ).freeze
 
         INVESTOR_TYPE = :investor
@@ -1162,7 +1168,7 @@ module Engine
         end
 
         def end_final_bank_round!
-          return end_game!(:bankrupt) if bankruptcy_limit_reached?
+          return end_game!(elimination_end_reason) if bankruptcy_limit_reached?
 
           reason, = game_end_check
           end_game!(reason) if reason && @turn == @final_turn

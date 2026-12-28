@@ -70,13 +70,14 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
-  shared_examples 'a game ended after the BIO dividend of Bank Round 3' do
-    it 'ends by bankruptcy after the BIO dividend, with no repay sub-round' do
+  shared_examples 'a game ended after the BIO dividend of Bank Round 3' do |end_reason, description|
+    it "ends with #{description} after the BIO dividend, with no repay sub-round" do
       messages = game.log.map(&:message)
       dividend = messages.rindex { |message| message.start_with?('BIO collected') }
 
       expect(game.finished).to be(true)
-      expect(game.game_end_reason).to eq(:bankrupt)
+      expect(game.game_end_reason).to eq(end_reason)
+      expect(game.game_ending_description).to eq(description)
       expect(game.turn).to eq(3)
       expect(game.round).to be_a(Engine::Game::G1892CT::Round::Bank)
       expect(messages[dividend..].last).to start_with('-- Game over')
@@ -110,7 +111,7 @@ describe Engine::Game::G1892CT::Game do
       expect(operating).to include('Player 1 operates ENR', 'Player 3 operates JJR')
     end
 
-    it_behaves_like 'a game ended after the BIO dividend of Bank Round 3'
+    it_behaves_like 'a game ended after the BIO dividend of Bank Round 3', :all_players_eliminated, 'All players eliminated'
 
     it 'eliminates the last player on Bank Round 3 interest, leaving no player' do
       bank_round = round_log(game, '-- Bank Round 3 --')
@@ -134,7 +135,7 @@ describe Engine::Game::G1892CT::Game do
       expect(operating_corporations(or_bankruptcy)).to contain_exactly('ENR', 'JJR')
     end
 
-    it_behaves_like 'a game ended after the BIO dividend of Bank Round 3'
+    it_behaves_like 'a game ended after the BIO dividend of Bank Round 3', :last_player_standing, 'Last player standing'
 
     it 'keeps the last player in the game after paying the Bank Round 3 interest' do
       bank_round = round_log(game, '-- Bank Round 3 --')
@@ -171,7 +172,7 @@ describe Engine::Game::G1892CT::Game do
                                   'No public corporations => Operating Round 3.2 (of 2) is skipped')
     end
 
-    it_behaves_like 'a game ended after the BIO dividend of Bank Round 3'
+    it_behaves_like 'a game ended after the BIO dividend of Bank Round 3', :last_player_standing, 'Last player standing'
 
     it 'ranks the last player first with a positive value' do
       expect(game.remaining_players.map(&:name)).to eq(['Player 1'])

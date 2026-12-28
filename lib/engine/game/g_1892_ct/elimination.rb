@@ -16,6 +16,10 @@ module Engine
           remaining_players.size <= 1
         end
 
+        def elimination_end_reason
+          remaining_players.empty? ? :all_players_eliminated : :last_player_standing
+        end
+
         def elimination_scores
           @elimination_scores ||= {}
         end
