@@ -1,50 +1,27 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require_relative 'helpers'
 
 describe Engine::Game::G1892CT::Game do
+  include G1892CTSpecHelpers
+
   let(:players) { %w[a b c] }
   let(:optional_rules) { [:allow_resignation] }
   let(:game) { described_class.new(players, seed: 1, optional_rules: optional_rules) }
   let(:bank_round) { Engine::Game::G1892CT::Round::Bank }
   let(:loan_round) { Engine::Game::G1892CT::Round::Loan }
 
-  def player(name)
-    game.players.find { |p| p.name == name }
-  end
-
   def resign(name, cancel: false)
     game.process_action(Engine::Action::ProgramResign.new(player(name), cancel: cancel))
   end
 
   def resign!(name, cancel: false)
-    resign(name, cancel: cancel)
-    raise game.exception if game.exception
-  end
-
-  def pass_turn
-    game.process_action(Engine::Action::Pass.new(game.current_entity))
-    raise game.exception if game.exception
-  end
-
-  def choose(choice)
-    game.process_action(Engine::Action::Choose.new(game.current_entity, choice: choice))
-    raise game.exception if game.exception
+    process!(Engine::Action::ProgramResign.new(player(name), cancel: cancel))
   end
 
   def pass_until_turn(turn)
     pass_turn until game.finished || (game.round.is_a?(loan_round) && game.turn == turn)
-  end
-
-  def take_loans(counts)
-    until game.round.is_a?(Engine::Game::G1892CT::Round::Stock)
-      count = counts.delete(game.current_entity.name)
-      count ? choose(count.to_s) : pass_turn
-    end
-  end
-
-  def messages
-    game.log.map(&:message)
   end
 
   def card_status(name)
@@ -138,7 +115,7 @@ describe Engine::Game::G1892CT::Game do
 
   describe 'taking effect' do
     it 'eliminates the player at the start of the next Bank Round, before interest is collected' do
-      take_loans('a' => 2)
+      take_loans_until_stock_round('a' => 2)
       resign!('a')
 
       pass_until_turn(2)
@@ -183,7 +160,7 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'applies a request made during a Bank Round to the next Bank Round' do
-      take_loans('a' => 2, 'b' => 2)
+      take_loans_until_stock_round('a' => 2, 'b' => 2)
       pass_turn until game.round.is_a?(bank_round)
 
       resign!('b')
