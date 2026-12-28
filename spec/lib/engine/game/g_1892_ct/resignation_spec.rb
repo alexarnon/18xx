@@ -157,7 +157,7 @@ describe Engine::Game::G1892CT::Game do
       start = messages.index('-- Bank Round 1 --')
       dividend = messages.index { |message| message.start_with?('BIO collected') }
       expect(game.finished).to be(true)
-      expect(game.game_end_reason).to eq(:bankrupt)
+      expect(game.game_end_reason).to eq(:last_player_standing)
       expect(game.round).to be_a(bank_round)
       expect(messages.grep(/resigns and is eliminated/).size).to eq(2)
       expect(messages[start..]).to include('c pays 14 L interest to the BIO')

@@ -61,7 +61,7 @@ describe Engine::Game::G1892CT::Game do
       dividend = messages.index { |message| message.start_with?('BIO collected 391 L interest') }
 
       expect(game.finished).to be(true)
-      expect(game.game_end_reason).to eq(:bankrupt)
+      expect(game.game_end_reason).to eq(:last_player_standing)
       expect(game.players.select(&:bankrupt).map(&:name)).to contain_exactly('Player 1', 'Player 2')
       expect(game.result).to eq(7 => 125, 9 => -200_000, 8 => -300_000)
       expect(messages.index { |message| message.start_with?('-- Game over') }).to be > dividend

@@ -684,7 +684,7 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.finished).to be(false)
       expect(game.current_entity).to eq(dhr)
-      expect(game.game_ending_description).to eq('Bankruptcy : Game ends after the BIO dividend of BR 1')
+      expect(game.game_ending_description).to eq('Elimination : Game ends after the BIO dividend of BR 1')
 
       allow(game).to receive(:must_buy_train?).and_call_original
       play_until_finished
@@ -693,7 +693,7 @@ describe Engine::Game::G1892CT::Game do
       expect(operating.first).to eq('-- Operating Round 1.2 (of 2) --')
       expect(operating).to include('-- Bank Round 1 --', 'BIO collected 0 L interest and pays a dividend of 0 L (0 L per share)')
       expect(operating.last).to start_with('-- Game over')
-      expect(game.game_end_reason).to eq(:bankrupt)
+      expect(game.game_end_reason).to eq(:last_player_standing)
       expect(game.round).to be_a(Engine::Game::G1892CT::Round::Bank)
       expect(game.result.keys).to eq([player('b'), player('a'), player('c')].map(&:id))
       expect(game.result.values.drop(1)).to eq([-200_000, -300_000])
@@ -735,7 +735,8 @@ describe Engine::Game::G1892CT::Game do
         expect(after.index { |message| message.start_with?('BIO collected') }).to be < after.size - 1
         expect(after.last).to start_with('-- Game over')
         expect(game.finished).to be(true)
-        expect(game.game_end_reason).to eq(:bankrupt)
+        expect(game.game_end_reason).to eq(:all_players_eliminated)
+        expect(game.game_ending_description).to eq('All players eliminated')
         expect(game.remaining_players).to be_empty
         expect(game.result).to eq(player('a').id => -100_000, player('c').id => -200_000, player('b').id => -300_000)
       end
@@ -870,7 +871,7 @@ describe Engine::Game::G1892CT::Game do
 
       dividend = messages.index { |message| message.start_with?('BIO collected') }
       expect(game.finished).to be(true)
-      expect(game.game_end_reason).to eq(:bankrupt)
+      expect(game.game_end_reason).to eq(:last_player_standing)
       expect(game.round).to be_a(Engine::Game::G1892CT::Round::Bank)
       expect(messages.index { |message| message.start_with?('-- Game over') }).to be > dividend
       expect(game.result.keys).to eq([player('a').id, player('c').id, player('b').id])

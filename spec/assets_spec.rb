@@ -232,6 +232,12 @@ TEST_CASES = [
   ['1837',
    '1837_game_end_bank',
    [[821, 'exchange_round', 'Exchange Round before Operating Round 8.2']]],
+  ['1892CT',
+   'or_bankruptcy_later_operator',
+   [[nil, 'endgame', 'Game Over - All players eliminated']]],
+  ['1892CT',
+   'or_bankruptcy_last_operator',
+   [[nil, 'endgame', 'Game Over - Last player standing']]],
 ].freeze
 
 AUTO_ACTIONS_TEST_CASES = [
@@ -1189,6 +1195,10 @@ describe 'Assets' do
 
       def bid_short_term_loan(slot, price)
         choose({ 'slot' => slot, 'price' => price })
+      end
+
+      it 'renders the elimination end of game on the Info tab' do
+        expect(render_game('/game/1#info')).to include('All but one player is eliminated (bankruptcy or resignation)')
       end
 
       it 'compiles the title views into the title build' do

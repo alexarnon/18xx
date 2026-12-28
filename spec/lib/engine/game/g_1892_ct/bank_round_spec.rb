@@ -416,7 +416,7 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.finished).to be(true)
       expect(bank_round_messages).to include(a_string_starting_with('BIO collected 10 L interest'))
-      expect(game.game_ending_description).to eq('Bankruptcy')
+      expect(game.game_ending_description).to eq('Last player standing')
       expect(game.result.keys).to eq([player('a'), player('c'), player('b')].map(&:id))
     end
 
