@@ -5,6 +5,7 @@
 require 'view/game/auto_action/auction_bid'
 require 'view/game/auto_action/buy_shares'
 require 'view/game/auto_action/share_pass'
+require 'view/game/auto_action/resign'
 
 module View
   module Game
@@ -38,6 +39,7 @@ module View
             Engine::Action::ProgramMergerPass => ->(settings) { render_merger_pass(settings) },
             Engine::Action::ProgramSharePass => ->(settings) { render_share_pass(settings) },
             Engine::Action::ProgramClosePass => ->(settings) { render_close_pass(settings) },
+            Engine::Action::ProgramResign => ->(_settings) { render_resign },
           }.freeze
 
           if !(available = @game.available_programmed_actions).empty?
@@ -181,6 +183,10 @@ module View
 
       def render_close_pass(settings)
         h(AutoAction::ClosePass, game: @game, sender: sender, settings: settings)
+      end
+
+      def render_resign
+        h(AutoAction::Resign, game: @game, sender: sender, settings: nil)
       end
 
       def enable_independent_mines(form)

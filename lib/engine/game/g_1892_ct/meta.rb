@@ -54,6 +54,11 @@ module Engine
             short_name: 'Nationalization removes trains',
             desc: 'Each nationalized Corp removes up to 2 trains from the depot, skipping the current train type',
           },
+          {
+            sym: :allow_resignation,
+            short_name: 'Allow resignation',
+            desc: 'A player may request to resign; the request takes effect at the start of the next Bank Round',
+          },
         ].freeze
 
         MUTEX_RULES = [%i[core_only core_optional_1 core_optional_2 core_random]].freeze
