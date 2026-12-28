@@ -13,6 +13,7 @@ module Engine
             sym: 'ATCo',
             type: :yellow,
             color: nil,
+            meta: { kept_on_elimination: true },
             abilities: [{ type: 'revenue_change', revenue: 30, on_phase: 'D' }],
           },
           {
@@ -23,6 +24,7 @@ module Engine
             sym: 'CTCo',
             type: :yellow,
             color: nil,
+            meta: { city_private_hex: 'D25', kept_on_elimination: true },
           },
           {
             name: 'Panhellenic Steam Navigation',
@@ -33,6 +35,7 @@ module Engine
             sym: 'PhSN',
             type: :yellow,
             color: nil,
+            meta: { kept_on_elimination: true },
             abilities: [
               { type: 'close', on_phase: 'F' },
               { type: 'hex_bonus', owner_type: 'corporation', hexes: %w[B21 M12 L17 L15 G22], amount: 10 },
@@ -47,6 +50,7 @@ module Engine
             sym: '2PT',
             type: :yellow,
             color: nil,
+            meta: { kept_on_elimination: true },
           },
           {
             name: 'Beirut Tramway and Lighting Company',
@@ -56,6 +60,7 @@ module Engine
             sym: 'BTLC',
             type: :green,
             color: nil,
+            meta: { city_private_hex: 'M12', kept_on_elimination: true },
           },
           {
             name: 'Suez Canal Maintenance Co.',
@@ -74,6 +79,7 @@ module Engine
             sym: 'DT&E',
             type: :green,
             color: nil,
+            meta: { city_private_hex: 'P13', kept_on_elimination: true },
           },
           {
             name: 'Compagnie Universelle du Canal Maritime de Suez',
@@ -85,6 +91,7 @@ module Engine
             sym: 'CdCS',
             type: :green,
             color: nil,
+            meta: { purchase_build_refund: 50 },
             abilities: [
               { type: 'blocks_hexes', hexes: ['G22'] },
               {
@@ -107,6 +114,7 @@ module Engine
             sym: 'SD&O',
             type: :green,
             color: nil,
+            meta: { kept_on_elimination: true },
             abilities: [
               { type: 'tile_income', terrain: 'swamp', income: 10, owner_type: 'player' },
               { type: 'tile_income', terrain: 'swamp', income: 10, owner_type: 'corporation' },
@@ -122,6 +130,7 @@ module Engine
             sym: 'Mt&B',
             type: :green,
             color: nil,
+            meta: { kept_on_elimination: true },
             abilities: [
               { type: 'tile_income', terrain: 'mountain', income: 10, owner_type: 'player' },
               { type: 'tile_income', terrain: 'mountain', income: 10, owner_type: 'corporation' },
@@ -138,6 +147,7 @@ module Engine
             sym: 'DALi',
             type: :green,
             color: nil,
+            meta: { kept_on_elimination: true },
             abilities: [
               { type: 'close', on_phase: 'D' },
               { type: 'hex_bonus', owner_type: 'corporation', hexes: %w[B21 M12 L17 L15], amount: 10 },
@@ -164,6 +174,7 @@ module Engine
             sym: 'DLEg',
             type: :brown,
             color: nil,
+            meta: { purchase_build_refund: 50, fixed_purchase_build: { hex: 'G24', tile: 'CTS2', rotation: 5 } },
             abilities: [{ type: 'blocks_hexes', hexes: ['G24'] }],
           },
           {
@@ -179,6 +190,7 @@ module Engine
             sym: 'SSSC',
             type: :brown,
             color: nil,
+            meta: { purchase_build_refund: 0 },
             abilities: [
               { type: 'blocks_hexes', hexes: ['H25'] },
               {
@@ -202,6 +214,7 @@ module Engine
             sym: 'ANCo',
             type: :gray,
             color: nil,
+            meta: { kept_on_elimination: true },
             abilities: [
               { type: 'hex_bonus', owner_type: 'corporation', hexes: %w[B21 L17 L15 G22], amount: 10 },
             ],
