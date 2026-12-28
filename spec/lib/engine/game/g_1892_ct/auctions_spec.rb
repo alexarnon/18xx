@@ -307,6 +307,7 @@ describe Engine::Game::G1892CT::Game do
           cash = player.cash
 
           expect(step.actions(player)).to eq(%w[bid sell_shares pass])
+          expect(step.sellable_corporations(player)).to eq([enr])
 
           sell_one(player, enr)
 
