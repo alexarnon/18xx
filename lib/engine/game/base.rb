@@ -806,6 +806,20 @@ module Engine
         @log << "-- #{msg}" if entity.id == @user
       end
 
+      def program_resignation!(_player, cancel: false)
+        raise GameError, 'Resignation is not available in this game'
+      end
+
+      def resignation_requested?(_player)
+        false
+      end
+
+      def can_request_resignation?(_player)
+        false
+      end
+
+      def resignation_description(_player); end
+
       def available_programmed_actions
         # By default assume normal 1830esk buy shares
         [Action::ProgramBuyShares, Action::ProgramSharePass]

@@ -826,6 +826,55 @@ describe 'Assets' do
         expect(html).not_to include('>Short-Term Loan 1<', 'cannot be continued')
       end
 
+      describe 'resignation' do
+        let(:optional_rules) { %w[allow_resignation] }
+        let(:game) do
+          players = { 1 => 'Player 1', 2 => 'Player 2', 3 => 'Player 3' }
+          Engine::Game::G1892CT::Game.new(players, id: 1, optional_rules: optional_rules)
+        end
+        let(:player) { game.players.last }
+
+        def render_game(route)
+          needs = {
+            game_data: {
+              id: 1,
+              user: { id: player.id, name: player.name },
+              players: game.players.map { |p| { id: p.id, name: p.name } },
+              title: '1892CT',
+              settings: { optional_rules: optional_rules },
+              actions: game.actions.map(&:to_h),
+              loaded: true,
+            },
+            user: { id: player.id, name: player.name, settings: { consent: true } },
+          }
+          html = render(app_route: route, **needs)
+          expect(html).not_to include('cannot be continued')
+          html
+        end
+
+        it 'offers a resignation request on the Auto tab' do
+          html = render_game('/game/1#auto')
+
+          expect(html).to include('>Resign<', 'Resign at the start of Bank Round 1', '>Request resignation<')
+          expect(html).not_to include('Cancel resignation')
+        end
+
+        it 'offers to cancel a pending request and shows it on the player card' do
+          game.process_action(Engine::Action::ProgramResign.new(player))
+
+          expect(render_game('/game/1#auto')).to include('Resign (Requested)', '>Cancel resignation<')
+          expect(render_game('/game/1')).to include('>[Resigning at BR 1]<', 'Player 3 will resign at the start of Bank Round 1')
+        end
+
+        context 'without the optional rule' do
+          let(:optional_rules) { [] }
+
+          it 'does not offer resignation on the Auto tab' do
+            expect(render_game('/game/1#auto')).not_to include('Request resignation')
+          end
+        end
+      end
+
       it 'renders the Short-Term Loan bids and the players blocked from each kind of loan' do
         game = Engine::Game::G1892CT::Game.new({ 1 => 'Player 1', 2 => 'Player 2', 3 => 'Player 3' }, id: 1)
         game.process_action(Engine::Action::Choose.new(game.current_entity, choice: { 'slot' => 0, 'price' => 110 }))
