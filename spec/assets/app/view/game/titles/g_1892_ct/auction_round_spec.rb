@@ -2,22 +2,21 @@
 
 require 'spec_helper'
 require 'view/game/titles/g_1892_ct/auction_round'
+require_relative 'helpers'
 
 describe View::Game::G1892CT::AuctionRound do
+  include G1892CTViewSpecHelpers
+
   let(:game) { Engine::Game::G1892CT::Game.new(%w[Alice Bob Carol], seed: 1) }
   let(:corporation) { game.corporation_by_id('ENR') }
   let(:component) { described_class.new(nil, game: game, user: nil) }
 
-  def pass_turn
-    game.process_action(Engine::Action::Pass.new(game.current_entity))
-  end
-
   before do
-    game.players.size.times { pass_turn }
+    pass_all
     game.process_action(Engine::Action::Bid.new(game.current_entity, corporation: corporation, price: 140))
     pass_turn until game.round.active_step.is_a?(Engine::Game::G1892CT::Step::AuctionPar)
 
-    allow(component).to receive(:h) { |tag, props = {}, children = nil| [tag, props, children] }
+    render_nodes_as_arrays(component)
     allow(component).to receive(:render_ipo_input).and_return('ipo input')
     component.instance_variable_set(:@step, game.round.active_step)
     component.instance_variable_set(:@current_entity, game.current_entity)
