@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
 require_relative '../../../step/base'
+require_relative 'sellable_shares'
 
 module Engine
   module Game
     module G1892CT
       module Step
         class RepayLoans < Engine::Step::Base
+          include SellableShares
+
           def setup
             @index = 0
             @turn_acted = false
@@ -81,12 +84,6 @@ module Engine
               @game.check_sale_timing(entity, bundle) &&
               @game.can_dump_bundle?(entity, bundle) &&
               @game.share_pool.fit_in_bank?(bundle)
-          end
-
-          def can_sell_any?(player)
-            @game.corporations.any? do |corporation|
-              @game.bundles_for_corporation(player, corporation).any? { |bundle| can_sell?(player, bundle) }
-            end
           end
 
           def max_repayable(player)
