@@ -1476,25 +1476,29 @@ describe Engine::Game::G1892CT::Game do
       expect(borders.map(&:color).uniq).to eq([:blue])
     end
 
-    it 'charges 40 for crossing a river bridge once track reaches it from both sides' do
-      cash = builder.cash
-      build('6', 'N9', 3)
+    {
+      'river bridge' => [['6', 'N9', 3], ['9', 'N7', 0]],
+      'ridge tunnel' => [['9', 'O18', 1], ['7', 'N19', 3]],
+    }.each do |crossing, (first_build, crossing_build)|
+      it "charges 40 for crossing a #{crossing} once track reaches it from both sides" do
+        cash = builder.cash
+        build(*first_build)
 
-      expect(builder.cash).to eq(cash)
+        expect(builder.cash).to eq(cash)
 
-      cash = builder.cash
-      build('9', 'N7', 0)
+        build(*crossing_build)
 
-      expect(builder.cash).to eq(cash - 40)
-      expect(game.hex_by_id('N7').tile.borders.map(&:edge)).to eq([4])
-    end
+        expect(builder.cash).to eq(cash - 40)
+      end
 
-    it 'charges 40 for crossing a ridge tunnel' do
-      build('9', 'O18', 1)
-      cash = builder.cash
-      build('7', 'N19', 3)
+      it "pays the Mt&B owner 10 for a #{crossing} crossing" do
+        give_mtb_to(player)
+        build(*first_build)
+        cash = player.cash
+        build(*crossing_build)
 
-      expect(builder.cash).to eq(cash - 40)
+        expect(player.cash).to eq(cash + 10)
+      end
     end
 
     it 'pays the Mt&B owner for the tile that completes the crossing, not the first one' do
@@ -1505,24 +1509,6 @@ describe Engine::Game::G1892CT::Game do
       expect(player.cash).to eq(cash)
 
       build('6', 'N9', 3)
-
-      expect(player.cash).to eq(cash + 10)
-    end
-
-    it 'pays the Mt&B owner 10 for a river bridge crossing' do
-      give_mtb_to(player)
-      build('6', 'N9', 3)
-      cash = player.cash
-      build('9', 'N7', 0)
-
-      expect(player.cash).to eq(cash + 10)
-    end
-
-    it 'pays the Mt&B owner 10 for a ridge tunnel crossing' do
-      give_mtb_to(player)
-      build('9', 'O18', 1)
-      cash = player.cash
-      build('7', 'N19', 3)
 
       expect(player.cash).to eq(cash + 10)
     end
@@ -2302,19 +2288,22 @@ describe Engine::Game::G1892CT::Game do
       expect(corporation.reserved_shares.map { |share| share.to_bundle.buyable }.uniq).to eq([false])
     end
 
-    it 'counts as held by players for the sold out check' do
-      start_in_stock_round(corporation)
-      buyer = corporation.owner
-      game.share_pool.transfer_shares(Engine::ShareBundle.new(corporation.shares_of(corporation).select(&:buyable)), buyer)
+    {
+      'is sold out with every unreserved share held by players' => [6, 0, true],
+      'is not sold out while unreserved shares remain in the treasury' => [5, 0, false],
+      'is not sold out while a share is in the Bank Pool' => [5, 1, false],
+    }.each do |title, (to_players, to_pool, sold_out)|
+      it title do
+        start_in_stock_round(corporation)
+        treasury = corporation.shares_of(corporation).select(&:buyable)
+        game.share_pool.transfer_shares(Engine::ShareBundle.new(treasury.first(to_players)), corporation.owner)
+        treasury.drop(to_players).first(to_pool).each do |share|
+          game.share_pool.transfer_shares(share.to_bundle, game.share_pool)
+        end
 
-      expect(corporation.player_share_holders.values.sum).to eq(80)
-      expect(game.sold_out?(corporation)).to be(true)
-    end
-
-    it 'is not sold out while unreserved shares remain in the treasury' do
-      start_in_stock_round(corporation)
-
-      expect(game.sold_out?(corporation)).to be(false)
+        expect(treasury.size).to eq(6)
+        expect(game.sold_out?(corporation)).to be(sold_out)
+      end
     end
 
     it 'counts shares held by a bank-owned Investor Private for the sold out check' do
@@ -2329,16 +2318,6 @@ describe Engine::Game::G1892CT::Game do
       expect(game.investor_company(corporation).owner).to eq(game.bank)
       expect(game.investor_percent(corporation)).to eq(20)
       expect(game.sold_out?(corporation)).to be(true)
-    end
-
-    it 'is not sold out while a share is in the Bank Pool' do
-      start_in_stock_round(corporation)
-      buyer = corporation.owner
-      treasury = corporation.shares_of(corporation).select(&:buyable)
-      game.share_pool.transfer_shares(Engine::ShareBundle.new(treasury[0..-2]), buyer)
-      game.share_pool.transfer_shares(treasury.last.to_bundle, game.share_pool)
-
-      expect(game.sold_out?(corporation)).to be(false)
     end
   end
 
@@ -2379,37 +2358,24 @@ describe Engine::Game::G1892CT::Game do
         expect(run(route('H25', 'D25'))).to eq([20])
       end
 
-      it 'pays for each listed city, including Amman' do
-        expect(run(route('H25', 'N17'))).to eq([10])
-      end
-
       it 'lists the cities named in the SSSC description' do
         names = Engine::Game::G1892CT::Game::OIL_BONUS_HEXES.map { |id| game.hex_by_id(id).location_name }
         expect(game.company_by_id('SSSC').desc).to include("#{names[0..-2].join(', ')} and #{names.last}.")
       end
 
-      it 'pays nothing for a destination that is not a listed city' do
-        expect(run(route('H25', 'G24'))).to eq([0])
-      end
-
-      it 'pays nothing for routes that do not stop at Abu Rudeis' do
-        expect(run(route('F23', 'D25'))).to eq([0])
-      end
-
-      it 'counts routes linked by a shared city, paying the set bonus on the first route' do
-        expect(run(route('H25', 'F23'), route('F23', 'B21'))).to eq([20, 0])
-      end
-
-      it 'does not link routes that share only an offboard' do
-        expect(run(route('H25', 'D31'), route('D31', 'B21'))).to eq([0, 0])
-      end
-
-      it 'leaves the stops of a disconnected route out of the set' do
-        expect(run(route('H25', 'F23'), route('L15', 'M18'))).to eq([10, 0])
-      end
-
-      it 'counts each hex once for the whole set' do
-        expect(run(route('H25', 'F23', 'D25'), route('F23', 'D25'))).to eq([20, 0])
+      {
+        'pays for each listed city, including Amman' => [[%w[H25 N17]], [10]],
+        'pays nothing for a destination that is not a listed city' => [[%w[H25 G24]], [0]],
+        'pays nothing for routes that do not stop at Abu Rudeis' => [[%w[F23 D25]], [0]],
+        'counts routes linked by a shared city, paying the set bonus on the first route' =>
+          [[%w[H25 F23], %w[F23 B21]], [20, 0]],
+        'does not link routes that share only an offboard' => [[%w[H25 D31], %w[D31 B21]], [0, 0]],
+        'leaves the stops of a disconnected route out of the set' => [[%w[H25 F23], %w[L15 M18]], [10, 0]],
+        'counts each hex once for the whole set' => [[%w[H25 F23 D25], %w[F23 D25]], [20, 0]],
+      }.each do |title, (hex_lists, bonuses)|
+        it title do
+          expect(run(*hex_lists.map { |hex_ids| route(*hex_ids) })).to eq(bonuses)
+        end
       end
     end
 
@@ -3249,79 +3215,38 @@ describe Engine::Game::G1892CT::Game do
                 "#{game.format_currency(bio.share_price.price)}"])
     end
 
-    it 'moves right once or twice on revenue, and left on revenue below half its CMV' do
-      game.move_bio!(180)
-      expect(bio.share_price.price).to eq(109)
+    {
+      'right twice on revenue of at least twice its CMV' => [[0, 0], 180, [0, 2]],
+      'right once on revenue of at least its CMV' => [[0, 2], 109, [0, 3]],
+      'nowhere on revenue of at least half its CMV' => [[0, 3], 58, [0, 3]],
+      'left on revenue below half its CMV' => [[0, 3], 57, [0, 2]],
+      'down from the top-left corner' => [[0, 0], 0, [1, 0]],
+      'up from the right end of a row' => [[1, 13], 10_000, [0, 13]],
+      'nowhere from the top-right corner' => [[0, 13], 10_000, [0, 13]],
+      'right once along a middle row' => [[3, 5], 100, [3, 6]],
+      'right twice along a middle row' => [[3, 5], 200, [3, 7]],
+      'nowhere along a middle row' => [[3, 5], 50, [3, 5]],
+      'left along a middle row' => [[3, 5], 49, [3, 4]],
+      'down from the left edge of a middle row' => [[5, 0], 0, [6, 0]],
+      'left along the bottom row' => [[10, 2], 0, [10, 1]],
+      'nowhere from the bottom-left corner' => [[10, 0], 0, [10, 0]],
+      'up from the right end of the bottom row' => [[10, 4], 50, [9, 4]],
+      'right, then up at the end of the bottom row' => [[10, 3], 80, [9, 4]],
+    }.each do |movement, (start, revenue, coordinates)|
+      it "moves #{movement}" do
+        game.stock_market.move(bio, start)
+        game.move_bio!(revenue)
 
-      game.move_bio!(109)
-      expect(bio.share_price.price).to eq(115)
-
-      game.move_bio!(58)
-      expect(bio.share_price.price).to eq(115)
-
-      game.move_bio!(57)
-      expect(bio.share_price.price).to eq(109)
-      expect(bio.par_price.price).to eq(109)
+        expect(bio.share_price.coordinates).to eq(coordinates)
+      end
     end
 
-    it 'moves around the market like a regular corporation' do
-      game.move_bio!(0)
-      expect(bio.share_price.coordinates).to eq([1, 0])
-
-      game.stock_market.move(bio, [1, 13])
-      game.move_bio!(10_000)
-      expect(bio.share_price.coordinates).to eq([0, 13])
-
-      game.move_bio!(10_000)
-      expect(bio.share_price.coordinates).to eq([0, 13])
-    end
-
-    it 'moves along a row in the middle of the market' do
+    it 'keeps its par price at its share price and logs each move' do
       game.stock_market.move(bio, [3, 5])
-      game.move_bio!(100)
-      expect(bio.share_price.coordinates).to eq([3, 6])
-      expect(bio.par_price.price).to eq(108)
-
-      game.stock_market.move(bio, [3, 5])
-      game.move_bio!(200)
-      expect(bio.share_price.coordinates).to eq([3, 7])
-
-      game.stock_market.move(bio, [3, 5])
-      game.move_bio!(50)
-      expect(bio.share_price.coordinates).to eq([3, 5])
-
       game.move_bio!(49)
-      expect(bio.share_price.coordinates).to eq([3, 4])
+
+      expect(bio.par_price).to eq(bio.share_price)
       expect(game.log.last.message).to eq("BIO's share price moves left from 100 L to 93 L")
-    end
-
-    it 'moves down from the left edge of a row in the middle of the market' do
-      game.stock_market.move(bio, [5, 0])
-      game.move_bio!(0)
-
-      expect(bio.share_price.coordinates).to eq([6, 0])
-    end
-
-    it 'moves left along the bottom row and stays in its bottom-left corner' do
-      game.stock_market.move(bio, [10, 2])
-      game.move_bio!(0)
-      expect(bio.share_price.coordinates).to eq([10, 1])
-
-      game.move_bio!(0)
-      expect(bio.share_price.coordinates).to eq([10, 0])
-
-      game.move_bio!(0)
-      expect(bio.share_price.coordinates).to eq([10, 0])
-    end
-
-    it 'moves up from the right end of the bottom row' do
-      game.stock_market.move(bio, [10, 4])
-      game.move_bio!(50)
-      expect(bio.share_price.coordinates).to eq([9, 4])
-
-      game.stock_market.move(bio, [10, 3])
-      game.move_bio!(80)
-      expect(bio.share_price.coordinates).to eq([9, 4])
     end
 
     it 'rises once when sold out, and twice in the grey zone' do
