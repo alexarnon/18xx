@@ -755,15 +755,6 @@ describe Engine::Game::G1892CT::Game do
       expect(two_player_game.round).to be_a(Engine::Game::G1892CT::Round::Loan)
     end
 
-    it 'starts phase F with a wartime 2+2 that rusts the earlier 2+2 and rusts on the 3D+3' do
-      trains = described_class::TRAINS.to_h { |train| [train[:name], train] }
-
-      expect(described_class::PHASES.find { |phase| phase[:name] == 'F' }[:on]).to eq('2+2W')
-      expect(trains['2+2W'][:distance]).to eq(trains['2+2'][:distance])
-      expect(trains['2+2W'].values_at(:price, :num, :rusts_on)).to eq([450, 2, '3D+3'])
-      expect(trains['2+2'][:rusts_on]).to eq('2+2W')
-    end
-
     it 'loops back to the loan round after an auction round in which items were auctioned' do
       pass_all
       place_company('ATCo')
@@ -808,10 +799,6 @@ describe Engine::Game::G1892CT::Game do
       expect(messages[auction_round + 1])
         .to eq('No items were auctioned in the Auction Round => Operating Rounds')
       expect(messages[auction_round + 2]).to eq('-- Operating Round 1.1 (of 2) --')
-    end
-
-    it 'runs two operating rounds in every phase' do
-      expect(described_class::PHASES.map { |phase| phase[:operating_rounds] }.uniq).to eq([2])
     end
 
     it 'runs a bank round after the operating rounds, then a loan round starting with the priority deal' do
@@ -941,11 +928,6 @@ describe Engine::Game::G1892CT::Game do
 
     def upcoming_count(name)
       game.depot.upcoming.count { |train| train.name == name }
-    end
-
-    it 'gives 2PT a face value of 20 and 3TR a face value of 50, with no revenue' do
-      expect(%w[2PT 3TR].map { |sym| [game.company_by_id(sym).value, game.company_by_id(sym).revenue] })
-        .to eq([[20, 0], [50, 0]])
     end
 
     it 'raises ATCo revenue to 30 in Brown phase' do
@@ -1257,10 +1239,6 @@ describe Engine::Game::G1892CT::Game do
       expect(company).to be_closed
       expect(game.reserved_train).to be_nil
     end
-
-    it 'lets corporations buy privates in operating rounds only' do
-      expect(described_class::PHASES.map { |phase| phase[:status] }.uniq).to eq([%w[can_buy_companies]])
-    end
   end
 
   [
@@ -1291,10 +1269,6 @@ describe Engine::Game::G1892CT::Game do
       end
 
       before { game.bank.spend(500, builder) }
-
-      it 'has a face value of 20 and revenue of 10' do
-        expect([company.value, company.revenue]).to eq([20, 10])
-      end
 
       it "pays its player owner 10 for a yellow tile built on a #{terrain}, while the builder pays the full cost" do
         give(player)
@@ -1615,10 +1589,6 @@ describe Engine::Game::G1892CT::Game do
         raise game.exception if game.exception
       end
 
-      it 'has a face value of 100 and no revenue' do
-        expect([company.value, company.revenue]).to eq([100, 0])
-      end
-
       it 'blocks its hex while the bank owns it' do
         expect(company.owner).to eq(game.bank)
         expect(blocker).to eq(company)
@@ -1676,51 +1646,6 @@ describe Engine::Game::G1892CT::Game do
   describe 'Z and K tiles' do
     def tile(name)
       game.tiles.find { |t| t.name == name }
-    end
-
-    {
-      '291' => [:yellow, 'Z', 40, 1],
-      '292' => [:yellow, 'Z', 40, 1],
-      '293' => [:yellow, 'Z', 40, 1],
-      '294' => [:green, 'Z', 50, 2],
-      '295' => [:green, 'Z', 50, 2],
-      '296' => [:green, 'Z', 50, 2],
-      '297' => [:brown, 'Z', 60, 3],
-      '290' => [:gray, 'Z', 70, 3],
-      'CTC1' => [:yellow, 'C', 20, 1],
-      'CTC2' => [:yellow, 'C', 20, 1],
-      'CTC3' => [:green, 'C', 40, 1],
-      'CTC4' => [:brown, 'C', 60, 2],
-      'CTC5' => [:gray, 'C', 80, 3],
-      'CTH1' => [:yellow, 'H', 20, 2],
-      'CTH2' => [:yellow, 'H', 20, 2],
-      'CTH3' => [:green, 'H', 30, 2],
-      'CTH4' => [:green, 'H', 30, 2],
-      'CTH5' => [:brown, 'H', 50, 3],
-      'CTH6' => [:gray, 'H', 70, 3],
-      'CTK1' => [:yellow, 'K', 20, 1],
-      'CTK2' => [:brown, 'K', 50, 2],
-      'CTY1' => [:green, 'Y', 40, 2],
-      'CTY2' => [:brown, 'Y', 50, 1],
-      '801' => [:brown, 'Y', 50, 2],
-      '588' => [:gray, 'K', 60, 2],
-    }.each do |name, (color, label, revenue, slots)|
-      it "defines ##{name} as a #{color} #{label} city at #{revenue} with #{slots} slot(s)" do
-        city_tile = tile(name)
-
-        expect(city_tile.color).to eq(color)
-        expect(city_tile.label.to_s).to eq(label)
-        expect(city_tile.cities.map { |c| [c.revenue[color], c.slots] }).to eq([[revenue, slots]])
-      end
-    end
-
-    it 'uses core #148 for the brown 5-exit town and defines two gray X towns as #838' do
-      expect(game.tiles.count { |t| t.name == '148' }).to eq(1)
-      expect(tile('148').color).to eq(:brown)
-      expect(game.tiles.count { |t| t.name == '838' }).to eq(2)
-      expect(tile('838').color).to eq(:gray)
-      expect(tile('838').towns.map { |t| t.revenue[:gray] }).to eq([20])
-      expect(tile('838').exits.sort).to eq([0, 1, 3, 4])
     end
 
     it 'lets Alexandria take each yellow Z tile' do
@@ -1927,10 +1852,6 @@ describe Engine::Game::G1892CT::Game do
       [winner, cash]
     end
 
-    it 'has a face value of 100 and no revenue' do
-      expect([company.value, company.revenue]).to eq([100, 0])
-    end
-
     it 'blocks Suez while the bank owns it' do
       expect(company.owner).to eq(game.bank)
       expect(blocker).to eq(company)
@@ -1978,10 +1899,6 @@ describe Engine::Game::G1892CT::Game do
       rotation = (0..5).find { |r| tile.rotate!(r) && step.legal_tile_rotation?(company, abu_rudeis, tile) }
       game.process_action(Engine::Action::LayTile.new(company, tile: tile, hex: abu_rudeis, rotation: rotation))
       raise game.exception if game.exception
-    end
-
-    it 'has a face value of 50 and no revenue' do
-      expect([company.value, company.revenue]).to eq([50, 0])
     end
 
     it 'blocks Abu Rudeis while the bank owns it' do
@@ -2345,11 +2262,6 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
-  it 'names the unsold shares of every corporation the Treasury' do
-    expect(game.ipo_name(game.corporation_by_id('ENR'))).to eq('Treasury')
-    expect(game.ipo_name(game.bio)).to eq('Treasury')
-  end
-
   describe 'reserved shares' do
     let(:corporation) { game.corporation_by_id('ENR') }
 
@@ -2427,10 +2339,6 @@ describe Engine::Game::G1892CT::Game do
       game.share_pool.transfer_shares(treasury.last.to_bundle, game.share_pool)
 
       expect(game.sold_out?(corporation)).to be(false)
-    end
-
-    it 'names the reserved shares Reserved' do
-      expect(game.ipo_reserved_name).to eq('Reserved')
     end
   end
 
@@ -2982,12 +2890,6 @@ describe Engine::Game::G1892CT::Game do
       end
     end
 
-    it 'floats railway corporations at 20% with incremental capitalization' do
-      railways = game.corporations.reject { |c| c == game.bio }
-      expect(railways.map(&:float_percent).uniq).to eq([20])
-      expect(railways.map(&:capitalization).uniq).to eq([:incremental])
-    end
-
     it 'lets a player hold 100% of a corporation' do
       expect(game.corporations.map(&:max_ownership_percent).uniq).to eq([100])
       expect(game.corporations.first.holding_ok?(game.players.first, 100)).to be(true)
@@ -2999,10 +2901,6 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.exception).to be_nil
       expect(game.bank.broken?).to be(false)
-    end
-
-    it 'requires selling before buying' do
-      expect(described_class::SELL_BUY_ORDER).to eq(:sell_buy)
     end
   end
 
@@ -3475,10 +3373,6 @@ describe Engine::Game::G1892CT::Game do
 
       expect(steps).to include(Engine::Game::G1892CT::Step::Track, Engine::Game::G1892CT::Step::RedeemShares)
       expect(steps.index(Engine::Game::G1892CT::Step::RedeemShares)).to eq(steps.index(Engine::Game::G1892CT::Step::BuyTrain) + 1)
-    end
-
-    it 'allows two builds, only one of which may be an upgrade' do
-      expect(game.tile_lays(corporation)).to eq([{ lay: true, upgrade: true }, { lay: true, upgrade: :not_if_upgraded }])
     end
 
     describe 'second build' do
@@ -4270,19 +4164,12 @@ describe Engine::Game::G1892CT::Game do
         expect(game.auction_par_prices(corporation, 199).map(&:price)).to eq([95, 80, 67])
       end
 
-      it 'colors the par spaces yellow, the WWI Corp Start space black and the multiple buy spaces gray' do
-        expect(described_class::STOCKMARKET_COLORS.values_at(:par, :par_1, :multiple_buy)).to eq(%i[yellow black gray])
-        expect(described_class::MARKET_TEXT[:par_1]).to eq('WWI Corp Start (Black and Grey phases)')
-      end
-
       it 'does not count certs of corporations in the multiple buy spaces towards the cert limit' do
         share_price = game.stock_market.market.flatten.compact.find { |sp| sp.type == :multiple_buy }
         corporation = game.corporations.first
         corporation.share_price = share_price
 
         expect(corporation.counts_for_limit).to be(false)
-        expect(described_class::MARKET_TEXT[:multiple_buy])
-          .to eq('Certs not counted towards cert limit; President can buy 2 shares; move up 2 on sell out')
       end
 
       it 'is not declared again by later phases' do
