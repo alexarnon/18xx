@@ -1,67 +1,20 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require_relative 'helpers'
 
 describe Engine::Game::G1892CT::Game do
+  include G1892CTSpecHelpers
+
   let(:players) { %w[a b c] }
   let(:game) { described_class.new(players, seed: 1) }
   let(:bio) { game.bio }
   let(:enr) { game.corporation_by_id('ENR') }
   let(:dhr) { game.corporation_by_id('DHR') }
 
-  def player(name)
-    game.players.find { |p| p.name == name }
-  end
-
-  def pass_turn
-    game.process_action(Engine::Action::Pass.new(game.current_entity))
-    raise game.exception if game.exception
-  end
-
-  def pass_all
-    game.players.size.times { pass_turn }
-  end
-
-  def pass_until_round(klass)
-    pass_turn until game.round.is_a?(klass)
-  end
-
-  def choose(choice)
-    game.process_action(Engine::Action::Choose.new(game.current_entity, choice: choice))
-    raise game.exception if game.exception
-  end
-
-  def place_company(sym)
-    company = game.company_by_id(sym)
-    game.process_action(Engine::Action::Bid.new(game.current_entity, company: company, price: company.value))
-    raise game.exception if game.exception
-  end
-
-  def start_in_stock_round(corporation, investor_shares: 2)
-    share_price = game.stock_market.par_prices.find { |price| price.price == 67 }
-    price = game.round_up_to_bid_multiple(134)
-    game.process_action(Engine::Action::Bid.new(game.current_entity, corporation: corporation, price: price))
-    raise game.exception if game.exception
-
-    game.close_auctions!
-    game.start_corporation!(game.pending_presidents_shares.first, share_price)
-    game.start_investor!(corporation, investor_shares)
-  end
-
-  def set_cash(holder, amount)
-    holder.spend(holder.cash - amount, game.bank) if holder.cash > amount
-    game.bank.spend(amount - holder.cash, holder) if holder.cash < amount
-  end
-
   def give_shares(corporation, holder, count)
     shares = corporation.shares_of(corporation).reject(&:president).first(count)
     game.share_pool.transfer_shares(Engine::ShareBundle.new(shares), holder, allow_president_change: false)
-  end
-
-  def give_company(company, holder)
-    company.owner&.companies&.delete(company)
-    company.owner = holder
-    holder.companies << company
   end
 
   def give_short_term_loan(holder, count: 1, total: 120)
@@ -73,35 +26,14 @@ describe Engine::Game::G1892CT::Game do
     game.eliminate_player!(holder, **kwargs)
   end
 
-  def messages
-    game.log.map(&:message)
-  end
-
-  def messages_since(prefix)
-    all = messages
-    start = all.rindex { |message| message.start_with?(prefix) }
-    all[start..]
-  end
-
   def float_enr_and_dhr
     pass_all
-    start_in_stock_round(enr)
-    start_in_stock_round(dhr)
-  end
-
-  def take_loans_in_first_loan_round(counts)
-    pass_all
-    place_company('ATCo')
-    pass_until_round(Engine::Game::G1892CT::Round::Loan)
-    until game.round.is_a?(Engine::Game::G1892CT::Round::Stock)
-      count = counts.delete(game.current_entity.name)
-      count ? choose(count.to_s) : pass_turn
-    end
+    start_in_stock_round(enr, investor_shares: 2)
+    start_in_stock_round(dhr, investor_shares: 2)
   end
 
   def bankrupt_current_player
-    game.process_action(Engine::Action::Bankrupt.new(game.current_entity))
-    raise game.exception if game.exception
+    process!(Engine::Action::Bankrupt.new(game.current_entity))
   end
 
   describe 'nationalization' do
@@ -683,8 +615,8 @@ describe Engine::Game::G1892CT::Game do
     def reach_emergency_train_purchase
       pass_all
       game.players.each { |p| game.bank.spend(500, p) }
-      start_in_stock_round(enr, investor_shares: 0)
-      start_in_stock_round(dhr, investor_shares: 0)
+      start_in_stock_round(enr)
+      start_in_stock_round(dhr)
       pass_turn until game.round.active_step.is_a?(Engine::Game::G1892CT::Step::BuyTrain)
       allow(game).to receive(:must_buy_train?).and_return(true)
       raise 'ENR expected to operate first' unless game.current_entity == enr

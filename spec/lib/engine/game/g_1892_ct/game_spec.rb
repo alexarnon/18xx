@@ -2,54 +2,23 @@
 
 require 'spec_helper'
 require 'engine/auto_router'
+require_relative 'helpers'
 
 describe Engine::Game::G1892CT::Game do
+  include G1892CTSpecHelpers
+
   let(:game) { described_class.new(%w[a b c], seed: 1) }
 
   def available_syms
     game.buyable_bank_owned_companies.map(&:sym)
   end
 
-  def advance_to_phase(name)
-    game.phase.next! until game.phase.name == name
-  end
-
-  def pass_all
-    game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
-  end
-
   def round_name
     game.round.class.name.split('::').last
   end
 
-  def pass_turn
-    game.process_action(Engine::Action::Pass.new(game.current_entity))
-  end
-
-  def pass_until_round(klass)
-    until game.round.is_a?(klass)
-      pass_turn
-      raise game.exception if game.exception
-    end
-  end
-
   def pass_bidding
     pass_turn while game.round.active_step.is_a?(Engine::Game::G1892CT::Step::AuctionBid)
-  end
-
-  def place_company(sym, price: nil)
-    company = game.company_by_id(sym)
-    game.process_action(Engine::Action::Bid.new(game.current_entity, company: company, price: price || company.value))
-    company
-  end
-
-  def start_in_stock_round(corporation, par: 67, investor_shares: 0)
-    share_price = game.stock_market.par_prices.find { |price| price.price == par }
-    price = game.round_up_to_bid_multiple(par * 2)
-    game.process_action(Engine::Action::Bid.new(game.current_entity, corporation: corporation, price: price))
-    game.close_auctions!
-    game.start_corporation!(game.pending_presidents_shares.first, share_price)
-    game.start_investor!(corporation, investor_shares)
   end
 
   describe 'investor privates' do
@@ -256,8 +225,8 @@ describe Engine::Game::G1892CT::Game do
       expect(players[0].loans.size).to eq(3)
       expect(players[0].cash).to eq(500)
       expect(game.loan_pool.size).to eq(47)
-      expect(game.log.map(&:message).last(2)).to eq(['a takes 3 loans from the BIO and receives 300 L',
-                                                     "a's margin rises from 0% to 5%"])
+      expect(messages.last(2)).to eq(['a takes 3 loans from the BIO and receives 300 L',
+                                      "a's margin rises from 0% to 5%"])
       expect(game.current_entity).to eq(players[1])
     end
 
@@ -278,8 +247,8 @@ describe Engine::Game::G1892CT::Game do
       take_loans(1)
 
       expect(game.prime_rate).to eq(10)
-      expect(game.log.map(&:message).last(2)).to eq(['b takes 1 loan from the BIO and receives 100 L',
-                                                     'Prime rate rises from 5% to 10%'])
+      expect(messages.last(2)).to eq(['b takes 1 loan from the BIO and receives 100 L',
+                                      'Prime rate rises from 5% to 10%'])
     end
 
     it 'limits the choices to the loans remaining in the table' do
@@ -304,14 +273,6 @@ describe Engine::Game::G1892CT::Game do
     describe 'short-term loans' do
       def bid_short_term_loan(slot, price)
         game.process_action(Engine::Action::Choose.new(game.current_entity, choice: { 'slot' => slot, 'price' => price }))
-      end
-
-      def pass_all
-        game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
-      end
-
-      def messages
-        game.log.map(&:message)
       end
 
       it 'offers two Short-Term Loan slots in the first Loan Round' do
@@ -439,7 +400,7 @@ describe Engine::Game::G1892CT::Game do
 
         expect(game.short_term_loan_slots[0].bidder).to eq(players[1])
         expect(game.short_term_loan_slots[0].price).to eq(115)
-        expect(game.log.map(&:message).last).to eq('b bids 115 L on Short-Term Loan 1')
+        expect(messages.last).to eq('b bids 115 L on Short-Term Loan 1')
       end
 
       {
@@ -471,7 +432,7 @@ describe Engine::Game::G1892CT::Game do
         expect(players.map(&:cash)).to eq([400, 200, 200])
         expect(players.map(&:short_term_return)).to eq([225, 0, 0])
         expect(game.short_term_loan_slots).to eq([])
-        expect(game.log.map(&:message)).to include(
+        expect(messages).to include(
           'a wins 2 Short-Term Loans, receives 200 L and will return 225 L in the next Bank Round',
         )
         expect(game.round).to be_a(Engine::Round::Stock)
@@ -821,7 +782,7 @@ describe Engine::Game::G1892CT::Game do
 
     describe 'round numbers' do
       def round_headers
-        game.log.map(&:message).grep(/\A-- \w+ Round /)
+        messages.grep(/\A-- \w+ Round /)
       end
 
       it 'numbers the Loan, Stock and Auction Rounds by Game Round and repetition' do
@@ -908,12 +869,6 @@ describe Engine::Game::G1892CT::Game do
     let(:player) { game.players.first }
     let(:corporation) { game.corporation_by_id('ENR') }
 
-    def transfer(company, entity)
-      company.owner.companies.delete(company) if company.owner.respond_to?(:companies)
-      company.owner = entity
-      entity.companies << company
-    end
-
     def buy_in_stock_round(sym)
       company = place_company(sym)
       game.close_auctions!
@@ -922,7 +877,7 @@ describe Engine::Game::G1892CT::Game do
 
     def sell_to_corporation(company)
       seller = company.owner
-      transfer(company, corporation)
+      give_company(company, corporation)
       game.after_sell_company(corporation, company, company.value, seller)
     end
 
@@ -951,7 +906,7 @@ describe Engine::Game::G1892CT::Game do
       stops = %w[B21 D25 L15 L15 M12].map { |id| double(hex: game.hex_by_id(id)) }
       expect(game.hex_bonus_revenue(route, stops)).to eq(0)
 
-      transfer(game.company_by_id('DALi'), corporation)
+      give_company(game.company_by_id('DALi'), corporation)
       expect(game.hex_bonus_revenue(route, stops)).to eq(30)
     end
 
@@ -962,7 +917,7 @@ describe Engine::Game::G1892CT::Game do
       end
 
       it 'pays the player owner 10 per train with revenue from the city' do
-        transfer(game.company_by_id('CTCo'), player)
+        give_company(game.company_by_id('CTCo'), player)
         cash = player.cash
         game.pay_city_privates!([route_to('D25', 'B21'), route_to('B21'), route_to('D25')])
 
@@ -970,7 +925,7 @@ describe Engine::Game::G1892CT::Game do
       end
 
       it 'pays a corporation owner into its treasury' do
-        transfer(game.company_by_id('BTLC'), corporation)
+        give_company(game.company_by_id('BTLC'), corporation)
         cash = corporation.cash
         game.pay_city_privates!([route_to('M12')])
 
@@ -978,8 +933,8 @@ describe Engine::Game::G1892CT::Game do
       end
 
       it 'pays each city private for its own city only' do
-        transfer(game.company_by_id('CTCo'), player)
-        transfer(game.company_by_id('DT&E'), corporation)
+        give_company(game.company_by_id('CTCo'), player)
+        give_company(game.company_by_id('DT&E'), corporation)
         player_cash = player.cash
         corporation_cash = corporation.cash
         game.pay_city_privates!([route_to('P13', 'M12'), route_to('P13')])
@@ -989,7 +944,7 @@ describe Engine::Game::G1892CT::Game do
       end
 
       it 'pays nothing for a train that visits the city without taking revenue from it' do
-        transfer(game.company_by_id('CTCo'), player)
+        give_company(game.company_by_id('CTCo'), player)
         cash = player.cash
         cairo = game.hex_by_id('D25').tile.cities.first
         alexandria = game.hex_by_id('B21').tile.cities.first
@@ -1007,7 +962,7 @@ describe Engine::Game::G1892CT::Game do
       end
 
       it 'pays when the operating corporation runs' do
-        transfer(game.company_by_id('CTCo'), player)
+        give_company(game.company_by_id('CTCo'), player)
         cash = player.cash
         round = game.operating_round(1)
         round.routes = [route_to('D25')]
@@ -1035,7 +990,7 @@ describe Engine::Game::G1892CT::Game do
       stops = %w[B21 D25 G22 L15 L15 L17 M12].map { |id| double(hex: game.hex_by_id(id)) }
       expect(game.hex_bonus_revenue(route, stops)).to eq(0)
 
-      transfer(game.company_by_id('PhSN'), corporation)
+      give_company(game.company_by_id('PhSN'), corporation)
       expect(game.hex_bonus_revenue(route, stops)).to eq(50)
     end
 
@@ -1055,7 +1010,7 @@ describe Engine::Game::G1892CT::Game do
       stops = %w[B21 D25 G22 L15 L15 L17 M12].map { |id| double(hex: game.hex_by_id(id)) }
       expect(game.hex_bonus_revenue(route, stops)).to eq(0)
 
-      transfer(game.company_by_id('ANCo'), corporation)
+      give_company(game.company_by_id('ANCo'), corporation)
       expect(game.hex_bonus_revenue(route, stops)).to eq(40)
     end
 
@@ -1081,7 +1036,7 @@ describe Engine::Game::G1892CT::Game do
 
     it 'turns 2PT held by a corporation into a permanent extra 2P train in Brown phase' do
       company = game.company_by_id('2PT')
-      transfer(company, corporation)
+      give_company(company, corporation)
       advance_to_phase('C')
       expect(corporation.trains).to be_empty
 
@@ -1098,7 +1053,7 @@ describe Engine::Game::G1892CT::Game do
     it 'closes 2PT bought by a corporation before Brown phase when Brown phase starts' do
       advance_to_phase('C')
       company = game.company_by_id('2PT')
-      transfer(company, player)
+      give_company(company, player)
       sell_to_corporation(company)
       expect(company).not_to be_closed
       expect(corporation.trains).to be_empty
@@ -1112,7 +1067,7 @@ describe Engine::Game::G1892CT::Game do
       it "closes 2PT bought by a corporation in phase #{phase} and turns it into the 2P train" do
         advance_to_phase(phase)
         company = game.company_by_id('2PT')
-        transfer(company, player)
+        give_company(company, player)
         sell_to_corporation(company)
 
         expect(company).to be_closed
@@ -1121,7 +1076,7 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'does not let the 2P train satisfy the minimum train requirement' do
-      transfer(game.company_by_id('2PT'), corporation)
+      give_company(game.company_by_id('2PT'), corporation)
       advance_to_phase('D')
       allow(game.graph).to receive(:route_info).with(corporation).and_return(route_train_purchase: true)
       expect(corporation.trains.map(&:name)).to eq(['2P'])
@@ -1132,7 +1087,7 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'leaves 2PT held by a player unchanged in Brown phase' do
-      transfer(game.company_by_id('2PT'), player)
+      give_company(game.company_by_id('2PT'), player)
       advance_to_phase('D')
 
       expect(game.company_by_id('2PT')).not_to be_closed
@@ -1253,25 +1208,10 @@ describe Engine::Game::G1892CT::Game do
       let(:other_corporation) { game.corporation_by_id('DHR') }
       let(:player) { game.players.first }
 
-      def give(entity)
-        company.owner.companies.delete(company) if company.owner.respond_to?(:companies)
-        company.owner = entity
-        entity.companies << company
-      end
-
-      def build(tile_name, hex_id)
-        tile = game.tiles.find { |t| t.name == tile_name }
-        action = Engine::Action::LayTile.new(builder, tile: tile, hex: game.hex_by_id(hex_id), rotation: 0)
-        game.instance_variable_set(:@loading, true)
-        Engine::Game::G1892CT::Step::Track.new(game, game.round).lay_tile(action)
-      ensure
-        game.instance_variable_set(:@loading, false)
-      end
-
       before { game.bank.spend(500, builder) }
 
       it "pays its player owner 10 for a yellow tile built on a #{terrain}, while the builder pays the full cost" do
-        give(player)
+        give_company(company, player)
         cash = [player.cash, builder.cash]
         build('9', hex)
 
@@ -1279,7 +1219,7 @@ describe Engine::Game::G1892CT::Game do
       end
 
       it "pays its corporation owner 10 when another corporation builds on a #{terrain}" do
-        give(other_corporation)
+        give_company(company, other_corporation)
         cash = other_corporation.cash
         build('9', hex)
 
@@ -1287,7 +1227,7 @@ describe Engine::Game::G1892CT::Game do
       end
 
       it "pays its corporation owner 10 when it builds on a #{terrain} itself" do
-        give(builder)
+        give_company(company, builder)
         cash = builder.cash
         build('9', hex)
 
@@ -1299,11 +1239,11 @@ describe Engine::Game::G1892CT::Game do
         build('9', hex)
 
         expect((game.players + [other_corporation]).map(&:cash)).to eq(cash)
-        expect(game.log.map(&:message).grep(/earns/)).to be_empty
+        expect(messages.grep(/earns/)).to be_empty
       end
 
       it "pays nothing for a build on a hex without #{terrain}" do
-        give(player)
+        give_company(company, player)
         cash = player.cash
         build('9', other_hex)
 
@@ -1311,7 +1251,7 @@ describe Engine::Game::G1892CT::Game do
       end
 
       it "pays nothing for an upgrade on a #{terrain} hex" do
-        give(player)
+        give_company(company, player)
         build('9', hex)
         advance_to_phase('B')
         cash = player.cash
@@ -1326,21 +1266,6 @@ describe Engine::Game::G1892CT::Game do
     let(:builder) { game.corporation_by_id('ENR') }
     let(:player) { game.players.first }
     let(:mtb) { game.company_by_id('Mt&B') }
-
-    def build(tile_name, hex_id, rotation)
-      tile = game.tiles.find { |t| t.name == tile_name }
-      action = Engine::Action::LayTile.new(builder, tile: tile, hex: game.hex_by_id(hex_id), rotation: rotation)
-      game.instance_variable_set(:@loading, true)
-      Engine::Game::G1892CT::Step::Track.new(game, game.round).lay_tile(action)
-    ensure
-      game.instance_variable_set(:@loading, false)
-    end
-
-    def give_mtb_to(entity)
-      mtb.owner.companies.delete(mtb) if mtb.owner.respond_to?(:companies)
-      mtb.owner = entity
-      entity.companies << mtb
-    end
 
     before { game.bank.spend(500, builder) }
 
@@ -1492,7 +1417,7 @@ describe Engine::Game::G1892CT::Game do
       end
 
       it "pays the Mt&B owner 10 for a #{crossing} crossing" do
-        give_mtb_to(player)
+        give_company(mtb, player)
         build(*first_build)
         cash = player.cash
         build(*crossing_build)
@@ -1502,7 +1427,7 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'pays the Mt&B owner for the tile that completes the crossing, not the first one' do
-      give_mtb_to(player)
+      give_company(mtb, player)
       cash = player.cash
       build('9', 'N7', 0)
 
@@ -1514,7 +1439,7 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'pays the Mt&B owner nothing for track that does not cross a bridge' do
-      give_mtb_to(player)
+      give_company(mtb, player)
       cash = player.cash
       build('6', 'N9', 3)
 
@@ -1783,15 +1708,6 @@ describe Engine::Game::G1892CT::Game do
     let(:player) { game.players.first }
     let(:mtb) { game.company_by_id('Mt&B') }
 
-    def build(tile_name, hex_id)
-      tile = game.tiles.find { |t| t.name == tile_name }
-      action = Engine::Action::LayTile.new(builder, tile: tile, hex: game.hex_by_id(hex_id), rotation: 0)
-      game.instance_variable_set(:@loading, true)
-      Engine::Game::G1892CT::Step::Track.new(game, game.round).lay_tile(action)
-    ensure
-      game.instance_variable_set(:@loading, false)
-    end
-
     def cost_of(tile_name, hex_id)
       cash = builder.cash
       build(tile_name, hex_id)
@@ -1975,11 +1891,6 @@ describe Engine::Game::G1892CT::Game do
     let(:corporation) { game.corporation_by_id('ENR') }
     let(:trains) { game.depot.upcoming.select { |train| train.name == '3T' }.take(2) }
 
-    def stop(hex_id)
-      tile = game.hex_by_id(hex_id).tile
-      (tile.cities + tile.towns + tile.offboards).first
-    end
-
     def lay(hex_id, name, rotation)
       hex = game.hex_by_id(hex_id)
       tile = game.tiles.find { |t| t.name == name }
@@ -2057,7 +1968,7 @@ describe Engine::Game::G1892CT::Game do
     end
 
     def reach_logs
-      game.log.map(&:message).grep(/reaches its destination/)
+      messages.grep(/reaches its destination/)
     end
 
     it 'lists both destinations on the card, unchecked before they are reached' do
@@ -2133,7 +2044,7 @@ describe Engine::Game::G1892CT::Game do
         expect(reserved.map(&:buyable).uniq).to eq([true])
         expect(corporation.reserved_shares).to be_empty
         expect(corporation.cash).to eq(200)
-        expect(game.log.map(&:message).last).to eq(
+        expect(messages.last).to eq(
           "ENR's 2 reserved shares are placed in the Bank Pool; ENR receives 200 L"
         )
       end
@@ -2224,7 +2135,7 @@ describe Engine::Game::G1892CT::Game do
       expect(corporation.reserved_shares).to be_empty
       expect(game.share_pool.shares_of(corporation)).to match_array(reserved)
       expect(corporation.cash - cash).to eq(2 * corporation.share_price.price)
-      expect(game.log.map(&:message).grep(/reaches its destination/).size).to eq(2)
+      expect(messages.grep(/reaches its destination/).size).to eq(2)
 
       withhold
       pass_turn_until { game.round.is_a?(Engine::Game::G1892CT::Round::Stock) }
@@ -2262,7 +2173,7 @@ describe Engine::Game::G1892CT::Game do
       expect(corporation.reserved_shares.size).to eq(2)
       expect(corporation.reserved_shares.map(&:owner).uniq).to eq([corporation])
       expect(corporation.reserved_shares.map(&:president).uniq).to eq([false])
-      expect(game.log.map(&:message)).to include('2 shares of ENR are reserved until both its destinations are reached')
+      expect(messages).to include('2 shares of ENR are reserved until both its destinations are reached')
     end
 
     it 'reserves no shares of corporations that have not started' do
@@ -2324,11 +2235,6 @@ describe Engine::Game::G1892CT::Game do
   describe 'Oil Bonus' do
     let(:corporation) { game.corporation_by_id('ENR') }
     let(:abu_rudeis) { game.hex_by_id('H25') }
-
-    def stop(hex_id)
-      tile = game.hex_by_id(hex_id).tile
-      (tile.cities + tile.towns + tile.offboards).first
-    end
 
     def route(*hex_ids)
       double('route', corporation: corporation, stops: hex_ids.map { |hex_id| stop(hex_id) }, routes: [])
@@ -2493,14 +2399,6 @@ describe Engine::Game::G1892CT::Game do
     let(:corporation) { game.corporation_by_id('ENR') }
     let(:other_corporation) { game.corporation_by_id('DHR') }
 
-    def give(sym, entity)
-      company = game.company_by_id(sym)
-      company.owner.companies.delete(company) if company.owner.respond_to?(:companies)
-      company.owner = entity
-      entity.companies << company
-      company
-    end
-
     def buy(buyer, company, price)
       game.process_action(Engine::Action::BuyCompany.new(buyer, company: company, price: price))
       raise game.exception if game.exception
@@ -2529,14 +2427,14 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'never offers a private held by a corporation to another corporation' do
-      give('ATCo', corporation)
-      give('CTCo', seller)
+      give_company(game.company_by_id('ATCo'), corporation)
+      give_company(game.company_by_id('CTCo'), seller)
 
       expect(game.purchasable_companies(other_corporation).map(&:sym)).to eq(['CTCo'])
     end
 
     it 'lets a corporation buy from any player for 1 up to face value' do
-      company = give('ATCo', seller)
+      company = give_company(game.company_by_id('ATCo'), seller)
       step = Engine::Step::BuyCompany.new(game, game.round)
       game.round.define_singleton_method(:just_sold_company=) { |_| nil }
       game.round.define_singleton_method(:company_sellers) { @company_sellers ||= {} }
@@ -2575,7 +2473,7 @@ describe Engine::Game::G1892CT::Game do
       let(:buyer) { game.current_entity }
 
       it 'offers no privates of other players' do
-        give('ATCo', seller)
+        give_company(game.company_by_id('ATCo'), seller)
         step = game.round.active_step
 
         expect(step.actions(buyer)).not_to include('buy_company')
@@ -2583,7 +2481,7 @@ describe Engine::Game::G1892CT::Game do
       end
 
       it 'rejects buying a private from another player' do
-        company = give('ATCo', seller)
+        company = give_company(game.company_by_id('ATCo'), seller)
 
         expect { buy(buyer, company, company.value) }.to raise_error(Engine::GameError)
         expect(company.owner).to eq(seller)
@@ -2911,7 +2809,7 @@ describe Engine::Game::G1892CT::Game do
       step.payout_shares(enr, 100)
 
       expect(investor.owner).to eq(game.bank)
-      expect(game.log.map(&:message).grep(/from #{Regexp.escape(investor.name)}/)).to be_empty
+      expect(messages.grep(/from #{Regexp.escape(investor.name)}/)).to be_empty
     end
   end
 
@@ -2988,7 +2886,7 @@ describe Engine::Game::G1892CT::Game do
     it 'logs the sell out' do
       game.sold_out_stock_movement(corporation)
 
-      expect(game.log.map(&:message)).to include("#{corporation.name} is sold out and moves up 2 times")
+      expect(messages).to include("#{corporation.name} is sold out and moves up 2 times")
     end
   end
 
@@ -3033,7 +2931,7 @@ describe Engine::Game::G1892CT::Game do
 
         expect(buyer.cash).to eq(buyer_cash - cmv)
         expect(corporation.cash).to eq(corporation_cash + cmv)
-        expect(game.log.map(&:message).last).to include(game.format_currency(cmv))
+        expect(messages.last).to include(game.format_currency(cmv))
       end
     end
 
@@ -3209,7 +3107,7 @@ describe Engine::Game::G1892CT::Game do
       expect(bio.share_price.coordinates).to eq([share_price.coordinates[0] + 7, share_price.coordinates[1]])
       expect(bio.par_price).to eq(bio.share_price)
       expect(bio.owner).to be_nil
-      expect(game.log.map(&:message).last(2))
+      expect(messages.last(2))
         .to eq(["#{player.name} sells 70% of BIO to the Treasury and receives #{game.format_currency(proceeds)}",
                 "BIO's share price moves down from #{game.format_currency(share_price.price)} to "\
                 "#{game.format_currency(bio.share_price.price)}"])
@@ -3259,7 +3157,7 @@ describe Engine::Game::G1892CT::Game do
       game.stock_market.move(bio, [7, 1])
       game.move_sold_out_corporations!
       expect(bio.share_price.coordinates).to eq([5, 1])
-      expect(game.log.map(&:message)).to include('BIO is sold out and moves up 2 times')
+      expect(messages).to include('BIO is sold out and moves up 2 times')
     end
 
     it 'does not rise while shares remain in its treasury' do
@@ -3584,7 +3482,7 @@ describe Engine::Game::G1892CT::Game do
       pass_until_round(Engine::Game::G1892CT::Round::Auction)
 
       pass_bidding
-      expect(game.log.map(&:message).grep(/ wins /).size).to eq(4)
+      expect(messages.grep(/ wins /).size).to eq(4)
     end
 
     it 'places an over-60% share of another player' do
@@ -3664,7 +3562,7 @@ describe Engine::Game::G1892CT::Game do
           expect(game.auction_items.first.high_bidder).to eq(player_b)
           expect(game.available_cash(player_a)).to eq(200)
           expect(game.available_cash(player_b)).to eq(145)
-          expect(game.log.map(&:message))
+          expect(messages)
             .to include('b bids 55 L on Alexandria Tramway Company in auction slot 1, outbidding a')
           expect(game.current_entity).to eq(player_c)
         end
@@ -3889,7 +3787,7 @@ describe Engine::Game::G1892CT::Game do
         expect(step).not_to be_a(Engine::Game::G1892CT::Step::InvestorSize)
         expect(investor.owner).to be_nil
         expect(enr.percent_of(enr)).to eq(80)
-        expect(game.log.map(&:message)).to include('WWI: ENR starts without an Investor Private')
+        expect(messages).to include('WWI: ENR starts without an Investor Private')
       end
 
       it 'asks for the Investor Private size again in the Grey phase' do
@@ -3937,7 +3835,7 @@ describe Engine::Game::G1892CT::Game do
         win_and_par
         choose_investor(3)
 
-        expect(game.log.map(&:message).count('ENR floats')).to eq(1)
+        expect(messages.count('ENR floats')).to eq(1)
       end
 
       it 'lets a player win the bank-owned Investor Private at auction, with its shares' do
@@ -3954,7 +3852,7 @@ describe Engine::Game::G1892CT::Game do
         expect(game.exception).to be_nil
         expect(investor.owner).to eq(player)
         expect(investor.percent_of(enr)).to eq(20)
-        expect(game.log.map(&:message)).to include("#{player.name} wins #{investor.name} for #{game.format_currency(160)}")
+        expect(messages).to include("#{player.name} wins #{investor.name} for #{game.format_currency(160)}")
       end
 
       it 'does not offer an Investor Private before its corporation starts it' do
@@ -3977,38 +3875,13 @@ describe Engine::Game::G1892CT::Game do
   describe 'bank round' do
     let(:bio) { game.bio }
 
-    def player(name)
-      game.players.find { |p| p.name == name }
-    end
-
-    def choose(choice)
-      game.process_action(Engine::Action::Choose.new(game.current_entity, choice: choice.to_s))
-    end
-
-    def take_loans_in_first_loan_round(counts)
-      pass_all
-      place_company('ATCo')
-      pass_until_round(Engine::Game::G1892CT::Round::Loan)
-      until game.round.is_a?(Engine::Game::G1892CT::Round::Stock)
-        count = counts.delete(game.current_entity.name)
-        count ? choose(count) : pass_turn
-      end
-    end
-
     def give_bio_share(holder)
       share = bio.shares_of(bio).reject(&:president).first
       game.share_pool.transfer_shares(Engine::ShareBundle.new(share), holder)
     end
 
-    def set_cash(holder, amount)
-      holder.spend(holder.cash - amount, game.bank) if holder.cash > amount
-      game.bank.spend(amount - holder.cash, holder) if holder.cash < amount
-    end
-
     def bank_round_messages
-      messages = game.log.map(&:message)
-      start = messages.rindex { |message| message.start_with?('-- Bank Round') }
-      messages[start..]
+      messages_since('-- Bank Round')
     end
 
     it 'collects interest in priority order and pays half of it, rounded down to 10, as a dividend' do
@@ -4040,9 +3913,9 @@ describe Engine::Game::G1892CT::Game do
         expect(game.wwi?).to be(true)
         expect(game.banque_imperiale_ottomane_notice).to eq('WWI')
         expect(bio.share_price.price).to eq(82)
-        expect(game.log.map(&:message)).to include('-- WWI: the BIO CMV moves one step left, and interest in the next '\
-                                                   'Bank Round is charged at Prime one step up --',
-                                                   "BIO's share price moves down from 90 L to 82 L")
+        expect(messages).to include('-- WWI: the BIO CMV moves one step left, and interest in the next '\
+                                    'Bank Round is charged at Prime one step up --',
+                                    "BIO's share price moves down from 90 L to 82 L")
       end
 
       def auction_atco_then_pass_until_round(klass)
@@ -4066,7 +3939,7 @@ describe Engine::Game::G1892CT::Game do
       it 'runs the Loan Round again in the Grey phase' do
         auction_atco_then_pass_until_round(Engine::Game::G1892CT::Round::Loan) { advance_to_phase('G') }
 
-        expect(game.log.map(&:message)).not_to include('WWI: no Loan Round during the Black phase')
+        expect(messages).not_to include('WWI: no Loan Round during the Black phase')
       end
 
       it 'opens the black 100 Corp Start space in the Black and Grey phases' do
@@ -4121,7 +3994,7 @@ describe Engine::Game::G1892CT::Game do
         pass_until_round(Engine::Game::G1892CT::Round::Stock)
 
         expect(game.wwi?).to be(false)
-        expect(game.log.map(&:message)).to include('WWI: war is over, interest rate reverted to the 5% Prime')
+        expect(messages).to include('WWI: war is over, interest rate reverted to the 5% Prime')
         expect(game.wwi_status).to be_nil
         expect(game.banque_imperiale_ottomane_notice).to be_nil
         expect(game.player_interest_rate(player('b'))).to eq(10)
@@ -4528,9 +4401,9 @@ describe Engine::Game::G1892CT::Game do
       expect(game.current_entity).to eq(player('b'))
       choose(2)
 
-      expect(game.log.map(&:message).last(3)).to eq(['b repays 2 loans to the BIO for 200 L',
-                                                     'Prime rate falls from 10% to 5%',
-                                                     "b's margin falls from 12% to 5%"])
+      expect(messages.last(3)).to eq(['b repays 2 loans to the BIO for 200 L',
+                                      'Prime rate falls from 10% to 5%',
+                                      "b's margin falls from 12% to 5%"])
     end
 
     it 'ends the repayment turn once a player has repaid every loan' do
@@ -4581,7 +4454,7 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.sold_out?(corporation)).to be(true)
       expect(corporation.share_price.price).to eq(67)
-      expect(game.log.map(&:message)).not_to include('ENR is sold out and moves up once')
+      expect(messages).not_to include('ENR is sold out and moves up once')
     end
   end
 end
