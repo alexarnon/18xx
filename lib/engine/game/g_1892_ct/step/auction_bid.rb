@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 require_relative '../../../step/buy_sell_par_shares'
-require_relative '../../../step/auctioner'
+require_relative 'item_auction'
 
 module Engine
   module Game
     module G1892CT
       module Step
         class AuctionBid < Engine::Step::BuySellParShares
-          include Engine::Step::Auctioner
+          include ItemAuction
 
           def setup
             super
@@ -39,16 +39,6 @@ module Engine
 
           def auto_actions(_entity); end
 
-          def available
-            []
-          end
-
-          def auctioning; end
-
-          def committed_cash(player, _show_hidden = false)
-            @game.committed_cash(player)
-          end
-
           def can_sell?(entity, bundle)
             super && !@game.sells_auctioned_share?(entity, bundle)
           end
@@ -56,10 +46,6 @@ module Engine
           def track_action(action, corporation, player_action = true)
             @round.current_actions << action if player_action
             @round.players_history[action.entity.player][corporation] << action
-          end
-
-          def min_increment
-            @game.bid_multiple
           end
 
           def min_bid(target)
