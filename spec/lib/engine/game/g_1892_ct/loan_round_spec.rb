@@ -295,11 +295,11 @@ describe Engine::Game::G1892CT::Game do
         players[0].short_term_loans = 2
         players[0].short_term_return = 230
 
-        expect(game.player_card_extra_rows(players[0])).to eq([['ST Loans 2', '230 L']])
+        expect(game.player_card_extra_rows(players[0])[1]).to eq(['ST Loans 2', '230 L'])
       end
 
       it 'shows no Short-Term Loans on the player card when none are held' do
-        expect(game.player_card_extra_rows(players[0])).to eq([['ST Loans 0', '0 L']])
+        expect(game.player_card_extra_rows(players[0])[1]).to eq(['ST Loans 0', '0 L'])
       end
     end
 
@@ -381,7 +381,7 @@ describe Engine::Game::G1892CT::Game do
       advance_to_phase('F')
 
       expect(players[0].loans.size).to eq(8)
-      expect(game.player_card_rows(players[0])).to eq(['OT Loans 8/5', '42% 336 L'])
+      expect(game.player_card_extra_rows(players[0]).first).to eq(['OT Loans 8/5', '42% 336 L'])
       pass_turn
       pass_turn
       expect(step.actions(players[0])).to eq(%w[choose pass])
@@ -440,13 +440,13 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'charges every loan of a player the prime rate plus their margin' do
-      expect(game.player_card_rows(players[0])).to eq(['OT Loans 0/5', '5% 0 L'])
+      expect(game.player_card_extra_rows(players[0]).first).to eq(['OT Loans 0/5', '5% 0 L'])
 
       take_loans(3)
 
       expect(game.prime_rate).to eq(5)
       expect(game.player_interest_rate(players[0])).to eq(10)
-      expect(game.player_card_rows(players[0])).to eq(['OT Loans 3/5', '10% 30 L'])
+      expect(game.player_card_extra_rows(players[0]).first).to eq(['OT Loans 3/5', '10% 30 L'])
     end
 
     it 'caps the interest rate at 70%' do
@@ -457,13 +457,13 @@ describe Engine::Game::G1892CT::Game do
       expect(game.player_interest_rate(players[0])).to eq(70)
       expect(game.player_interest_owed(players[0])).to eq(700)
       expect(game.interest_description(players[0])).to eq('10 loans at 50%+40%, capped at 70%')
-      expect(game.player_card_rows(players[0])).to eq(['OT Loans 10/5', '70% 700 L'])
+      expect(game.player_card_extra_rows(players[0]).first).to eq(['OT Loans 10/5', '70% 700 L'])
 
       players[0].loans.pop(5)
 
       expect(game.player_interest_rate(players[0])).to eq(62)
       expect(game.interest_description(players[0])).to eq('5 loans at 50%+12%')
-      expect(game.player_card_rows(players[0])).to eq(['OT Loans 5/5', '62% 310 L'])
+      expect(game.player_card_extra_rows(players[0]).first).to eq(['OT Loans 5/5', '62% 310 L'])
     end
 
     it 'projects the interest all players would pay now' do
