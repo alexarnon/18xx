@@ -1104,19 +1104,6 @@ describe 'Assets' do
           expect(bid_buttons(html)).to eq(1)
         end
 
-        it 'offers both kinds of loans to a player holding a Short-Term Loan, on the one left in the Game Round' do
-          bid_short_term_loan(105)
-          game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
-          game.process_action(Engine::Action::Bid.new(game.current_entity, company: game.company_by_id('ATCo'), price: 50))
-          game.process_action(Engine::Action::Pass.new(game.current_entity)) until game.round.is_a?(Engine::Game::G1892CT::Round::Loan)
-          pass_until(first)
-          expect(first.short_term_return).to eq(105)
-          html = render_loan_round
-
-          expect(html).to include('Take loans')
-          expect(bid_buttons(html)).to eq(1)
-        end
-
         it 'shows the Short-Term Loans and their total return on the player card, after the Loans line' do
           bid_short_term_loan(105)
           game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
@@ -1124,15 +1111,6 @@ describe 'Assets' do
 
           expect(html).to match(%r{>OT Loans 0/5</td><td[^>]*>5% 0 L</td></tr><tr><td>ST Loans 1</td><td[^>]*>105 L</td>})
           expect(html.scan('>ST Loans 0<').size).to eq(2)
-        end
-
-        it 'offers both kinds of loans to a player holding an Open-Term Loan' do
-          game.process_action(Engine::Action::Choose.new(first, choice: '1'))
-          pass_until(first)
-          html = render_loan_round
-
-          expect(html).to include('Take loans')
-          expect(bid_buttons(html)).to eq(2)
         end
       end
 

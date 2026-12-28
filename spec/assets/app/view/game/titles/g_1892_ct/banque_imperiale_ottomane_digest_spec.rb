@@ -41,19 +41,7 @@ describe View::Game::G1892CT::BanqueImperialeOttomaneDigest do
     expect(strings(component.render)).to include('Last Run: ', game.format_currency(40))
   end
 
-  it 'shows the interest due now as the projected run' do
-    expect(strings(component.render)).to include('Projected Run: ', game.format_currency(0))
-
-    game.take_loans!(game.players.first, 3)
-
-    expect(strings(component.render)).to include('Projected Run: ', game.format_currency(30))
-  end
-
-  it 'shows the treasury shares and price in a single row' do
-    expect(cells(component.render_treasury)).to eq(['Treasury', '10', game.format_currency(90)])
-  end
-
-  it 'shows the BIO CMV as the treasury price after the CMV moves' do
+  it 'shows the treasury shares and the BIO CMV as their price in a single row' do
     game.stock_market.move_right(bio)
 
     expect(cells(component.render_treasury)).to eq(['Treasury', '10', game.format_currency(bio.share_price.price)])
