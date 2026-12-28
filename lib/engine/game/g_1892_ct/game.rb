@@ -734,11 +734,7 @@ module Engine
           raise GameError, "#{train.name} train route must start and end in a city or offboard"
         end
 
-        def check_auto_router_routes(routes)
-          check_home_station(routes)
-        end
-
-        def check_home_station(routes)
+        def check_run_routes(routes)
           return if routes.empty?
 
           home = home_station(routes.first.corporation)

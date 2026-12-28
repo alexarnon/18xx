@@ -251,9 +251,9 @@ describe Engine::Game::G1892CT::Game do
     before { home.place_token(corporation, corporation.tokens.first, free: true) }
 
     it 'requires at least one train to run to or through the home station' do
-      expect { game.check_home_station([route_through([elsewhere, home]), route_through([elsewhere])]) }
+      expect { game.check_run_routes([route_through([elsewhere, home]), route_through([elsewhere])]) }
         .not_to raise_error
-      expect { game.check_home_station([route_through([elsewhere])]) }
+      expect { game.check_run_routes([route_through([elsewhere])]) }
         .to raise_error(Engine::GameError, /home station/)
     end
 
@@ -261,12 +261,12 @@ describe Engine::Game::G1892CT::Game do
       two_p = route_through([elsewhere, home])
       allow(two_p).to receive(:train).and_return(game.permanent_train)
 
-      expect { game.check_home_station([two_p, route_through([elsewhere])]) }.not_to raise_error
-      expect { game.check_home_station([two_p]) }.not_to raise_error
+      expect { game.check_run_routes([two_p, route_through([elsewhere])]) }.not_to raise_error
+      expect { game.check_run_routes([two_p]) }.not_to raise_error
     end
 
     it 'accepts having no routes' do
-      expect { game.check_home_station([]) }.not_to raise_error
+      expect { game.check_run_routes([]) }.not_to raise_error
     end
 
     it 'does not flag individual routes while they are being drafted' do

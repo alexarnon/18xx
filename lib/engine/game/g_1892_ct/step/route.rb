@@ -8,7 +8,6 @@ module Engine
       module Step
         class Route < Engine::Step::Route
           def process_run_routes(action)
-            @game.check_home_station(action.routes)
             super
             @game.reach_destinations!(action.routes)
           end

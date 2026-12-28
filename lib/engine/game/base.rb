@@ -1689,7 +1689,7 @@ module Engine
         0
       end
 
-      def check_auto_router_routes(_routes); end
+      def check_run_routes(_routes); end
 
       def route_links(_start_node, _end_node, _corporation)
         []

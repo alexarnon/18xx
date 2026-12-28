@@ -27,6 +27,7 @@ module Engine
       end
 
       def process_run_routes(action)
+        @game.check_run_routes(action.routes)
         entity = action.entity
         @round.routes = action.routes
         @round.extra_revenue = action.extra_revenue
