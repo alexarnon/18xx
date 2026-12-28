@@ -15,6 +15,18 @@ module G1892CTSpecHelpers
     all[start..]
   end
 
+  def available_syms
+    game.buyable_bank_owned_companies.map(&:sym)
+  end
+
+  def round_name
+    game.round.class.name.split('::').last
+  end
+
+  def pass_bidding
+    pass_turn while game.round.active_step.is_a?(Engine::Game::G1892CT::Step::AuctionBid)
+  end
+
   def advance_to_phase(name)
     game.phase.next! until game.phase.name == name
   end
