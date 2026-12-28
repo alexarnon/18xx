@@ -43,6 +43,10 @@ module Engine
             super && !@game.sells_auctioned_share?(entity, bundle)
           end
 
+          def sellable_corporations(player)
+            @game.corporations.select { |c| c.ipoed && !@game.sellable_bundles(player, c).empty? }
+          end
+
           def track_action(action, corporation, player_action = true)
             @round.current_actions << action if player_action
             @round.players_history[action.entity.player][corporation] << action
