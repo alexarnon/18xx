@@ -25,7 +25,7 @@ describe Engine::Game::G1892CT::Game do
   end
 
   def card_status(name)
-    game.player_card_extra_rows(player(name))[1..]
+    game.player_card_extra_rows(player(name))[2..]
   end
 
   describe 'without the optional rule' do

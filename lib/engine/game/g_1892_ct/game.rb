@@ -1740,13 +1740,12 @@ module Engine
           sorted_corporations.reject(&:closed?).select { |c| c.ipoed || corporation_available?(c) }
         end
 
-        def player_card_rows(player)
-          ["OT Loans #{player.loans.size}/#{voluntary_loan_limit}",
-           "#{player_interest_rate(player)}% #{format_currency(player_interest_owed(player))}"]
-        end
-
         def player_card_extra_rows(player)
-          rows = [["ST Loans #{player.short_term_loans}", format_currency(player.short_term_return)]]
+          rows = [
+            ["OT Loans #{player.loans.size}/#{voluntary_loan_limit}",
+             "#{player_interest_rate(player)}% #{format_currency(player_interest_owed(player))}"],
+            ["ST Loans #{player.short_term_loans}", format_currency(player.short_term_return)],
+          ]
           status = resignation_status(player)
           rows << [status, ''] if status
           rows
