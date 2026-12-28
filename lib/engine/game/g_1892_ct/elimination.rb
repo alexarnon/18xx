@@ -12,6 +12,18 @@ module Engine
           @players.reject(&:bankrupt)
         end
 
+        def bankruptcy_limit_reached?
+          remaining_players.size <= 1
+        end
+
+        def elimination_scores
+          @elimination_scores ||= {}
+        end
+
+        def elimination_score_step
+          self.class::ELIMINATION_SCORE_STEP
+        end
+
         def eliminate_player!(player, open_term_interest: player_interest_owed(player), resigned: false)
           short_term_interest = short_term_loan_interest(player)
           resignation_requests.delete(player)
@@ -22,6 +34,7 @@ module Engine
           settle_eliminated_player_debts!(player, open_term_interest, short_term_interest)
           declare_bankrupt(player)
           eliminated_players << player
+          elimination_scores[player] = -(remaining_players.size + 1) * elimination_score_step
           resigned_players << player if resigned
         end
 

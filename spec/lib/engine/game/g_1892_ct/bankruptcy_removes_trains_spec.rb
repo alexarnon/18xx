@@ -63,7 +63,7 @@ describe Engine::Game::G1892CT::Game do
       expect(game.finished).to be(true)
       expect(game.game_end_reason).to eq(:bankrupt)
       expect(game.players.select(&:bankrupt).map(&:name)).to contain_exactly('Player 1', 'Player 2')
-      expect(game.result).to eq(7 => 125, 8 => 0, 9 => 0)
+      expect(game.result).to eq(7 => 125, 9 => -200_000, 8 => -300_000)
       expect(messages.index { |message| message.start_with?('-- Game over') }).to be > dividend
       expect(messages[dividend..].grep(/^-- (Loan|Stock|Auction|Operating) Round/)).to be_empty
     end
