@@ -42,7 +42,7 @@ module Engine
             return {} unless can_take_loans?(current_entity)
 
             counts = (1..@game.max_loans_per_turn(current_entity)).to_a
-            counts.to_h { |count| [count.to_s, "#{count} Loan#{count == 1 ? '' : 's'}"] }
+            counts.to_h { |count| [count.to_s, "#{count} Loan#{'s' unless count == 1}"] }
           end
 
           def choice_explanation

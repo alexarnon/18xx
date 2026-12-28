@@ -28,7 +28,7 @@ module View
           children << render_notice if @game.banque_imperiale_ottomane_notice
           children << render_last_dividend
           children << render_projected_interest
-          children.concat([render_shares, render_loans])
+          children.push(render_shares, render_loans)
         end
 
         def render_notice
@@ -73,7 +73,7 @@ module View
           @game.prime_rate_changes.each do |prime_rate_change|
             change, count, rate = prime_rate_change
             rows << h(:tr, [
-              h('td.left', "If #{count} more loan#{count == 1 ? '' : 's'} #{change}"),
+              h('td.left', "If #{count} more loan#{'s' unless count == 1} #{change}"),
               h('td.right', "#{rate}%"),
             ])
           end

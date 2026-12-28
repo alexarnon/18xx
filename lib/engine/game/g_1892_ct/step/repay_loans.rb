@@ -20,7 +20,7 @@ module Engine
           end
 
           def player_status(player)
-            "#{player.name} holds #{player.loans.size} loan#{player.loans.size == 1 ? '' : 's'} "\
+            "#{player.name} holds #{player.loans.size} loan#{'s' unless player.loans.size == 1} "\
               "and has #{@game.format_currency(player.cash)}"
           end
 
@@ -49,7 +49,7 @@ module Engine
 
           def choices
             (1..max_repayable(current_entity)).to_h do |count|
-              [count.to_s, "Repay #{count} loan#{count == 1 ? '' : 's'} "\
+              [count.to_s, "Repay #{count} loan#{'s' unless count == 1} "\
                            "(#{@game.format_currency(count * @game.loan_value)})"]
             end
           end
@@ -86,7 +86,7 @@ module Engine
 
           def can_sell?(entity, bundle)
             entity == bundle.owner &&
-              @game.check_sale_timing(entity, bundle) &&
+              @game.check_sale_timing?(entity, bundle) &&
               @game.can_dump_bundle?(entity, bundle) &&
               @game.share_pool.fit_in_bank?(bundle)
           end

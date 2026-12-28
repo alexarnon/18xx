@@ -10,7 +10,7 @@ module View
           children = [render_title]
           children << render_last_dividend if @game.bio_last_dividend
           children << render_projected_interest
-          children.concat([render_treasury, render_loan_digest])
+          children.push(render_treasury, render_loan_digest)
         end
 
         def render_treasury

@@ -581,7 +581,7 @@ module Engine
             amount = trains * city_private_bonus
             @bank.spend(amount, owner)
             @log << "#{owner.name} receives #{format_currency(amount)} from #{company.name} "\
-                    "(#{trains} train#{trains == 1 ? '' : 's'} from #{hex_by_id(hex_id).location_name})"
+                    "(#{trains} train#{'s' unless trains == 1} from #{hex_by_id(hex_id).location_name})"
           end
         end
 
@@ -838,7 +838,7 @@ module Engine
 
         def investor_holding_str(corporation)
           count = investor_shares(corporation)
-          "#{count} share#{count == 1 ? '' : 's'} (#{investor_percent(corporation)}%)"
+          "#{count} share#{'s' unless count == 1} (#{investor_percent(corporation)}%)"
         end
 
         def upcoming_status_str(company)
@@ -1043,7 +1043,7 @@ module Engine
           loan_table.map do |bucket|
             rate, size = bucket
             bucket_end += size
-            [rate, [[bucket_end - bio_loans_taken, 0].max, size].min, size]
+            [rate, (bucket_end - bio_loans_taken).clamp(0, size), size]
           end
         end
 
@@ -1102,7 +1102,7 @@ module Engine
           player.loans.concat(taken)
           amount = taken.sum(&:amount)
           @bank.spend(amount, player)
-          @log << "#{player.name} takes #{count} loan#{count == 1 ? '' : 's'} from the #{bio.name} "\
+          @log << "#{player.name} takes #{count} loan#{'s' unless count == 1} from the #{bio.name} "\
                   "and receives #{format_currency(amount)}"
           log_loan_rate_changes(player, old_prime, old_margin)
         end
@@ -1133,7 +1133,7 @@ module Engine
 
         def interest_description(player)
           count = player.loans.size
-          description = "#{count} loan#{count == 1 ? '' : 's'} at #{interest_prime_rate}%+#{player_loan_margin(player)}%"
+          description = "#{count} loan#{'s' unless count == 1} at #{interest_prime_rate}%+#{player_loan_margin(player)}%"
           interest_rate_capped?(player) ? "#{description}, capped at #{max_interest_rate}%" : description
         end
 
@@ -1187,7 +1187,7 @@ module Engine
           amount = repaid.sum(&:amount)
           player.spend(amount, @bank)
           @loan_pool.concat(repaid)
-          @log << "#{player.name} repays #{count} loan#{count == 1 ? '' : 's'} to the #{bio.name} "\
+          @log << "#{player.name} repays #{count} loan#{'s' unless count == 1} to the #{bio.name} "\
                   "for #{format_currency(amount)}"
           log_loan_rate_changes(player, old_prime, old_margin)
         end
@@ -1200,7 +1200,7 @@ module Engine
           bundle.corporation == bio || bundle.can_dump?(seller)
         end
 
-        def check_sale_timing(entity, bundle)
+        def check_sale_timing?(entity, bundle)
           @round.is_a?(G1892CT::Round::Bank) || super
         end
 

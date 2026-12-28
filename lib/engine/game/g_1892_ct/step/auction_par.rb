@@ -50,7 +50,7 @@ module Engine
             :par
           end
 
-          def par_price_only(_corporation, _share_price)
+          def par_price_only?(_corporation, _share_price)
             true
           end
 
