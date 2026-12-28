@@ -45,17 +45,20 @@ module Engine
           },
           {
             sym: :single_loan_round,
+            default: true,
             short_name: 'Single Loan Round before SR+AR loop',
             desc: 'After an Auction Round in which items were auctioned, play returns to the Stock Round instead of '\
                   'the Loan Round',
           },
           {
             sym: :nationalization_removes_trains,
+            default: true,
             short_name: 'Nationalization removes trains',
             desc: 'Each nationalized Corp removes up to 2 trains from the depot, skipping the current train type',
           },
           {
             sym: :allow_resignation,
+            default: true,
             short_name: 'Allow resignation',
             desc: 'A player may request to resign; the request takes effect at the start of the next Bank Round',
           },
