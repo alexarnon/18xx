@@ -16,7 +16,7 @@ module Engine
           end
 
           def select_entities
-            @game.players.reject(&:bankrupt)
+            @game.remaining_players
           end
 
           def show_in_history?

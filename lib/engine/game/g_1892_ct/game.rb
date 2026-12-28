@@ -1409,7 +1409,7 @@ module Engine
         end
 
         def bio_projected_interest
-          @players.reject(&:bankrupt).sum { |player| player_interest_owed(player) + short_term_loan_interest(player) }
+          remaining_players.sum { |player| player_interest_owed(player) + short_term_loan_interest(player) }
         end
 
         def interest_description(player)
@@ -1425,6 +1425,10 @@ module Engine
 
         def eliminated_players
           @eliminated_players ||= []
+        end
+
+        def remaining_players
+          @players.reject(&:bankrupt)
         end
 
         def eliminate_player!(player, open_term_interest: player_interest_owed(player), resigned: false)
@@ -1637,7 +1641,7 @@ module Engine
         end
 
         def result
-          survivors = @players.reject(&:bankrupt).each_with_index.sort_by { |player, index| [-player_value(player), index] }
+          survivors = remaining_players.each_with_index.sort_by { |player, index| [-player_value(player), index] }
           (survivors.map(&:first) + eliminated_players.reverse).to_h { |player| [player.id, player_value(player)] }
         end
 
