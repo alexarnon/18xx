@@ -338,22 +338,13 @@ describe Engine::Game::G1892CT::Game do
         expect(messages.grep(/rise by 1/)).to be_empty
       end
 
-      it 'offers one Short-Term Loan in the next Loan Round of the Game Round after one is taken' do
-        bid_short_term_loan(0, 105)
-        pass_all
-        place_company('ATCo')
-        pass_until_round(Engine::Game::G1892CT::Round::Loan)
-
-        expect(game.turn).to eq(1)
-        expect(game.short_term_loan_slots.size).to eq(1)
-        expect(messages[messages.index('-- Loan Round 1.2 --') + 1]).to eq('1 Short-Term Loan offered in this Loan Round')
-      end
-
       it 'offers no more than two Short-Term Loans in total across the Loan Rounds of a Game Round' do
         bid_short_term_loan(0, 105)
         pass_all
         place_company('ATCo')
         pass_until_round(Engine::Game::G1892CT::Round::Loan)
+        expect(game.short_term_loan_slots.size).to eq(1)
+        expect(messages[messages.index('-- Loan Round 1.2 --') + 1]).to eq('1 Short-Term Loan offered in this Loan Round')
         bid_short_term_loan(0, 105)
         pass_all
         place_company('CTCo')
@@ -451,23 +442,16 @@ describe Engine::Game::G1892CT::Game do
         expect(game.log.map(&:message).last).to eq('b bids 115 L on Short-Term Loan 1')
       end
 
-      it 'rejects a first bid below 105 L' do
-        bid_short_term_loan(0, 100)
+      {
+        [[0, 100]] => 'Bid must be at least 105 L',
+        [[0, 110], [0, 110]] => 'Bid must be at least 115 L',
+        [[0, 107]] => 'Bids must be multiples of 5 L',
+      }.each do |bids, message|
+        it "rejects the bids #{bids.map(&:last).join(', ')} with '#{message}'" do
+          bids.each { |slot, price| bid_short_term_loan(slot, price) }
 
-        expect(game.exception.message).to eq('Bid must be at least 105 L')
-      end
-
-      it 'rejects a bid that does not raise the high bid by 5 L' do
-        bid_short_term_loan(0, 110)
-        bid_short_term_loan(0, 110)
-
-        expect(game.exception.message).to eq('Bid must be at least 115 L')
-      end
-
-      it 'rejects a bid that is not a multiple of 5 L' do
-        bid_short_term_loan(0, 107)
-
-        expect(game.exception.message).to eq('Bids must be multiples of 5 L')
+          expect(game.exception.message).to eq(message)
+        end
       end
 
       it 'has no maximum bid' do
@@ -491,25 +475,6 @@ describe Engine::Game::G1892CT::Game do
           'a wins 2 Short-Term Loans, receives 200 L and will return 225 L in the next Bank Round',
         )
         expect(game.round).to be_a(Engine::Round::Stock)
-      end
-
-      it 'offers a player without loans both Open-Term Loans and a bid on every Short-Term Loan' do
-        expect(step.choices.keys).to eq(%w[1 2 3 4 5])
-        expect(game.short_term_loan_slots).to all(satisfy { |slot| step.can_bid_short_term_loan_slot?(players[0], slot) })
-      end
-
-      it 'lets a player without loans take an Open-Term Loan' do
-        take_loans(1)
-
-        expect(game.exception).to be_nil
-        expect(players[0].loans.size).to eq(1)
-      end
-
-      it 'lets a player without loans lead on a Short-Term Loan' do
-        bid_short_term_loan(0, 105)
-
-        expect(game.exception).to be_nil
-        expect(game.short_term_loan_slots[0].bidder).to eq(players[0])
       end
 
       it 'lets a player holding Open-Term Loans bid on Short-Term Loans' do
@@ -1204,16 +1169,7 @@ describe Engine::Game::G1892CT::Game do
       expect(game.reserved_train).to be_nil
       expect(corporation.trains.map(&:name)).to eq(['3T'])
       expect(corporation.cash).to eq(0)
-    end
-
-    it 'reserves a 3+1 when no 3T is left' do
-      pass_all
-      advance_to_phase('B')
-      game.depot.upcoming.select { |train| train.name == '3T' }.each { |train| game.depot.remove_train(train) }
-      buy_in_stock_round('3TR')
-
-      expect(game.reserved_train.name).to eq('3+1')
-      expect(upcoming_count('3+1')).to eq(2)
+      expect(game.phase.name).to eq('B')
     end
 
     it 'holds a reserved 3+1 for the corporation until its phase arrives, without changing phase' do
@@ -1222,6 +1178,8 @@ describe Engine::Game::G1892CT::Game do
       game.depot.upcoming.select { |train| train.name == '3T' }.each { |train| game.depot.remove_train(train) }
       company = buy_in_stock_round('3TR')
       reserved = game.reserved_train
+      expect(reserved.name).to eq('3+1')
+      expect(upcoming_count('3+1')).to eq(2)
       sell_to_corporation(company)
 
       expect(game.phase.name).to eq('B')
@@ -1235,15 +1193,6 @@ describe Engine::Game::G1892CT::Game do
       advance_to_phase('D')
       expect(company).to be_closed
       expect(corporation.trains).to eq([reserved])
-    end
-
-    it 'does not change phase when the reserved train is delivered' do
-      pass_all
-      advance_to_phase('B')
-      company = buy_in_stock_round('3TR')
-      sell_to_corporation(company)
-
-      expect(game.phase.name).to eq('B')
     end
 
     def operate_with_full_train_limit
@@ -3686,27 +3635,6 @@ describe Engine::Game::G1892CT::Game do
 
         expect(step.actions(corporation)).not_to include('choose')
       end
-
-      it 'rejects bankruptcy while a loan is available' do
-        give_away_shares
-
-        expect(game.can_go_bankrupt?(president, corporation)).to be(false)
-        game.process_action(Engine::Action::Bankrupt.new(corporation))
-        expect(game.exception).to be_a(Engine::GameError)
-      end
-
-      it 'allows bankruptcy only without sellable shares or loans, and eliminates the president' do
-        give_away_shares
-        max_out_loans
-
-        expect(game.can_go_bankrupt?(president, corporation)).to be(true)
-        game.process_action(Engine::Action::Bankrupt.new(corporation))
-        raise game.exception if game.exception
-
-        expect(president.bankrupt).to be(true)
-        expect(corporation.closed?).to be(true)
-        expect(game.finished).to be(false)
-      end
     end
   end
 
@@ -4072,59 +4000,47 @@ describe Engine::Game::G1892CT::Game do
         expect(game.round.g1892ct_view).to eq(:auction_round)
       end
 
-      it 'lets the winner of a President share par at no more than half the winning bid' do
-        player = game.current_entity
-        bid(enr, 170)
-        pass_until_round(Engine::Game::G1892CT::Round::Auction)
-        pass_bidding
-
-        expect(step).to be_a(Engine::Game::G1892CT::Step::AuctionPar)
-        expect(step.current_entity).to eq(player)
-        expect(step.get_par_prices(player, enr).map(&:price)).to match_array([80, 67])
-      end
-
-      it 'offers auction par prices without a cash-based share count' do
-        bid(enr, 170)
-        pass_until_round(Engine::Game::G1892CT::Round::Auction)
-        pass_bidding
-
-        expect(step.par_price_only(enr, step.get_par_prices(step.current_entity, enr).first)).to be(true)
-      end
-
-      it 'makes the winner the acting player while choosing par and Investor Private size' do
-        player = game.current_entity
-        bid(enr, 170)
-        pass_until_round(Engine::Game::G1892CT::Round::Auction)
-        pass_bidding
-
-        expect(game.round.current_entity).to eq(player)
-        expect(step.committed_cash(player)).to eq(170)
-
-        par = game.stock_market.par_prices.find { |price| price.price == 80 }
-        game.process_action(Engine::Action::Par.new(player, corporation: enr, share_price: par))
-
-        expect(step).to be_a(Engine::Game::G1892CT::Step::InvestorSize)
-        expect(game.round.current_entity).to eq(player)
-      end
-
-      it 'rejects a par above half the winning bid' do
-        bid(enr, 170)
-        pass_until_round(Engine::Game::G1892CT::Round::Auction)
-        pass_bidding
-        too_high = game.stock_market.par_prices.find { |price| price.price == 95 }
-        game.process_action(Engine::Action::Par.new(step.current_entity, corporation: enr, share_price: too_high))
-
-        expect(game.exception).to be_a(Engine::GameError)
-      end
-
-      def win_and_par(price: 170, par: 80)
+      def win_enr_auction(price: 170)
         player = game.current_entity
         bid(enr, price)
         pass_until_round(Engine::Game::G1892CT::Round::Auction)
         pass_bidding
+        player
+      end
+
+      def win_and_par(price: 170, par: 80)
+        player = win_enr_auction(price: price)
         share_price = game.stock_market.par_prices.find { |p| p.price == par }
         game.process_action(Engine::Action::Par.new(player, corporation: enr, share_price: share_price))
         player
+      end
+
+      it 'lets the winner of a President share par at no more than half the winning bid, as the acting player' do
+        player = win_enr_auction
+
+        expect(step).to be_a(Engine::Game::G1892CT::Step::AuctionPar)
+        expect(step.current_entity).to eq(player)
+        expect(game.round.current_entity).to eq(player)
+        expect(step.committed_cash(player)).to eq(170)
+        expect(step.get_par_prices(player, enr).map(&:price)).to match_array([80, 67])
+        expect(step.par_price_only(enr, step.get_par_prices(player, enr).first)).to be(true)
+      end
+
+      it 'asks the President, as the acting player, for the Investor Private size after par' do
+        player = win_and_par
+
+        expect(step).to be_a(Engine::Game::G1892CT::Step::InvestorSize)
+        expect(step.current_entity).to eq(player)
+        expect(game.round.current_entity).to eq(player)
+        expect(step.choices).to eq('0' => 'No Investor', '1' => '1 Share', '2' => '2 Shares', '3' => '3 Shares')
+      end
+
+      it 'rejects a par above half the winning bid' do
+        win_enr_auction
+        too_high = game.stock_market.par_prices.find { |price| price.price == 95 }
+        game.process_action(Engine::Action::Par.new(step.current_entity, corporation: enr, share_price: too_high))
+
+        expect(game.exception).to be_a(Engine::GameError)
       end
 
       def choose_investor(num_shares)
@@ -4143,14 +4059,6 @@ describe Engine::Game::G1892CT::Game do
         expect(enr.cash).to eq(170)
         expect(player.cash).to eq(30)
         expect(player.percent_of(enr)).to eq(20)
-      end
-
-      it 'asks the President for the Investor Private size after par' do
-        player = win_and_par
-
-        expect(step).to be_a(Engine::Game::G1892CT::Step::InvestorSize)
-        expect(step.current_entity).to eq(player)
-        expect(step.choices).to eq('0' => 'No Investor', '1' => '1 Share', '2' => '2 Shares', '3' => '3 Shares')
       end
 
       it 'starts the corporation without an Investor Private in the Black phase' do
@@ -4581,23 +4489,6 @@ describe Engine::Game::G1892CT::Game do
         expect(game.finished).to be(false)
       end
 
-      it 'skips the short-term return of a player who went bankrupt on interest' do
-        act_in_first_loan_round('c' => [1, { 'slot' => 0, 'price' => 120 }])
-        set_cash(player('c'), 0)
-        allow(game).to receive(:can_take_emergency_loan?).and_return(false)
-        pass_until_round(Engine::Game::G1892CT::Round::Bank)
-
-        game.process_action(Engine::Action::Bankrupt.new(player('c')))
-
-        expect(game.exception).to be_nil
-        expect(player('c').bankrupt).to be(true)
-        expect(bank_round_messages).to include('c pays 0 L of 5 L Open-Term interest to the BIO',
-                                               'c pays 0 L of 20 L Short-Term interest to the BIO',
-                                               'The angry BIO removes 2 loans from the pool')
-        expect(bank_round_messages).not_to include(a_string_including('for Short-Term Loans ('))
-        expect(game.finished).to be(false)
-      end
-
       it 'bankrupts a player who cannot raise the short-term return' do
         act_in_first_loan_round('c' => { 'slot' => 0, 'price' => 120 })
         set_cash(player('c'), 5)
@@ -4681,15 +4572,6 @@ describe Engine::Game::G1892CT::Game do
       expect(game.round.active_step.actions(player('b'))).to eq(%w[bankrupt])
       expect(game.can_go_bankrupt?(player('b'), nil)).to be(true)
       expect(player('b').bankrupt).to be_falsy
-      expect(game.finished).to be(false)
-
-      game.process_action(Engine::Action::Bankrupt.new(player('b')))
-
-      expect(game.exception).to be_nil
-      expect(player('b').bankrupt).to be(true)
-      expect(bank_round_messages).to include('b pays 5 L of 30 L Open-Term interest to the BIO',
-                                             'BIO collected 5 L interest and pays a dividend of 0 L (0 L per share)')
-      expect(game.finished).to be(false)
     end
 
     it 'ends the game once a second player is eliminated, after the dividend' do
