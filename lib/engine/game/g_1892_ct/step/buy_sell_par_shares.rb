@@ -128,14 +128,7 @@ module Engine
             target = action.company || action.corporation
             raise GameError, "#{target.name} cannot be placed in an auction slot" unless placeable?(entity, target)
 
-            min = min_bid(target)
-            raise GameError, "Initial bid must be at least #{@game.format_currency(min)}" if action.price < min
-            unless @game.valid_bid_amount?(action.price)
-              raise GameError, "Bids must be multiples of #{@game.format_currency(@game.bid_multiple)}"
-            end
-            if action.price > max_bid(entity, target)
-              raise GameError, "#{entity.name} cannot commit #{@game.format_currency(action.price)}"
-            end
+            @game.validate_bid!(entity, action.price, min_bid(target), max: max_bid(entity, target), bid_name: 'Initial bid')
 
             @game.place_auction_item!(action)
             track_action(action, target)
