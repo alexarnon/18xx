@@ -80,12 +80,7 @@ module Engine
             raise GameError, 'No such Short-Term Loan' unless slot
             raise GameError, "#{player.name} already has the high bid on this Short-Term Loan" if slot.bidder == player
 
-            min = @game.min_short_term_loan_bid(slot)
-            raise GameError, "Bid must be at least #{@game.format_currency(min)}" if price < min
-            unless @game.valid_bid_amount?(price)
-              raise GameError, "Bids must be multiples of #{@game.format_currency(@game.bid_multiple)}"
-            end
-
+            @game.validate_bid!(player, price, @game.min_short_term_loan_bid(slot))
             @game.bid_short_term_loan!(player, slot, price)
           end
 

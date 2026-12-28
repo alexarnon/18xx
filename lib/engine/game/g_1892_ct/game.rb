@@ -933,8 +933,10 @@ module Engine
           self.class::BID_MULTIPLE
         end
 
-        def valid_bid_amount?(price)
-          (price % bid_multiple).zero?
+        def validate_bid!(bidder, price, min, max: nil, bid_name: 'Bid')
+          raise GameError, "#{bid_name} must be at least #{format_currency(min)}" if price < min
+          raise GameError, "Bids must be multiples of #{format_currency(bid_multiple)}" unless (price % bid_multiple).zero?
+          raise GameError, "#{bidder.name} cannot commit #{format_currency(price)}" if max && price > max
         end
 
         def round_up_to_bid_multiple(amount)
