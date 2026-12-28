@@ -13,6 +13,7 @@ module Engine
         program_harzbahn_draft_pass
         program_share_pass
         program_close_pass
+        program_resign
         program_disable
       ].freeze
 
@@ -51,6 +52,10 @@ module Engine
 
       def process_program_close_pass(action)
         process_program_enable(action)
+      end
+
+      def process_program_resign(action)
+        @game.program_resignation!(action.entity, cancel: action.cancel)
       end
 
       def process_program_enable(action)
