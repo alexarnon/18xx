@@ -299,6 +299,7 @@ module Engine
         def setup
           @depot.remove_train(permanent_train)
           @reserved_train = nil
+          @oil_fields_hex = nil
           @auction_items = []
           @pending_presidents_shares = []
           @pending_investor_corporation = nil

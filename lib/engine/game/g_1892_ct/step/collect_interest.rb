@@ -49,7 +49,7 @@ module Engine
           end
 
           def needed_cash(_entity)
-            @owed
+            amount_owed
           end
 
           def available_cash(entity)
