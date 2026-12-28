@@ -240,6 +240,175 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'depot train removal' do
+    full_stock = {
+      '2T' => 5,
+      '3T' => 4,
+      '2+2' => 3,
+      '3+1' => 3,
+      '2D+2' => 2,
+      '2+2W' => 2,
+      '5T' => 2,
+      '4E' => 2,
+      '3D+3' => 20,
+    }.freeze
+
+    removals = {
+      'a full depot' => [{}, %w[3T 2+2]],
+      'the current rank down to its last train' => [{ '2T' => 1 }, %w[3T 2+2]],
+      'the current rank 3T' => [{ '2T' => 0 }, %w[2+2 3+1]],
+      'the current rank 2+2' => [{ '2T' => 0, '3T' => 0 }, %w[3+1 2D+2]],
+      'the current rank 3+1' => [{ '2T' => 0, '3T' => 0, '2+2' => 0 }, %w[2D+2 2+2W]],
+      'the current rank 2D+2' => [{ '2T' => 0, '3T' => 0, '2+2' => 0, '3+1' => 0 }, %w[2+2W 5T]],
+      'the current rank 2+2W' => [{ '2T' => 0, '3T' => 0, '2+2' => 0, '3+1' => 0, '2D+2' => 0 }, %w[5T 4E]],
+      'the current rank 5T, one rank before the I trains' =>
+        [{ '2T' => 0, '3T' => 0, '2+2' => 0, '3+1' => 0, '2D+2' => 0, '2+2W' => 0 }, %w[4E]],
+      'the current rank 4E, only I trains after it' =>
+        [{ '2T' => 0, '3T' => 0, '2+2' => 0, '3+1' => 0, '2D+2' => 0, '2+2W' => 0, '5T' => 0 }, []],
+      'only I trains left' =>
+        [{ '2T' => 0, '3T' => 0, '2+2' => 0, '3+1' => 0, '2D+2' => 0, '2+2W' => 0, '5T' => 0, '4E' => 0 }, []],
+      'the first rank down to its last train' => [{ '3T' => 1 }, %w[2+2 3+1]],
+      'the second rank down to its last train' => [{ '2+2' => 1 }, %w[3T 3+1]],
+      'both ranks down to their last train' => [{ '3T' => 1, '2+2' => 1 }, %w[3+1 2D+2]],
+      'a sold-out rank skipped' => [{ '2+2' => 0 }, %w[3T 3+1]],
+      'every rank but the last down to its last train' =>
+        [{ '3T' => 1, '2+2' => 1, '3+1' => 1, '2D+2' => 1, '2+2W' => 1, '5T' => 1 }, %w[4E]],
+      'every rank down to its last train' =>
+        [{ '3T' => 1, '2+2' => 1, '3+1' => 1, '2D+2' => 1, '2+2W' => 1, '5T' => 1, '4E' => 1 }, []],
+    }.freeze
+
+    def depot_counts
+      game.depot.upcoming.group_by(&:name).transform_values(&:size)
+    end
+
+    def reduce_depot_to(counts)
+      counts.each do |name, count|
+        trains = game.depot.upcoming.select { |train| train.name == name }
+        trains.first(trains.size - count).each { |train| game.depot.remove_train(train) }
+      end
+    end
+
+    def removed_trains
+      messages.grep(/is removed from the depot/).map { |message| message.split[1] }
+    end
+
+    def expected_counts(stock, removed)
+      counts = stock.reject { |_, count| count.zero? }
+      removed.each { |name| counts[name] -= 1 }
+      counts
+    end
+
+    context 'with the Nationalization removes trains rule' do
+      let(:game) { described_class.new(players, seed: 1, optional_rules: %i[nationalization_removes_trains]) }
+
+      removals.each do |depot, (changes, removed)|
+        it "removes #{removed.empty? ? 'no train' : removed.join(' and ')} with #{depot}" do
+          float_enr_and_dhr
+          reduce_depot_to(changes)
+          stock = full_stock.merge(changes)
+
+          eliminate(player('a'))
+
+          expect(removed_trains).to eq(removed)
+          expect(depot_counts).to eq(expected_counts(stock, removed))
+        end
+      end
+
+      it 'logs each removal with the trains of that rank left' do
+        float_enr_and_dhr
+
+        eliminate(player('a'))
+
+        expect(messages).to include('A 3T train is removed from the depot (3 left)',
+                                    'A 2+2 train is removed from the depot (2 left)')
+      end
+
+      it 'removes trains once per nationalized corporation, each after its nationalization' do
+        float_enr_and_dhr
+        dhr.owner = player('a')
+
+        eliminate(player('a'))
+
+        expect(removed_trains).to eq(%w[3T 2+2 3T 2+2])
+        expect(depot_counts).to eq(full_stock.merge('3T' => 2, '2+2' => 1))
+        enr_at = messages.index('ENR is nationalized at 67 L per share')
+        dhr_at = messages.index('DHR is nationalized at 67 L per share')
+        expect(messages[enr_at...dhr_at].grep(/is removed from the depot/).size).to eq(2)
+        expect(messages[dhr_at..].grep(/is removed from the depot/).size).to eq(2)
+      end
+
+      it 'removes no train when the eliminated player presides over no corporation' do
+        eliminate(player('a'))
+
+        expect(removed_trains).to be_empty
+        expect(depot_counts).to eq(full_stock)
+      end
+
+      it 'shifts to later ranks on each removal, down to the last train of each rank' do
+        3.times { game.remove_depot_trains! }
+
+        expect(removed_trains).to eq(%w[3T 2+2 3T 2+2 3T 3+1])
+        expect(depot_counts).to eq(full_stock.merge('3T' => 1, '2+2' => 1, '3+1' => 2))
+
+        5.times { game.remove_depot_trains! }
+
+        expect(depot_counts).to eq(full_stock.merge('3T' => 1, '2+2' => 1, '3+1' => 1, '2D+2' => 1, '2+2W' => 1,
+                                                    '5T' => 1, '4E' => 1))
+        expect(removed_trains.size).to eq(11)
+      end
+
+      it 'exempts the 2P and the I trains' do
+        expect(game.train_removal_exempt?(game.permanent_train)).to be(true)
+        expect(game.train_removal_exempt?(game.depot.upcoming.find { |train| train.name == '3D+3' })).to be(true)
+        expect(game.train_removal_exempt?(game.depot.upcoming.first)).to be(false)
+      end
+
+      it 'leaves the bank pool and the reserved train alone' do
+        float_enr_and_dhr
+        game.reserve_train!
+        reserved = game.instance_variable_get(:@reserved_train)
+        pool_train = game.depot.upcoming.find { |train| train.name == '2+2' }
+        game.depot.remove_train(pool_train)
+        game.depot.reclaim_train(pool_train)
+
+        eliminate(player('a'))
+
+        expect(game.depot.discarded).to include(pool_train)
+        expect(game.depot.upcoming).not_to include(reserved)
+        expect(depot_counts).to eq(full_stock.merge('3T' => 2, '2+2' => 1))
+      end
+
+      it 'does not change the phase' do
+        float_enr_and_dhr
+        reduce_depot_to('2T' => 0, '3T' => 0)
+        phase = game.phase.name
+
+        eliminate(player('a'))
+
+        expect(game.phase.name).to eq(phase)
+      end
+    end
+
+    context 'without the Nationalization removes trains rule' do
+      removals.each_key do |depot|
+        it "removes no train with #{depot}" do
+          float_enr_and_dhr
+          changes = removals[depot].first
+          reduce_depot_to(changes)
+
+          eliminate(player('a'))
+
+          expect(removed_trains).to be_empty
+          expect(depot_counts).to eq(full_stock.merge(changes).reject { |_, count| count.zero? })
+        end
+      end
+
+      it 'is off by default' do
+        expect(game.nationalization_removes_trains?).to be(false)
+      end
+    end
+  end
+
   describe 'liquidation' do
     before do
       float_enr_and_dhr
@@ -554,6 +723,35 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.exception).to be_a(Engine::GameError)
       expect(president.bankrupt).to be_falsy
+    end
+
+    it 'leaves the depot alone without the Nationalization removes trains rule' do
+      depot = game.depot.upcoming.size
+      game.process_action(Engine::Action::Bankrupt.new(enr))
+      raise game.exception if game.exception
+
+      expect(game.depot.upcoming.size).to eq(depot)
+    end
+
+    context 'with the Nationalization removes trains rule' do
+      let(:game) { described_class.new(players, seed: 1, optional_rules: %i[nationalization_removes_trains]) }
+
+      it 'removes the depot trains on bankruptcy, and the next corporation can still buy a train' do
+        depot = game.depot.upcoming.size
+        game.process_action(Engine::Action::Bankrupt.new(enr))
+        raise game.exception if game.exception
+
+        expect(game.depot.upcoming.size).to eq(depot - 2)
+        expect(messages).to include('A 3T train is removed from the depot (3 left)',
+                                    'A 2+2 train is removed from the depot (2 left)')
+        expect(game.current_entity).to eq(dhr)
+
+        pass_turn until game.round.active_step.is_a?(Engine::Game::G1892CT::Step::BuyTrain)
+        game.process_action(Engine::Action::BuyTrain.new(dhr, train: game.depot.upcoming.first, price: 80))
+        raise game.exception if game.exception
+
+        expect(dhr.trains.map(&:name)).to eq(%w[2T])
+      end
     end
   end
 
