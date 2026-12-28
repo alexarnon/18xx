@@ -2,6 +2,7 @@
 
 require_relative '../../../step/base'
 require_relative '../../../step/emergency_money'
+require_relative 'sellable_shares'
 
 module Engine
   module Game
@@ -9,6 +10,7 @@ module Engine
       module Step
         class CollectInterest < Engine::Step::Base
           include Engine::Step::EmergencyMoney
+          include SellableShares
 
           def setup
             players = @round.entities
@@ -95,12 +97,6 @@ module Engine
             return super unless bundle.corporation == @game.bio
 
             @game.share_pool.fit_in_bank?(bundle)
-          end
-
-          def can_sell_any?(player)
-            @game.corporations.any? do |corporation|
-              @game.bundles_for_corporation(player, corporation).any? { |bundle| can_sell?(player, bundle) }
-            end
           end
 
           def collect_interest!
