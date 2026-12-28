@@ -48,10 +48,9 @@ module Engine
 
         def resign_requested_players!
           @players.select { |player| resignation_requests[player] == @turn }.each do |player|
-            break if @finished
+            break if bankruptcy_limit_reached?
 
             eliminate_player!(player, resigned: true)
-            end_game!(:bankrupt) if bankruptcy_limit_reached?
           end
         end
 
