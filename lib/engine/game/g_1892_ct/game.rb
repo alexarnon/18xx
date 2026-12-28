@@ -225,7 +225,6 @@ module Engine
         GAME_END_CHECK = { bankrupt: :immediate, final_phase: :one_more_full_or_set }.freeze
         BANKRUPTCY_ENDS_GAME_AFTER = :all_but_one
         CLOSED_CORP_TOKENS_REMOVED = false
-        ELIMINATION_KEPT_PRIVATES = %w[ATCo CTCo BTLC DT&E PhSN 2PT SD&O Mt&B DALi ANCo].freeze
         GAME_END_DESCRIPTION_REASON_MAP_TEXT = Base::GAME_END_DESCRIPTION_REASON_MAP_TEXT.merge(
           final_phase: 'First I train was purchased',
         ).freeze
@@ -239,11 +238,8 @@ module Engine
         TRAIN_REMOVAL_SKIPPED_RANKS = 1
         TRAIN_REMOVAL_COUNT = 2
         TRAIN_RESERVE_COMPANY = '3TR'
-        CITY_PRIVATE_HEXES = { 'CTCo' => 'D25', 'BTLC' => 'M12', 'DT&E' => 'P13' }.freeze
         CITY_PRIVATE_BONUS = 10
 
-        PURCHASE_BUILD_REFUNDS = { 'CdCS' => 50, 'DLEg' => 50, 'SSSC' => 0 }.freeze
-        FIXED_PURCHASE_BUILDS = { 'DLEg' => { hex: 'G24', tile: 'CTS2', rotation: 5 } }.freeze
         OIL_FIELDS_COMPANY = 'SSSC'
         OIL_FIELDS_LOGO = '/logos/1892CT/oil-derrick.svg'
         OIL_BONUS_HEXES = %w[B21 D25 F23 M18 L15 P13 N9 N17].freeze
@@ -397,7 +393,7 @@ module Engine
         def after_buy_company(player, company, price)
           super
           reserve_train! if company == train_reserve_company && !@reserved_train
-          build_fixed_purchase_tile!(company) if self.class::FIXED_PURCHASE_BUILDS.include?(company.id)
+          build_fixed_purchase_tile!(company) if company.meta[:fixed_purchase_build]
         end
 
         def after_sell_company(buyer, company, _price, _seller)
@@ -474,16 +470,12 @@ module Engine
                   "for #{corporation.name}"
         end
 
-        def city_private_hexes
-          self.class::CITY_PRIVATE_HEXES
-        end
-
         def city_private_bonus
           self.class::CITY_PRIVATE_BONUS
         end
 
         def purchase_build_company?(company)
-          self.class::PURCHASE_BUILD_REFUNDS.include?(company.id)
+          company.meta.include?(:purchase_build_refund)
         end
 
         def pending_purchase_build_company
@@ -525,7 +517,7 @@ module Engine
         end
 
         def build_fixed_purchase_tile!(company)
-          bridge = self.class::FIXED_PURCHASE_BUILDS[company.id]
+          bridge = company.meta[:fixed_purchase_build]
           hex = hex_by_id(bridge[:hex])
           tile = tiles.find { |t| t.name == bridge[:tile] }
           tile.rotate!(bridge[:rotation])
@@ -545,7 +537,7 @@ module Engine
 
         def refund_purchase_build!(company)
           owner = company.owner
-          refund = self.class::PURCHASE_BUILD_REFUNDS[company.id]
+          refund = company.meta[:purchase_build_refund]
           return unless refund.positive?
 
           @bank.spend(refund, owner)
@@ -562,9 +554,10 @@ module Engine
         end
 
         def pay_city_privates!(routes)
-          city_private_hexes.each do |sym, hex_id|
-            company = company_by_id(sym)
-            owner = company&.owner
+          companies.each do |company|
+            next unless (hex_id = company.meta[:city_private_hex])
+
+            owner = company.owner
             next if !owner || owner == @bank || company.closed?
 
             trains = routes.count { |route| route.stops.any? { |stop| stop.hex.id == hex_id } }
@@ -1526,7 +1519,7 @@ module Engine
         end
 
         def kept_on_elimination?(company)
-          investor?(company) || self.class::ELIMINATION_KEPT_PRIVATES.include?(company.id)
+          investor?(company) || company.meta[:kept_on_elimination]
         end
 
         def liquidate_eliminated_company!(player, company)
