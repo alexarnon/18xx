@@ -2,24 +2,17 @@
 
 require 'spec_helper'
 require 'view/game/titles/g_1892_ct/banque_imperiale_ottomane'
+require_relative 'helpers'
 
 describe View::Game::G1892CT::BanqueImperialeOttomane do
+  include G1892CTViewSpecHelpers
+
   let(:game) { Engine::Game::G1892CT::Game.new(%w[Alice Bob Carol], seed: 1) }
   let(:bio) { game.bio }
   let(:component) { described_class.new(nil, corporation: bio, game: game) }
 
-  def strings(node, found = [])
-    case node
-    when String
-      found << node
-    when Array
-      node.each { |part| strings(part, found) }
-    end
-    found
-  end
-
   before do
-    allow(component).to receive(:h) { |tag, props = {}, children = nil| [tag, props, children] }
+    render_nodes_as_arrays(component)
     %i[render_title render_shares render_loans].each do |section|
       allow(component).to receive(section).and_return(section.to_s)
     end

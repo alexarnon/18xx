@@ -2,31 +2,20 @@
 
 require 'spec_helper'
 require 'view/game/corporation'
+require_relative 'helpers'
 
 describe View::Game::Corporation do
+  include G1892CTViewSpecHelpers
+
   let(:game) { Engine::Game::G1892CT::Game.new(%w[Alice Bob Carol], seed: 1) }
   let(:corporation) { game.corporation_by_id('ENR') }
   let(:component) { described_class.new(nil, corporation: corporation, game: game) }
 
-  def strings(node, found = [])
-    case node
-    when String
-      found << node
-    when Array
-      node.each { |part| strings(part, found) }
-    end
-    found
-  end
-
   before do
-    game.players.size.times { game.process_action(Engine::Action::Pass.new(game.current_entity)) }
-    share_price = game.stock_market.par_prices.find { |price| price.price == 67 }
-    game.process_action(Engine::Action::Bid.new(game.current_entity, corporation: corporation, price: 140))
-    game.close_auctions!
-    game.start_corporation!(game.pending_presidents_shares.first, share_price)
-    game.start_investor!(corporation, 0)
+    pass_all
+    start_in_stock_round(corporation)
 
-    allow(component).to receive(:h) { |tag, props = {}, children = nil| [tag, props, children] }
+    render_nodes_as_arrays(component)
   end
 
   it 'lists the reserved shares in the share table' do
