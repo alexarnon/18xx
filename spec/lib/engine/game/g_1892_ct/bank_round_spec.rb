@@ -338,6 +338,8 @@ describe Engine::Game::G1892CT::Game do
       expect(game.current_entity).to eq(player('b'))
       expect(game.round.actions_for(player('b'))).to include('sell_shares', 'choose')
       expect(bank_round_messages).to include('b must raise 25 L by selling shares or taking loans')
+      expect(step.player_status(player('b')))
+        .to eq('b owes 30 L interest and has 5 L, and must sell shares or take loans to pay it.')
 
       choose('loan')
 
@@ -391,6 +393,8 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.current_entity).to eq(player('b'))
       expect(game.round.active_step.actions(player('b'))).to eq(%w[bankrupt])
+      expect(game.round.active_step.player_status(player('b')))
+        .to eq('b owes 30 L interest and has 5 L, but cannot sell shares or take loans to pay it.')
       expect(game.can_go_bankrupt?(player('b'), nil)).to be(true)
       expect(player('b').bankrupt).to be_falsy
     end
@@ -447,6 +451,7 @@ describe Engine::Game::G1892CT::Game do
       expect(game.current_entity).to eq(player('b'))
       expect(game.round.actions_for(player('b'))).to include('sell_shares', 'choose', 'pass')
       expect(step.choices.keys).to eq(%w[1 2])
+      expect(step.player_status(player('b'))).to eq('b holds 3 loans and has 242 L')
 
       choose(2)
 

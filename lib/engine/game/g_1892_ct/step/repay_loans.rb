@@ -19,6 +19,11 @@ module Engine
             'Repay Loans'
           end
 
+          def player_status(player)
+            "#{player.name} holds #{player.loans.size} loan#{player.loans.size == 1 ? '' : 's'} "\
+              "and has #{@game.format_currency(player.cash)}"
+          end
+
           def pass_description
             @turn_acted ? 'Done (Repay Loans)' : 'Pass (Repay Loans)'
           end
