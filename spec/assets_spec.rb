@@ -1062,7 +1062,7 @@ describe 'Assets' do
       end
 
       it 'renders the loan round with the players, bank and stock round offerings' do
-        expect(game.round.g1892ct_view).to eq(:loan_round)
+        expect(game.round).to be_a(Engine::Game::G1892CT::Round::Loan)
 
         expect(render_game).to include(
           'Take loans', 'class="players"', 'Banque Imperiale Ottomane', 'Prime Rate', 'The Bank', 'ENR',
