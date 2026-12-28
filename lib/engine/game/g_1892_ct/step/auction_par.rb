@@ -1,29 +1,19 @@
 # frozen_string_literal: true
 
 require_relative '../../../step/base'
-require_relative '../../../step/auctioner'
+require_relative 'item_auction'
 
 module Engine
   module Game
     module G1892CT
       module Step
         class AuctionPar < Engine::Step::Base
-          include Engine::Step::Auctioner
+          include ItemAuction
 
           ACTIONS = %w[par].freeze
 
           def setup
             setup_auction
-          end
-
-          def available
-            []
-          end
-
-          def auctioning; end
-
-          def committed_cash(player, _show_hidden = false)
-            @game.committed_cash(player)
           end
 
           def description

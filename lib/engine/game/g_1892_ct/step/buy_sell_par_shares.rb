@@ -2,12 +2,15 @@
 
 require_relative '../../../step/buy_sell_par_shares'
 require_relative '../../../action/bid'
+require_relative 'item_bidding'
 
 module Engine
   module Game
     module G1892CT
       module Step
         class BuySellParShares < Engine::Step::BuySellParShares
+          include ItemBidding
+
           PURCHASE_ACTIONS = (Engine::Step::BuySellParShares::PURCHASE_ACTIONS + [Action::Bid]).freeze
 
           def actions(entity)
@@ -59,10 +62,6 @@ module Engine
             corporation != @game.bio && super
           end
 
-          def committed_cash(player, _show_hidden = false)
-            @game.committed_cash(player)
-          end
-
           def can_ipo_any?(_entity)
             false
           end
@@ -105,10 +104,6 @@ module Engine
 
           def bids
             {}
-          end
-
-          def min_increment
-            @game.bid_multiple
           end
 
           def min_bid(target)
