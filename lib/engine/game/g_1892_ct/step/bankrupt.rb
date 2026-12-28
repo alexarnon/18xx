@@ -12,7 +12,7 @@ module Engine
             player = corporation.owner
             raise GameError, "#{player.name} cannot go bankrupt" unless @game.can_go_bankrupt?(player, corporation)
 
-            @game.eliminate_player!(player)
+            @round.hold_next_entity { @game.eliminate_player!(player) }
           end
         end
       end
