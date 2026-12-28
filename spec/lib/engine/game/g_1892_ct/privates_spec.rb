@@ -793,6 +793,27 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
+  describe 'city privates' do
+    def routes_through(*hex_lists)
+      hex_lists.map { |hex_ids| double(stops: hex_ids.map { |hex_id| double(hex: game.hex_by_id(hex_id)) }) }
+    end
+
+    { 'CTCo' => 'D25', 'BTLC' => 'M12', 'DT&E' => 'P13' }.each do |sym, hex_id|
+      it "pays the owner of #{sym} 10 per train taking revenue from #{hex_id}" do
+        company = give_company(game.company_by_id(sym), player('a'))
+        routes = routes_through([hex_id], [hex_id, 'B21'], ['B21'])
+
+        expect { game.pay_city_privates!(routes) }.to change(player('a'), :cash).by(20)
+        expect(messages.last).to eq("a receives 20 L from #{company.name} " \
+                                    "(2 trains from #{game.hex_by_id(hex_id).location_name})")
+      end
+    end
+
+    it 'pays nothing while the bank holds the private' do
+      expect { game.pay_city_privates!(routes_through(['D25'])) }.not_to change(game.bank, :cash)
+    end
+  end
+
   describe 'private sales' do
     let(:seller) { game.players.last }
     let(:corporation) { game.corporation_by_id('ENR') }
