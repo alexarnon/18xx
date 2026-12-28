@@ -146,15 +146,23 @@ describe Engine::Game::G1892CT::Game do
       expect(game.finished).to be(false)
     end
 
-    it 'ends the game when one player is left' do
+    it 'ends the game after the BIO dividend of the Bank Round when one player is left' do
+      take_loans_until_stock_round('c' => 2)
       resign!('a')
       resign!('b')
       resign!('c')
 
       pass_until_turn(2)
 
+      start = messages.index('-- Bank Round 1 --')
+      dividend = messages.index { |message| message.start_with?('BIO collected') }
       expect(game.finished).to be(true)
+      expect(game.game_end_reason).to eq(:bankrupt)
+      expect(game.round).to be_a(bank_round)
       expect(messages.grep(/resigns and is eliminated/).size).to eq(2)
+      expect(messages[start..]).to include('c pays 14 L interest to the BIO')
+      expect(dividend).to be > start
+      expect(messages.index { |message| message.start_with?('-- Game over') }).to be > dividend
       expect(player('c').bankrupt).to be_falsey
       expect(game.result.keys.first).to eq(player('c').id)
     end

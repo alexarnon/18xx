@@ -626,6 +626,18 @@ describe Engine::Game::G1892CT::Game do
       president.spend(president.cash, game.bank)
     end
 
+    def play_until_finished
+      until game.finished
+        entity = game.current_entity
+        train = game.depot.upcoming.first
+        if game.round.active_step.is_a?(Engine::Game::G1892CT::Step::BuyTrain) && entity.trains.empty?
+          process!(Engine::Action::BuyTrain.new(entity, train: train, price: train.price))
+        else
+          pass_turn
+        end
+      end
+    end
+
     before { reach_emergency_train_purchase }
 
     it 'eliminates the president, charges the Open-Term interest, and the game goes on' do
@@ -663,6 +675,70 @@ describe Engine::Game::G1892CT::Game do
       raise game.exception if game.exception
 
       expect(game.depot.upcoming.size).to eq(depot)
+    end
+
+    it 'plays out the OR set and the Bank Round after the second-to-last elimination' do
+      eliminate(player('c'))
+      game.process_action(Engine::Action::Bankrupt.new(enr))
+      raise game.exception if game.exception
+
+      expect(game.finished).to be(false)
+      expect(game.current_entity).to eq(dhr)
+      expect(game.game_ending_description).to eq('Bankruptcy : Game ends after the BIO dividend of BR 1')
+
+      allow(game).to receive(:must_buy_train?).and_call_original
+      play_until_finished
+
+      operating = messages_since('-- Operating Round 1.2')
+      expect(operating.first).to eq('-- Operating Round 1.2 (of 2) --')
+      expect(operating).to include('-- Bank Round 1 --', 'BIO collected 0 L interest and pays a dividend of 0 L (0 L per share)')
+      expect(operating.last).to start_with('-- Game over')
+      expect(game.game_end_reason).to eq(:bankrupt)
+      expect(game.round).to be_a(Engine::Game::G1892CT::Round::Bank)
+      expect(game.result.keys).to eq([player('b'), player('a'), player('c')].map(&:id))
+      expect(game.result.values.drop(1)).to eq([-200_000, -300_000])
+    end
+
+    context 'with the last running Corp' do
+      def reach_emergency_train_purchase
+        pass_all
+        game.players.each { |p| game.bank.spend(500, p) }
+        start_in_stock_round(enr)
+        pass_turn until game.round.active_step.is_a?(Engine::Game::G1892CT::Step::BuyTrain)
+        allow(game).to receive(:must_buy_train?).and_return(true)
+
+        enr.spend(enr.cash, game.bank)
+        game.take_loans!(president, game.player_loan_limit)
+        president.spend(president.cash, game.bank)
+      end
+
+      it 'ends the Operating Round when it closes during its run and skips the next one' do
+        game.process_action(Engine::Action::Bankrupt.new(enr))
+        raise game.exception if game.exception
+
+        expect(enr.closed?).to be(true)
+        expect(game.finished).to be(false)
+        expect(game.round).to be_a(Engine::Game::G1892CT::Round::Loan)
+        expect(messages_since('-- Operating Round 1.2'))
+          .to include('No public corporations => Operating Round 1.2 (of 2) is skipped', '-- Bank Round 1 --')
+        expect(game.remaining_players.map(&:name)).to eq(%w[b c])
+      end
+
+      it 'ends the game after the BIO dividend when no player is left' do
+        eliminate(player('b'))
+        eliminate(player('c'))
+        game.process_action(Engine::Action::Bankrupt.new(enr))
+        raise game.exception if game.exception
+
+        after = messages_since('-- Operating Round 1.2')
+        expect(after).to include('No public corporations => Operating Round 1.2 (of 2) is skipped')
+        expect(after.index { |message| message.start_with?('BIO collected') }).to be < after.size - 1
+        expect(after.last).to start_with('-- Game over')
+        expect(game.finished).to be(true)
+        expect(game.game_end_reason).to eq(:bankrupt)
+        expect(game.remaining_players).to be_empty
+        expect(game.result).to eq(player('a').id => -100_000, player('c').id => -200_000, player('b').id => -300_000)
+      end
     end
 
     context 'with the Nationalization removes trains rule' do
@@ -781,7 +857,7 @@ describe Engine::Game::G1892CT::Game do
       expect(seen).not_to include(player('b'))
     end
 
-    it 'ends the game at once when only one player is left' do
+    it 'ends the game after the next BIO dividend when only one player is left' do
       pass_all
       eliminate(player('b'))
       expect(game.game_ending_description).to be_nil
@@ -792,9 +868,20 @@ describe Engine::Game::G1892CT::Game do
       eliminate(player('c'))
       pass_turn
 
+      dividend = messages.index { |message| message.start_with?('BIO collected') }
       expect(game.finished).to be(true)
       expect(game.game_end_reason).to eq(:bankrupt)
+      expect(game.round).to be_a(Engine::Game::G1892CT::Round::Bank)
+      expect(messages.index { |message| message.start_with?('-- Game over') }).to be > dividend
       expect(game.result.keys).to eq([player('a').id, player('c').id, player('b').id])
+    end
+
+    it 'scores each eliminated player by the number of players left after the elimination' do
+      pass_all
+      eliminate(player('b'))
+      eliminate(player('c'))
+
+      expect(game.elimination_scores).to eq(player('b') => -300_000, player('c') => -200_000)
     end
 
     context 'with four players' do
@@ -807,7 +894,7 @@ describe Engine::Game::G1892CT::Game do
         game.bank.spend(100, player('b'))
 
         expect(game.result.keys).to eq([player('b'), player('a'), player('d'), player('c')].map(&:id))
-        expect(game.result.values.last(2)).to eq([0, 0])
+        expect(game.result.values.last(2)).to eq([-300_000, -400_000])
       end
 
       it 'scores survivors as their value minus their Open-Term Loans' do

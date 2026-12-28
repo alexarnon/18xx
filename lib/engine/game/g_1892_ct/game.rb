@@ -230,7 +230,8 @@ module Engine
 
         SELL_BUY_ORDER = :sell_buy
 
-        GAME_END_CHECK = { bankrupt: :immediate, final_phase: :one_more_full_or_set }.freeze
+        GAME_END_CHECK = { bankrupt: :full_or, final_phase: :one_more_full_or_set }.freeze
+        ELIMINATION_SCORE_STEP = 100_000
         BANKRUPTCY_ENDS_GAME_AFTER = :all_but_one
         CLOSED_CORP_TOKENS_REMOVED = false
         GAME_END_DESCRIPTION_REASON_MAP_TEXT = Base::GAME_END_DESCRIPTION_REASON_MAP_TEXT.merge(
@@ -1161,13 +1162,16 @@ module Engine
         end
 
         def end_final_bank_round!
+          return end_game!(:bankrupt) if bankruptcy_limit_reached?
+
           reason, = game_end_check
           end_game!(reason) if reason && @turn == @final_turn
         end
 
         def result
           survivors = remaining_players.each_with_index.sort_by { |player, index| [-player_value(player), index] }
-          (survivors.map(&:first) + eliminated_players.reverse).to_h { |player| [player.id, player_value(player)] }
+          survivors.to_h { |player, _index| [player.id, player_value(player)] }
+            .merge(eliminated_players.reverse.to_h { |player| [player.id, elimination_scores[player]] })
         end
 
         def repay_loans!(player, count)
@@ -1384,13 +1388,13 @@ module Engine
         end
 
         def game_ending_description
-          reason = @finished ? @game_end_reason : game_end_check&.first
+          reason, after = @finished ? @game_end_reason : game_end_check
           return unless reason
 
           text = self.class::GAME_END_DESCRIPTION_REASON_MAP_TEXT[reason]
           return text if @finished
 
-          "#{text} : Game ends after the BIO dividend of BR #{@final_turn}"
+          "#{text} : Game ends after the BIO dividend of BR #{after == :full_or ? @turn : @final_turn}"
         end
 
         def bank_round
@@ -1433,6 +1437,16 @@ module Engine
                 new_bank_round
               end
             end
+        end
+
+        def new_operating_round(round_num = 1)
+          round = super
+          log_skipped_operating_round(round_num) if round.entities.empty?
+          round
+        end
+
+        def log_skipped_operating_round(round_num)
+          @log << "No public corporations => #{round_description(self.class::OPERATING_ROUND_NAME, round_num)} is skipped"
         end
 
         def operating_round(round_num)
