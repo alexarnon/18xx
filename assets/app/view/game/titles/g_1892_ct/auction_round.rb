@@ -26,10 +26,7 @@ module View
           return [] unless @current_entity&.player?
 
           props = { style: { display: 'inline-block', verticalAlign: 'top' } }
-          sellable = @game.corporations.select do |corporation|
-            corporation.ipoed && !@game.sellable_bundles(@current_entity, corporation).empty?
-          end
-          sellable.map do |corporation|
+          @step.sellable_corporations(@current_entity).map do |corporation|
             h(:div, props, [
               h(Corporation, corporation: corporation),
               h(SellShares, player: @current_entity, corporation: corporation),
