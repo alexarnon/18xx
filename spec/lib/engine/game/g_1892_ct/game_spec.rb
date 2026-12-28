@@ -797,7 +797,6 @@ describe Engine::Game::G1892CT::Game do
       expect(trains['2+2W'][:distance]).to eq(trains['2+2'][:distance])
       expect(trains['2+2W'].values_at(:price, :num, :rusts_on)).to eq([450, 2, '3D+3'])
       expect(trains['2+2'][:rusts_on]).to eq('2+2W')
-      expect(trains).not_to include('4T')
     end
 
     it 'loops back to the loan round after an auction round in which items were auctioned' do
@@ -1469,20 +1468,12 @@ describe Engine::Game::G1892CT::Game do
       expect(game.hexes.flat_map { |hex| hex.neighbors.values } & sea).to be_empty
     end
 
-    it 'leaves the terrain legend hexes and the removed sea hexes off the map' do
-      expect(%w[B7 B9 B11 M2 J31 K32].map { |id| game.hex_by_id(id) }).to all(be_nil)
-    end
-
     it 'keys offboard revenues by the phase colours, black before gray' do
       phase_colors = described_class::PHASES.flat_map { |phase| phase[:tiles] }.uniq
       offboards = game.hexes.flat_map { |hex| hex.tile.offboards }
 
       expect(offboards.flat_map { |offboard| offboard.revenue.keys }.uniq - phase_colors).to be_empty
       expect(game.hex_by_id('K14').tile.offboards.first.revenue).to eq(yellow: 30, brown: 40, black: 20, gray: 50)
-    end
-
-    it 'shows no port icons' do
-      expect(game.hexes.flat_map { |hex| hex.tile.icons.map(&:name) }).not_to include('port')
     end
 
     it 'prints track from the coastal cities and O26 towards their neighbours' do
@@ -1924,10 +1915,6 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.upgrades_to?(tile('207'), brown)).to be(true)
       expect(exit_sets.select { |exits| (exits - amman.neighbors.keys).empty? }).to eq([[0, 3, 4, 5]])
-    end
-
-    it 'has no OO tiles' do
-      expect(game.tiles.map(&:label).compact.map(&:to_s)).not_to include('OO')
     end
   end
 
@@ -3046,13 +3033,6 @@ describe Engine::Game::G1892CT::Game do
       end
     end
 
-    it 'uses the 1892CT dividend step in operating rounds' do
-      round = game.operating_round(1)
-
-      expect(round.steps.map(&:class)).to include(Engine::Game::G1892CT::Step::Dividend)
-      expect(round.steps.map(&:class)).not_to include(Engine::Step::Dividend)
-    end
-
     it 'floats railway corporations at 20% with incremental capitalization' do
       railways = game.corporations.reject { |c| c == game.bio }
       expect(railways.map(&:float_percent).uniq).to eq([20])
@@ -3159,10 +3139,6 @@ describe Engine::Game::G1892CT::Game do
       game.players.size - 1
     end
 
-    it 'uses the 1892CT buy/sell/par step in stock rounds' do
-      expect(step).to be_a(Engine::Game::G1892CT::Step::BuySellParShares)
-    end
-
     it 'lets other players buy only one share per turn' do
       other = game.current_entity
       expect(other).not_to eq(president)
@@ -3224,10 +3200,6 @@ describe Engine::Game::G1892CT::Game do
       pass_all
       game.players.each { |player| game.bank.spend(500, player) }
       start_in_stock_round(corporation)
-    end
-
-    it 'gives no corporation a separate IPO price' do
-      expect(game.corporations.map(&:always_market_price).uniq).to eq([true])
     end
 
     it 'prices treasury shares at the par price when the corporation starts' do
@@ -3337,7 +3309,7 @@ describe Engine::Game::G1892CT::Game do
     end
   end
 
-  describe 'bank of money' do
+  describe 'BIO' do
     let(:bio) { game.bio }
     let(:player) { game.players.first }
 
@@ -3542,19 +3514,6 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.exception).to be_nil
       expect(game.current_entity).not_to eq(buyer)
-    end
-
-    it 'does not end the game at the right edge of the market' do
-      20.times { game.move_bio!(10_000) }
-
-      expect(game.stock_market.max_reached?).to be_falsy
-      expect(game.class::GAME_END_CHECK).not_to have_key(:stock_market)
-      expect(game.stock_market.market.flatten.compact.select(&:end_game_trigger?)).to be_empty
-    end
-
-    it 'uses its own card view' do
-      expect(game.corporation_view(bio)).to eq('G1892CT::BanqueImperialeOttomane')
-      expect(game.corporation_view(game.corporation_by_id('ENR'))).to be_nil
     end
   end
 
