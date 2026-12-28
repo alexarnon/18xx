@@ -427,7 +427,7 @@ describe Engine::Game::G1892CT::Game do
     end
 
     it 'keeps every listed private and closes all the others' do
-      kept = described_class::ELIMINATION_KEPT_PRIVATES
+      kept = %w[ATCo CTCo BTLC DT&E PhSN 2PT SD&O Mt&B DALi ANCo]
       privates = game.companies.reject { |company| game.investor?(company) || company.owner&.corporation? }
       privates.each { |company| give_company(company, player('a')) }
 
