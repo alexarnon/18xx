@@ -1450,7 +1450,7 @@ module Engine
         end
 
         def operating_round(round_num)
-          Engine::Round::Operating.new(self, [
+          G1892CT::Round::Operating.new(self, [
             G1892CT::Step::Bankrupt,
             Engine::Step::BuyCompany,
             Engine::Step::DiscardTrain,
