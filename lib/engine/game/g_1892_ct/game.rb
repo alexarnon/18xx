@@ -1925,23 +1925,13 @@ module Engine
         end
 
         def game_ending_description
-          reason = game_ending_reason
+          reason = @finished ? @game_end_reason : game_end_check&.first
           return unless reason
 
           text = self.class::GAME_END_DESCRIPTION_REASON_MAP_TEXT[reason]
           return text if @finished
 
-          "#{text} : #{game_ending_after_text(reason)}"
-        end
-
-        def game_ending_reason
-          return @game_end_reason if @finished
-
-          game_end_check&.first
-        end
-
-        def game_ending_after_text(_reason)
-          "Game ends after the BIO dividend of BR #{@final_turn}"
+          "#{text} : Game ends after the BIO dividend of BR #{@final_turn}"
         end
 
         def bank_round
