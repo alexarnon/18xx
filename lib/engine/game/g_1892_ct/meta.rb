@@ -20,6 +20,8 @@ module Engine
           'Tester Rules [PDF]' => 'https://alexarnon.github.io/1892CT-docs/downloads/1892CT_TESTER_RULES.pdf',
           'Full Rules' => 'https://alexarnon.github.io/1892CT-docs/rules/',
           'Full Rules [PDF]' => 'https://alexarnon.github.io/1892CT-docs/downloads/1892CT_RULES.pdf',
+          'Map' => '/map/1892CT',
+          'Tiles' => '/tiles/1892CT/all',
         }.freeze
         GAME_TITLE = '1892CT'
 
@@ -28,22 +30,22 @@ module Engine
         OPTIONAL_RULES = [
           {
             sym: :core_only,
-            short_name: 'Privates: Core only',
+            short_name: 'Variant: Core only',
             desc: 'Only the Core privates are in play (CTCo, BTLC, SCMC, DT&E, CdCS, DLEg, SSSC)',
           },
           {
             sym: :core_optional_1,
-            short_name: 'Privates: Core + Optional 1',
+            short_name: 'Variant: Core + Optional 1',
             desc: 'Core privates plus Optional 1 (ATCo, 2PT, SD&O, Mt&B, 3TR)',
           },
           {
             sym: :core_optional_2,
-            short_name: 'Privates: Core + Optional 2',
+            short_name: 'Variant: Core + Optional 2',
             desc: 'Core privates plus Optional 2 (PhSN, DALi, ANCo)',
           },
           {
             sym: :core_random,
-            short_name: 'Privates: Core + random Optionals',
+            short_name: 'Variant: Core + random Optionals',
             desc: 'Core privates plus 3 random Optional 1 privates and 2 random Optional 2 privates',
           },
           {
