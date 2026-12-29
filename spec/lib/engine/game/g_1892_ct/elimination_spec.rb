@@ -149,7 +149,7 @@ describe Engine::Game::G1892CT::Game do
         expect(investor.closed?).to be(true)
       end
 
-      it 'pays nothing when the eliminated player owns it, and does not sell it to the Bank' do
+      it 'pays N x CMV to the eliminated player who owns it, and does not sell it to the Bank' do
         give_company(investor, player('a'))
         set_cash(player('a'), 0)
 
@@ -157,8 +157,8 @@ describe Engine::Game::G1892CT::Game do
 
         expect(investor.closed?).to be(true)
         expect(investor.owner).not_to eq(game.bank)
+        expect(messages).to include("a receives 134 L for 2 shares of #{investor.name}")
         expect(messages).not_to include(a_string_including("#{investor.name} goes to"))
-        expect(messages).not_to include(a_string_including("for 2 shares of #{investor.name}"))
       end
 
       it 'pays nothing when the Bank owns it' do

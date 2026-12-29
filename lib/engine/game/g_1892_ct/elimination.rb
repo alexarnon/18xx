@@ -50,7 +50,7 @@ module Engine
 
             pay_nationalized_holder!(holder, holder.num_shares_of(corporation), price, corporation.name)
           end
-          nationalize_investor!(corporation, player, price)
+          nationalize_investor!(corporation, price)
           remove_destination_icons!(corporation)
           remove_nationalized_trains!(corporation)
           close_corporation(corporation)
@@ -85,14 +85,12 @@ module Engine
           @log << "A #{train.name} train is removed from the depot (#{rank.size - 1} left)"
         end
 
-        def nationalize_investor!(corporation, player, price)
+        def nationalize_investor!(corporation, price)
           company = investor_company(corporation)
           return if !company || company.closed?
 
           owner = company.owner
-          if owner && owner != @bank && owner != player
-            pay_nationalized_holder!(owner, company.num_shares_of(corporation), price, company.name)
-          end
+          pay_nationalized_holder!(owner, company.num_shares_of(corporation), price, company.name) if owner && owner != @bank
           company.close!
           @log << "#{company.name} closes"
         end
