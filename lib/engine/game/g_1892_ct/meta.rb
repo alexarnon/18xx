@@ -13,10 +13,13 @@ module Engine
 
         GAME_DESIGNER = 'AA'
         GAME_LOCATION = 'Levant & Egypt'
+        GAME_INFO_URL = 'https://alexarnon.github.io/1892CT-docs/'
         GAME_RULES_URL = {
-          'Tester Rules [MD]' => 'https://codeberg.org/alexarnon/1892CT/raw/branch/master/resources/docs/1892CT_TESTER_RULES.md',
-          'Tester Rules [PDF]' => 'https://codeberg.org/alexarnon/1892CT/raw/branch/master/resources/docs/1892CT_TESTER_RULES.pdf',
-          'Full Rules [PDF, probably outdated]' => 'https://codeberg.org/alexarnon/1892CT/raw/branch/master/resources/docs/1892CT-rules-tmp-15.pdf',
+          'Summary' => 'https://alexarnon.github.io/1892CT-docs/summary/',
+          'Tester Rules' => 'https://alexarnon.github.io/1892CT-docs/tester-rules/',
+          'Tester Rules [PDF]' => 'https://alexarnon.github.io/1892CT-docs/downloads/1892CT_TESTER_RULES.pdf',
+          'Full Rules' => 'https://alexarnon.github.io/1892CT-docs/rules/',
+          'Full Rules [PDF]' => 'https://alexarnon.github.io/1892CT-docs/downloads/1892CT_RULES.pdf',
         }.freeze
         GAME_TITLE = '1892CT'
 
