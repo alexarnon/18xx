@@ -65,10 +65,11 @@ describe Engine::Game::G1892CT::Game do
       expect(enr.closed?).to be(true)
       expect(game.corporations).not_to include(enr)
       expect(enr.cash).to eq(0)
-      expect(train.owner).to eq(enr)
-      expect(train.buyable).to be(false)
+      expect(enr.trains).to be_empty
+      expect(train.owner).to be_nil
+      expect(train.rusted).to be(true)
       expect(game.depot.upcoming + game.depot.discarded).not_to include(train)
-      expect(messages).to include('ENR closes')
+      expect(messages).to include("ENR's trains leave play: #{train.name}", 'ENR closes')
     end
 
     it 'closes the privates the corporation owns' do
