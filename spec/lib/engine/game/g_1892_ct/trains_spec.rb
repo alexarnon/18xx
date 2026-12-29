@@ -297,5 +297,26 @@ describe Engine::Game::G1892CT::Game do
 
       expect { step.process_run_routes(action) }.to raise_error(Engine::GameError, /home station/)
     end
+
+    it 'marks the Submit revenue invalid when no route reaches the home station' do
+      missing = route_through([elsewhere])
+      reaching = route_through([elsewhere, home])
+      [missing, reaching].each { |route| allow(route).to receive(:revenue).and_return(20) }
+
+      expect { game.submit_revenue_str([missing], false) }.to raise_error(Engine::GameError, /home station/)
+      expect(game.submit_revenue_str([missing, reaching], false)).to eq('40 L')
+    end
+
+    it 'explains the home station rule while the drafted routes miss it' do
+      drafted = route_through([elsewhere])
+      empty = route_through([])
+      allow(drafted).to receive(:chains).and_return([double])
+      allow(empty).to receive(:chains).and_return([])
+
+      expect(game.train_help(corporation, [], [drafted, empty]))
+        .to eq(['At least one train must run to or through the home station (B21). '\
+                'To search for routes again, press Clear All, then Auto.'])
+      expect(game.train_help(corporation, [], [empty])).to be_empty
+    end
   end
 end
