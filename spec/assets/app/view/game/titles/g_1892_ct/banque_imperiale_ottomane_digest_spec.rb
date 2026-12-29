@@ -37,13 +37,21 @@ describe View::Game::G1892CT::BanqueImperialeOttomaneDigest do
     expect(bio.share_price.price).not_to eq(90)
   end
 
-  it 'shows the prime rate, loans taken of each kind and the current phase loan limit' do
+  it 'shows the prime rate, the open-term and short-term loans taken and the current phase loan limit' do
     expect(cells(component.render_loan_digest)).to eq([
       'Prime Rate', "#{game.prime_rate}%",
       'Open-Term Loans', "#{game.bio_loans_taken}/#{game.bio_loan_count}",
       'Short-Term Loans', '0',
-      'Loans Taken', '0',
       'Phase', 'Max Loans', 'Yellow', '5'
     ])
+  end
+
+  it 'keeps the short-term loans out of the open-term loan count' do
+    game.players.first.short_term_loans = 2
+
+    expect(cells(component.render_loan_digest)).to include(
+      'Open-Term Loans', "#{game.bio_loans_taken}/#{game.bio_loan_count}", 'Short-Term Loans', '2'
+    )
+    expect(cells(component.render_loan_digest)).not_to include('Loans Taken')
   end
 end
