@@ -180,7 +180,7 @@ module Engine
           float_corporation(corporation) if corporation.floated?
           reserve_shares!(corporation)
           after_par(corporation)
-          return @log << "WWI: #{corporation.name} starts without an Investor Private" if wwi_phase?
+          return @log << "WWI: #{corporation.name} starts without an Investor Private" if wwi?
 
           @pending_investor_corporation = corporation
         end
