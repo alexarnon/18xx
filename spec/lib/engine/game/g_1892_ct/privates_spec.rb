@@ -824,11 +824,13 @@ describe Engine::Game::G1892CT::Game do
       raise game.exception if game.exception
     end
 
-    it 'prices every private from 1 to its face value' do
+    it 'prices every private other than the Investors from 1 to 150% of its face value, rounded down' do
       privates = game.companies.reject { |company| game.investor?(company) }
 
       expect(privates.map(&:min_price).uniq).to eq([1])
-      expect(privates.map { |company| company.max_price - company.value }.uniq).to eq([0])
+      expect(privates.map { |company| [company.value, company.max_price] })
+        .to eq(privates.map { |company| [company.value, (company.value * 1.5).floor] })
+      expect(game.company_by_id('ATCo').max_price).to eq(75)
     end
 
     it 'values an Investor Private at the current market value of its shares' do
@@ -853,7 +855,7 @@ describe Engine::Game::G1892CT::Game do
       expect(game.purchasable_companies(other_corporation).map(&:sym)).to eq(['CTCo'])
     end
 
-    it 'lets a corporation buy from any player for 1 up to face value' do
+    it 'lets a corporation buy from any player for 1 up to 150% of face value' do
       company = give_company(game.company_by_id('ATCo'), seller)
       step = Engine::Step::BuyCompany.new(game, game.round)
       game.round.define_singleton_method(:just_sold_company=) { |_| nil }
@@ -861,8 +863,8 @@ describe Engine::Game::G1892CT::Game do
       game.bank.spend(500, corporation)
 
       expect { step.buy_company(corporation, company, 0, seller) }.to raise_error(Engine::GameError, /between/)
-      expect { step.buy_company(corporation, company, 51, seller) }.to raise_error(Engine::GameError, /between/)
-      step.buy_company(corporation, company, 50, seller)
+      expect { step.buy_company(corporation, company, 76, seller) }.to raise_error(Engine::GameError, /between/)
+      step.buy_company(corporation, company, 75, seller)
       expect(company.owner).to eq(corporation)
     end
 
@@ -885,6 +887,111 @@ describe Engine::Game::G1892CT::Game do
       expect(company.owner).to eq(corporation)
       expect(owner.companies).not_to include(company)
       expect(corporation.cash).to eq(cash + company.revenue)
+    end
+
+    describe 'corporation purchases at 0, 1, 2, 100% and 150% of face value' do
+      price_point_names = ['0', '1', '2', '100% of face value', '150% of face value']
+
+      let(:investor) { game.investor_company(corporation) }
+
+      before do
+        pass_all
+        start_in_stock_round(corporation, investor_shares: 2)
+        pass_until_round(Engine::Round::Operating)
+        game.bank.spend(1000, corporation)
+      end
+
+      def price_points(company)
+        [0, 1, 2, company.value, (company.value * 1.5).floor]
+      end
+
+      def attempt(company, price)
+        game.process_action(Engine::Action::BuyCompany.new(corporation, company: company, price: price))
+      end
+
+      def expect_rejected(company, price)
+        owner = company.owner
+        cash = corporation.cash
+        attempt(company, price)
+
+        expect(game.exception).to be_a(Engine::GameError)
+        expect(company.owner).to eq(owner)
+        expect(corporation.cash).to eq(cash)
+      end
+
+      def expect_bought(company, price)
+        cash = corporation.cash
+        attempt(company, price)
+
+        expect(game.exception).to be_nil
+        expect(company.owner).to eq(corporation)
+        expect(corporation.cash).to eq(cash - price)
+      end
+
+      def unsellable(company_sym, holder)
+        company = company_sym == :investor ? investor : game.company_by_id(company_sym)
+        case holder
+        when :corporation then give_company(company, other_corporation)
+        when :closed then give_company(company, seller).close!
+        end
+        company
+      end
+
+      {
+        'a private held by another corporation' => ['ATCo', :corporation],
+        'a private held by the bank' => ['ATCo', :bank],
+        'a closed private' => ['ATCo', :closed],
+        'an Investor held by another corporation' => %i[investor corporation],
+        'an Investor held by the bank' => %i[investor bank],
+      }.each do |label, (company_sym, holder)|
+        [0, 1, 2, 3, 4].each do |point|
+          it "rejects #{label} at #{price_point_names[point]}" do
+            company = unsellable(company_sym, holder)
+
+            expect(game.purchasable_companies(corporation)).not_to include(company)
+            expect(game.round.actions_for(corporation)).not_to include('buy_company')
+            expect_rejected(company, price_points(company)[point])
+          end
+        end
+      end
+
+      it 'prices a player-held private at 0, 1, 2, 100% and 150% of face value as 0, 1, 2, 50 and 75' do
+        expect(price_points(game.company_by_id('ATCo'))).to eq([0, 1, 2, 50, 75])
+      end
+
+      it 'rejects a player-held private at 0' do
+        expect_rejected(give_company(game.company_by_id('ATCo'), seller), 0)
+      end
+
+      [1, 2, 3, 4].each do |point|
+        it "buys a player-held private at #{price_point_names[point]}" do
+          company = give_company(game.company_by_id('ATCo'), seller)
+
+          expect(game.purchasable_companies(corporation)).to include(company)
+          expect_bought(company, price_points(company)[point])
+        end
+      end
+
+      it 'prices a player-held Investor at 0, 1, 2, 100% and 150% of its value as 0, 1, 2, 134 and 201' do
+        expect(price_points(investor)).to eq([0, 1, 2, 134, 201])
+      end
+
+      [0, 4].each do |point|
+        it "rejects a player-held Investor at #{price_point_names[point]}" do
+          give_company(investor, seller)
+
+          expect_rejected(investor, price_points(investor)[point])
+        end
+      end
+
+      [1, 2, 3].each do |point|
+        it "buys a player-held Investor at #{price_point_names[point]}" do
+          give_company(investor, seller)
+
+          expect(game.purchasable_companies(corporation)).to include(investor)
+          expect_bought(investor, price_points(investor)[point])
+        end
+      end
     end
 
     describe 'between players in the stock round' do

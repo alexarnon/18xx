@@ -10,6 +10,7 @@ module Engine
         include Engine::ShareHolder
 
         MIN_PRICE = 1
+        MAX_PRICE_PERCENT = 150
 
         def value
           shares.empty? ? super : shares.sum(&:price)
@@ -20,7 +21,9 @@ module Engine
         end
 
         def max_price(_buyer = nil)
-          value
+          return value unless shares.empty?
+
+          (value * self.class::MAX_PRICE_PERCENT / 100.0).floor
         end
       end
     end
