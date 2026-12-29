@@ -756,6 +756,26 @@ module Engine
           corporation.tokens.first&.city
         end
 
+        def submit_revenue_str(routes, show_subsidy)
+          check_run_routes(routes)
+          super
+        end
+
+        def train_help(entity, runnable_trains, routes)
+          help = super
+          return help unless home_route_missing?(routes)
+
+          help + ["At least one train must run to or through the home station (#{home_station(entity).hex.id}). "\
+                  'To search for routes again, press Clear All, then Auto.']
+        end
+
+        def home_route_missing?(routes)
+          check_run_routes(routes.reject { |route| route.chains.empty? })
+          false
+        rescue GameError
+          true
+        end
+
         def express_end_revenue(route)
           return 0 unless express_train?(route.train)
 
