@@ -444,10 +444,23 @@ describe Engine::Game::G1892CT::Game do
         expect(messages).to include('WWI: ENR starts without an Investor Private')
       end
 
-      it 'asks for the Investor Private size again in the Grey phase' do
+      it 'starts the corporation without an Investor Private when the Grey phase started in the same Game Round' do
         advance_to_phase('G')
         win_and_par
 
+        expect(game.wwi?).to be(true)
+        expect(game.pending_investor_corporation).to be_nil
+        expect(step).not_to be_a(Engine::Game::G1892CT::Step::InvestorSize)
+        expect(messages).to include('WWI: ENR starts without an Investor Private')
+      end
+
+      it 'asks for the Investor Private size again once the Grey phase ends the war' do
+        advance_to_phase('F')
+        game.instance_variable_set(:@turn, 2)
+        advance_to_phase('G')
+        win_and_par
+
+        expect(game.wwi?).to be(false)
         expect(step).to be_a(Engine::Game::G1892CT::Step::InvestorSize)
       end
 

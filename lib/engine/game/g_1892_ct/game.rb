@@ -429,6 +429,7 @@ module Engine
 
           void_resignation_requests! if game_end_check_final_phase?
           declare_wwi! if wwi_phase?
+          grey_phase_wwi! if wwi? && !wwi_phase?
           deliver_reserved_train!(train_reserve_company.owner) if reserved_train_due?
           return unless train_privates_phase?
 
@@ -1016,9 +1017,19 @@ module Engine
 
         def declare_wwi!
           @wwi = true
-          @log << '-- WWI: the BIO CMV moves one step left, and interest in the next Bank Round '\
-                  'is charged at Prime one step up --'
+          @wwi_turn = @turn
+          @log << '-- WWI: the BIO CMV moves one step left; until the war is over, interest is charged at '\
+                  'Prime one step up, no Loan Round is played and new Corps start without an Investor Private --'
           move_bio_price!(:left, 1)
+        end
+
+        def grey_phase_wwi!
+          return if @wwi_until_operating_rounds
+          return end_wwi! unless @turn == @wwi_turn
+
+          @wwi_until_operating_rounds = true
+          @log << 'WWI: the Grey phase started in the same Operating Round set as the Black phase, '\
+                  'so the war lasts until the next Operating Round set'
         end
 
         def start_wwi_bank_round!
@@ -1029,7 +1040,8 @@ module Engine
           return unless wwi?
 
           @wwi = false
-          @log << "WWI: war is over, interest rate reverted to the #{prime_rate}% Prime"
+          @log << "-- WWI: the war is over; interest is charged at the #{prime_rate}% Prime, Loan Rounds resume "\
+                  'and new Corps may start with an Investor Private --'
         end
 
         def wwi_status
@@ -1366,8 +1378,8 @@ module Engine
         end
 
         def new_loan_round
-          if wwi_phase?
-            @log << 'WWI: no Loan Round during the Black phase'
+          if wwi?
+            @log << 'WWI: no Loan Round during the war'
             return new_stock_round
           end
 
@@ -1435,7 +1447,6 @@ module Engine
               new_stock_round
             when G1892CT::Round::Bank
               refill_short_term_loan_slots!
-              end_wwi!
               @turn += 1
               new_loan_round
             when Engine::Round::Stock
@@ -1451,6 +1462,7 @@ module Engine
               else
                 @log << 'No items were auctioned in the Auction Round => Operating Rounds'
                 move_sold_out_corporations!
+                end_wwi! unless wwi_phase?
                 @operating_rounds = @phase.operating_rounds
                 new_operating_round
               end

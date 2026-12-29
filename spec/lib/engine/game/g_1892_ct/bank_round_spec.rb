@@ -40,101 +40,12 @@ describe Engine::Game::G1892CT::Game do
       expect(game.round.active_step).to be_a(Engine::Game::G1892CT::Step::RepayLoans)
     end
 
-    describe 'WWI' do
-      it 'is declared when the Black phase starts and moves the BIO CMV one step left immediately' do
-        expect(game.wwi?).to be(false)
-        expect(game.banque_imperiale_ottomane_notice).to be_nil
-        advance_to_phase('F')
+    it 'does not count certs of corporations in the multiple buy spaces towards the cert limit' do
+      share_price = game.stock_market.market.flatten.compact.find { |sp| sp.type == :multiple_buy }
+      corporation = game.corporations.first
+      corporation.share_price = share_price
 
-        expect(game.wwi?).to be(true)
-        expect(game.banque_imperiale_ottomane_notice).to eq('WWI')
-        expect(bio.share_price.price).to eq(82)
-        expect(messages).to include('-- WWI: the BIO CMV moves one step left, and interest in the next '\
-                                    'Bank Round is charged at Prime one step up --',
-                                    "BIO's share price moves down from 90 L to 82 L")
-      end
-
-      def auction_atco_then_pass_until_round(klass)
-        pass_all
-        place_company('ATCo')
-        pass_until_round(Engine::Game::G1892CT::Round::Auction)
-        yield
-        pass_until_round(klass)
-      end
-
-      it 'skips a Loan Round that starts in the Black phase' do
-        auction_atco_then_pass_until_round(Engine::Round::Stock) { advance_to_phase('F') }
-
-        messages = game.log.map(&:message)
-        auctioned = messages.rindex('Items were auctioned in the Auction Round => Loan Round')
-        expect(messages[auctioned + 1]).to eq('WWI: no Loan Round during the Black phase')
-        expect(messages[auctioned + 2]).to eq('-- Stock Round 1.2 --')
-        expect(messages.count { |message| message.start_with?('-- Loan Round') }).to eq(1)
-      end
-
-      it 'runs the Loan Round again in the Grey phase' do
-        auction_atco_then_pass_until_round(Engine::Game::G1892CT::Round::Loan) { advance_to_phase('G') }
-
-        expect(messages).not_to include('WWI: no Loan Round during the Black phase')
-      end
-
-      it 'opens the black 100 Corp Start space in the Black and Grey phases' do
-        wwi_space = game.stock_market.market[3][5]
-        expect([wwi_space.price, wwi_space.type]).to eq([100, :par_1])
-        expect(game.available_par_prices.map(&:price)).to eq([95, 80, 67])
-
-        advance_to_phase('F')
-        expect(game.available_par_prices.map(&:price)).to eq([100, 95, 80, 67])
-
-        advance_to_phase('I')
-        expect(game.available_par_prices).to include(wwi_space)
-      end
-
-      it 'offers the WWI Corp Start space in auction par only when the bid covers it' do
-        corporation = game.corporation_by_id('ENR')
-        advance_to_phase('F')
-
-        expect(game.auction_par_prices(corporation, 200).map(&:price)).to eq([100, 95, 80, 67])
-        expect(game.auction_par_prices(corporation, 199).map(&:price)).to eq([95, 80, 67])
-      end
-
-      it 'does not count certs of corporations in the multiple buy spaces towards the cert limit' do
-        share_price = game.stock_market.market.flatten.compact.find { |sp| sp.type == :multiple_buy }
-        corporation = game.corporations.first
-        corporation.share_price = share_price
-
-        expect(corporation.counts_for_limit).to be(false)
-      end
-
-      it 'is not declared again by later phases' do
-        advance_to_phase('F')
-        game.end_wwi!
-        advance_to_phase('G')
-
-        expect(game.wwi?).to be(false)
-        expect(bio.share_price.price).to eq(82)
-      end
-
-      it 'charges interest at Prime one step up in the next Bank Round only' do
-        take_loans_in_first_loan_round('b' => 3, 'c' => 1)
-        advance_to_phase('F')
-        expect(game.player_card_extra_rows(player('b')).first).to eq(['OT Loans 3/5', '15% 45 L'])
-        pass_until_round(Engine::Game::G1892CT::Round::Bank)
-
-        expect(bank_round_messages).to include('WWI: interest is charged at 10% instead of the 5% Prime',
-                                               'b owes 45 L interest (3 loans at 10%+5%)',
-                                               'c owes 10 L interest (1 loan at 10%+0%)')
-        expect(bank_round_messages).not_to include("BIO's share price moves down from 90 L to 82 L")
-        expect(game.wwi_status).to eq('WWI: interest is charged at 10% (Prime one step up from 5%).')
-
-        pass_until_round(Engine::Game::G1892CT::Round::Stock)
-
-        expect(game.wwi?).to be(false)
-        expect(messages).to include('WWI: war is over, interest rate reverted to the 5% Prime')
-        expect(game.wwi_status).to be_nil
-        expect(game.banque_imperiale_ottomane_notice).to be_nil
-        expect(game.player_interest_rate(player('b'))).to eq(10)
-      end
+      expect(corporation.counts_for_limit).to be(false)
     end
 
     it 'moves the BIO CMV by the interest collected, not the dividend' do

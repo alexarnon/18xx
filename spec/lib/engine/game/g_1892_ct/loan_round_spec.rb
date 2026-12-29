@@ -174,7 +174,7 @@ describe Engine::Game::G1892CT::Game do
         pass_turn until game.turn == 2 && game.round.is_a?(Engine::Round::Stock)
 
         expect(messages).to include('Short-Term Loans offered rise by 1 to 2 (max 2) for the next Game Round',
-                                    'WWI: no Loan Round during the Black phase')
+                                    'WWI: no Loan Round during the war')
         expect(game.short_term_loan_slot_count).to eq(2)
       end
 
