@@ -52,8 +52,16 @@ module Engine
           end
           nationalize_investor!(corporation, player, price)
           remove_destination_icons!(corporation)
+          remove_nationalized_trains!(corporation)
           close_corporation(corporation)
           remove_depot_trains! if nationalization_removes_trains?
+        end
+
+        def remove_nationalized_trains!(corporation)
+          return if corporation.trains.empty?
+
+          @log << "#{corporation.name}'s trains leave play: #{corporation.trains.map(&:name).join(', ')}"
+          corporation.trains.dup.each { |train| rust(train) }
         end
 
         def remove_depot_trains!
