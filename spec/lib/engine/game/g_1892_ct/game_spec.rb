@@ -8,10 +8,10 @@ describe Engine::Game::G1892CT::Game do
 
   let(:game) { described_class.new(%w[a b c], seed: 1) }
 
-  it 'preselects Single Loan Round, Nationalization removes trains and Allow resignation on game creation' do
+  it 'preselects Single Loan Round, Nationalization removes trains, Allow resignation and Fixed Prime Rate' do
     defaults = described_class::OPTIONAL_RULES.select { |rule| rule[:default] }.map { |rule| rule[:sym] }
 
-    expect(defaults).to eq(%i[single_loan_round nationalization_removes_trains allow_resignation])
+    expect(defaults).to eq(%i[single_loan_round nationalization_removes_trains allow_resignation fix_prime_rate])
   end
 
   describe 'round sequence' do
