@@ -106,11 +106,19 @@ module View
 
         def render_loan_status_rows
           open_term = "#{@game.bio_loans_taken}/#{@game.bio_loan_count}"
-          [
-            h('tr.ipo', [h('td.left', 'Prime Rate'), h('td.right', "#{@game.prime_rate}%")]),
+          rows = [h('tr.ipo', [h('td.left', 'Prime Rate'), h('td.right', "#{@game.prime_rate}%")])]
+          rows << render_fixed_prime_rate_row if @game.fixed_prime_rate
+          rows.push(
             h('tr.ipo', [h('td.left', 'Open-Term Loans'), h('td.right', open_term)]),
             h('tr.ipo', [h('td.left', 'Short-Term Loans'), h('td.right', @game.short_term_loans_taken.to_s)]),
-          ]
+          )
+        end
+
+        def render_fixed_prime_rate_row
+          h('tr.ipo', { attrs: { title: "fixed for this #{@game.fixed_prime_period}" } }, [
+            h('td.left', 'Fixed Prime Rate'),
+            h('td.right', "#{@game.fixed_prime_rate}%"),
+          ])
         end
 
         def render_phase_loan_limit_rows

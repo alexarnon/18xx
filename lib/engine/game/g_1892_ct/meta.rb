@@ -67,6 +67,14 @@ module Engine
             short_name: 'Allow resignation',
             desc: 'A player may request to resign; the request takes effect at the start of the next Bank Round',
           },
+          {
+            sym: :fix_prime_rate,
+            default: true,
+            short_name: 'Fixed Prime Rate',
+            desc: 'Fixes the effective Prime Rate (Prime, one step up during WWI) at the start of each Bank Round '\
+                  'and of each Operating Round set; loans taken or removed in the meantime change it only from '\
+                  'the next fixing',
+          },
         ].freeze
 
         MUTEX_RULES = [%i[core_only core_optional_1 core_optional_2 core_random]].freeze

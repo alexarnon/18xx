@@ -170,7 +170,7 @@ module Engine
             player.spend(player.cash, @bank)
           end
           remove_pool_loans!([open_term_paid, short_term_paid].count(false))
-          @log << "Prime rate #{rate_change(old_prime, prime_rate)}" if prime_rate != old_prime
+          log_prime_rate_change(old_prime)
         end
 
         def pay_elimination_debt!(player, creditor, owed, debt)

@@ -29,7 +29,7 @@ module Engine
         include Resignation
 
         attr_reader :reserved_train, :auction_items, :pending_presidents_shares, :pending_investor_corporation,
-                    :loan_pool, :bio_last_dividend
+                    :loan_pool, :bio_last_dividend, :fixed_prime_rate, :fixed_prime_period
 
         COMPANY_CLASS = G1892CT::Company
         PLAYER_CLASS = G1892CT::Player
@@ -282,6 +282,9 @@ module Engine
         SINGLE_LOAN_ROUND_RULE = :single_loan_round
         NATIONALIZATION_REMOVES_TRAINS_RULE = :nationalization_removes_trains
         ALLOW_RESIGNATION_RULE = :allow_resignation
+        FIX_PRIME_RATE_RULE = :fix_prime_rate
+        BANK_ROUND_PRIME_PERIOD = 'Bank Round'
+        OPERATING_ROUNDS_PRIME_PERIOD = 'Operating Round set'
         REPEATED_ROUNDS = %w[Loan Stock Auction].freeze
         RANDOM_PRIVATE_COUNTS = { optional_1: 3, optional_2: 2 }.freeze
         RESERVED_SHARES = 2
@@ -316,6 +319,7 @@ module Engine
           @pending_investor_corporation = nil
           @auctioned_items = false
           @wwi = false
+          @fixed_prime_rate = nil
           @bio_last_dividend = nil
           setup_private_set
           setup_bio
@@ -992,9 +996,44 @@ module Engine
         end
 
         def interest_prime_rate
+          @fixed_prime_rate || current_interest_prime_rate
+        end
+
+        def current_interest_prime_rate
           return prime_rate unless wwi?
 
           loan_table[[prime_rate_index + 1, loan_table.size - 1].min].first
+        end
+
+        def forecast_interest_prime_rate
+          @round.is_a?(G1892CT::Round::Bank) ? interest_prime_rate : current_interest_prime_rate
+        end
+
+        def fix_prime_rate!(period)
+          return unless fix_prime_rate?
+
+          @fixed_prime_rate = current_interest_prime_rate
+          @fixed_prime_period = period
+          wwi_note = wwi? ? " (WWI: Prime one step up from #{prime_rate}%)" : ''
+          @log << "Prime Rate fixed for this #{period}: #{@fixed_prime_rate}%#{wwi_note}"
+        end
+
+        def release_fixed_prime_rate!
+          @fixed_prime_rate = nil
+          @fixed_prime_period = nil
+        end
+
+        def log_fixed_prime_rate_kept
+          return unless @fixed_prime_rate
+
+          @log << "The Prime Rate stays fixed at #{@fixed_prime_rate}% for this #{@fixed_prime_period}"
+        end
+
+        def log_prime_rate_change(old_prime)
+          return if prime_rate == old_prime
+
+          @log << "Prime rate #{rate_change(old_prime, prime_rate)}"
+          log_fixed_prime_rate_kept
         end
 
         def wwi?
@@ -1021,6 +1060,7 @@ module Engine
           @log << '-- WWI: the BIO CMV moves one step left; until the war is over, interest is charged at '\
                   'Prime one step up, no Loan Round is played and new Corps start without an Investor Private --'
           move_bio_price!(:left, 1)
+          log_fixed_prime_rate_kept
         end
 
         def grey_phase_wwi!
@@ -1042,6 +1082,14 @@ module Engine
           @wwi = false
           @log << "-- WWI: the war is over; interest is charged at the #{prime_rate}% Prime, Loan Rounds resume "\
                   'and new Corps may start with an Investor Private --'
+          log_fixed_prime_rate_kept
+        end
+
+        def prime_rate_status
+          return wwi_status unless @fixed_prime_rate
+
+          status = "Interest is charged at the #{@fixed_prime_rate}% Prime Rate fixed for this #{@fixed_prime_period}"
+          wwi? ? "WWI: #{status} (Prime one step up)." : "#{status}."
         end
 
         def wwi_status
@@ -1112,8 +1160,8 @@ module Engine
           interest_prime_rate + player_loan_margin(player) > max_interest_rate
         end
 
-        def player_interest_rate(player)
-          [interest_prime_rate + player_loan_margin(player), max_interest_rate].min
+        def player_interest_rate(player, prime = interest_prime_rate)
+          [prime + player_loan_margin(player), max_interest_rate].min
         end
 
         def loan_margin_rows
@@ -1140,9 +1188,8 @@ module Engine
         end
 
         def log_loan_rate_changes(player, old_prime, old_margin)
-          new_prime = prime_rate
           new_margin = player_loan_margin(player)
-          @log << "Prime rate #{rate_change(old_prime, new_prime)}" if new_prime != old_prime
+          log_prime_rate_change(old_prime)
           @log << "#{player.name}'s margin #{rate_change(old_margin, new_margin)}" if new_margin != old_margin
         end
 
@@ -1154,13 +1201,14 @@ module Engine
           !@loan_pool.empty? && player.loans.size < player_loan_limit
         end
 
-        def player_interest_owed(player)
-          rate = player_interest_rate(player)
+        def player_interest_owed(player, prime = interest_prime_rate)
+          rate = player_interest_rate(player, prime)
           player.loans.sum { |loan| (loan.amount * rate / 100.0).floor }
         end
 
         def bio_projected_interest
-          remaining_players.sum { |player| player_interest_owed(player) + short_term_loan_interest(player) }
+          prime = forecast_interest_prime_rate
+          remaining_players.sum { |player| player_interest_owed(player, prime) + short_term_loan_interest(player) }
         end
 
         def interest_description(player)
@@ -1196,6 +1244,7 @@ module Engine
             bio.spend(bio.cash, @bank)
           end
           move_bio!(collected)
+          release_fixed_prime_rate!
           end_final_bank_round!
         end
 
@@ -1311,9 +1360,10 @@ module Engine
         end
 
         def player_card_extra_rows(player)
+          prime = forecast_interest_prime_rate
           rows = [
             ["OT Loans #{player.loans.size}/#{voluntary_loan_limit}",
-             "#{player_interest_rate(player)}% #{format_currency(player_interest_owed(player))}"],
+             "#{player_interest_rate(player, prime)}% #{format_currency(player_interest_owed(player, prime))}"],
             ["ST Loans #{player.short_term_loans}", format_currency(player.short_term_return)],
           ]
           status = resignation_status(player)
@@ -1377,6 +1427,10 @@ module Engine
           @optional_rules.include?(self.class::ALLOW_RESIGNATION_RULE)
         end
 
+        def fix_prime_rate?
+          @optional_rules.include?(self.class::FIX_PRIME_RATE_RULE)
+        end
+
         def new_loan_round
           if wwi?
             @log << 'WWI: no Loan Round during the war'
@@ -1412,8 +1466,9 @@ module Engine
         def new_bank_round
           @log << "-- #{round_description('Bank', 1)} --"
           @round_counter += 1
+          fix_prime_rate!(self.class::BANK_ROUND_PRIME_PERIOD)
           resign_requested_players!
-          start_wwi_bank_round! if wwi?
+          start_wwi_bank_round! if wwi? && !fix_prime_rate?
           bank_round
         end
 
@@ -1463,6 +1518,7 @@ module Engine
                 @log << 'No items were auctioned in the Auction Round => Operating Rounds'
                 move_sold_out_corporations!
                 end_wwi! unless wwi_phase?
+                fix_prime_rate!(self.class::OPERATING_ROUNDS_PRIME_PERIOD)
                 @operating_rounds = @phase.operating_rounds
                 new_operating_round
               end
