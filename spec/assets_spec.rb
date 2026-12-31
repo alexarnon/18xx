@@ -376,6 +376,20 @@ describe 'Assets' do
       expect(render(titles: ['18OE'], app_route: '/tiles/18OE/all')).to include('18OE Tile Manifest')
     end
 
+    context '1892CT previews' do
+      it 'renders the map' do
+        html = render(titles: ['1892CT'], app_route: '/map/1892CT')
+
+        expect(html).to include('<h2>1892CT</h2>', 'Alexandria', 'Suez', 'Jerusalem')
+      end
+
+      it 'renders the map hexes and custom tile manifest' do
+        html = render(titles: ['1892CT'], app_route: '/tiles/1892CT/all')
+
+        expect(html).to include('1892CT Map Hexes', '1892CT Tile Manifest', 'id="tile_CTK1"', 'id="tile_CTC5"')
+      end
+    end
+
     it 'keeps the 1856 CPR destination marker clear of Toronto revenue' do
       script = <<~RUBY
         require_tree 'engine/game/g_1856'
