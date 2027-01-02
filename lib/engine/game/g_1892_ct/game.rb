@@ -285,11 +285,14 @@ module Engine
         NATIONALIZATION_REMOVES_TRAINS_RULE = :nationalization_removes_trains
         ALLOW_RESIGNATION_RULE = :allow_resignation
         FIX_PRIME_RATE_RULE = :fix_prime_rate
+        ALTERNATIVE_DESTINATION_BONUS_RULE = :alternative_destination_bonus
         BANK_ROUND_PRIME_PERIOD = 'Bank Round'
         OPERATING_ROUNDS_PRIME_PERIOD = 'Operating Round set'
         REPEATED_ROUNDS = %w[Loan Stock Auction].freeze
         RANDOM_PRIVATE_COUNTS = { optional_1: 3, optional_2: 2 }.freeze
         RESERVED_SHARES = 2
+        DESTINATION_BONUS_MINIMUM = 200
+        DESTINATION_BONUS_CMV_MULTIPLE = 2
         LOAN_TABLE = [[5, 4], [10, 4], [15, 6], [20, 6], [30, 5], [40, 5], [50, 20]].freeze
         VOLUNTARY_LOAN_LIMITS = { yellow: 5, green: 7, brown: 8, black: 5, gray: 10 }.freeze
         PLAYER_LOAN_LIMIT = 10
@@ -355,8 +358,13 @@ module Engine
 
         def setup_destinations
           @reached_destinations = {}
+          @reserved_destination_tokens = {}
           corporations.each do |corporation|
-            destinations(corporation).each do |hex_id|
+            hex_ids = destinations(corporation)
+            next if hex_ids.empty?
+
+            @reserved_destination_tokens[corporation.id] = corporation.tokens.pop if alternative_destination_bonus?
+            hex_ids.each do |hex_id|
               hex_by_id(hex_id).tile.icons << Part::Icon.new(destination_icon(corporation),
                                                              destination_icon_name(corporation),
                                                              loc: destination_icon_location(corporation, hex_id))
@@ -639,20 +647,45 @@ module Engine
           return if reached.empty?
 
           reached.each { |hex_id| reach_destination!(corporation, hex_id) }
-          release_reserved_shares!(corporation) if all_destinations_reached?(corporation)
+          return unless all_destinations_reached?(corporation)
+
+          if alternative_destination_bonus?
+            pay_destination_bonus!(corporation)
+          else
+            release_reserved_shares!(corporation)
+          end
         end
 
         def reach_destination!(corporation, hex_id)
           reached_destinations(corporation) << hex_id
           @log << "#{corporation.name} reaches its destination #{hex_by_id(hex_id).location_name} (#{hex_id})"
+          release_destination_token!(corporation)
+        end
+
+        def release_destination_token!(corporation)
+          token = @reserved_destination_tokens.delete(corporation.id)
+          return unless token
+
+          corporation.tokens << token
+          @log << "#{corporation.name} unlocks its #{format_currency(token.price)} station token"
+        end
+
+        def pay_destination_bonus!(corporation)
+          cmv_bonus = corporation.share_price.price * self.class::DESTINATION_BONUS_CMV_MULTIPLE
+          bonus = [self.class::DESTINATION_BONUS_MINIMUM, cmv_bonus].max
+          @bank.spend(bonus, corporation)
+          @log << "#{corporation.name} receives #{format_currency(bonus)} in its Treasury for reaching both destinations"
         end
 
         def reserved_share_count
-          self.class::RESERVED_SHARES
+          alternative_destination_bonus? ? 0 : self.class::RESERVED_SHARES
         end
 
         def reserve_shares!(corporation)
-          shares = available_treasury_shares(corporation).first(reserved_share_count)
+          count = reserved_share_count
+          return if count.zero?
+
+          shares = available_treasury_shares(corporation).first(count)
           shares.each { |share| share.buyable = false }
           @log << "#{shares.size} shares of #{corporation.name} are reserved until both its destinations are reached"
         end
@@ -684,6 +717,9 @@ module Engine
           unless destinations(corporation).empty?
             rows << ['Destinations:']
             rows.concat(destinations(corporation).map { |hex_id| [destination_status(corporation, hex_id)] })
+          end
+          if (token = @reserved_destination_tokens[corporation.id])
+            rows << ["#{format_currency(token.price)} station token reserved until the first destination"]
           end
           rows unless rows.empty?
         end
@@ -1437,6 +1473,10 @@ module Engine
 
         def fix_prime_rate?
           @optional_rules.include?(self.class::FIX_PRIME_RATE_RULE)
+        end
+
+        def alternative_destination_bonus?
+          @optional_rules.include?(self.class::ALTERNATIVE_DESTINATION_BONUS_RULE)
         end
 
         def new_loan_round

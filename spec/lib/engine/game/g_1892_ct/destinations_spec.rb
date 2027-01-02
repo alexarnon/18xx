@@ -7,7 +7,46 @@ require_relative 'helpers'
 describe Engine::Game::G1892CT::Game do
   include G1892CTSpecHelpers
 
-  let(:game) { described_class.new(%w[a b c], seed: 1) }
+  let(:optional_rules) { [] }
+  let(:game) { described_class.new(%w[a b c], seed: 1, optional_rules: optional_rules) }
+
+  describe 'alternative destination setup' do
+    it 'keeps the full token roster with the option off by default' do
+      rule = described_class.meta::OPTIONAL_RULES.find { |option| option[:sym] == :alternative_destination_bonus }
+
+      expect(rule).to include(short_name: 'Alternative Destination Bonus', default: false)
+      expect(game.corporation_by_id('ENR').tokens.map(&:price)).to eq([0, 40, 60, 100])
+    end
+
+    context 'with Alternative Destination Bonus' do
+      let(:optional_rules) { [:alternative_destination_bonus] }
+      let(:corporation) { game.corporation_by_id('ENR') }
+
+      it 'sets aside the last printed token of each railway and leaves BIO without tokens' do
+        rosters = game.corporations.to_h { |corp| [corp.id, corp.tokens.map(&:price)] }
+
+        expect(rosters.delete('ENR')).to eq([0, 40, 60])
+        expect(rosters.delete('BIO')).to be_empty
+        expect(rosters.size).to eq(7)
+        expect(rosters.values).to all(eq([0, 40]))
+      end
+
+      it 'keeps all remaining Treasury shares available after par and the Investor allocation' do
+        pass_all
+        start_in_stock_round(corporation, investor_shares: 2)
+
+        expect(corporation.reserved_shares).to be_empty
+        expect(game.investor_shares(corporation)).to eq(2)
+        expect(game.available_treasury_shares(corporation).size).to eq(6)
+
+        buyer = game.current_entity
+        share = game.available_treasury_shares(corporation).first
+        process!(Engine::Action::BuyShares.new(buyer, shares: share, share_price: share.price))
+
+        expect(share.owner).to eq(buyer)
+      end
+    end
+  end
 
   shared_context 'ENR track from Abu Rudeis to Cairo' do
     let(:corporation) { game.corporation_by_id('ENR') }
@@ -218,6 +257,17 @@ describe Engine::Game::G1892CT::Game do
       [real_route(trains[0], [], 'H25', 'G24', 'F23')]
     end
 
+    def routes_meeting_at_blocked_city
+      home_token = corporation.tokens.first
+      home_token.remove!
+      stop('H25').place_token(corporation, home_token, free: true, check_tokenable: false)
+      stop('D25').place_token(corporation, corporation.next_token, free: true, check_tokenable: false)
+      opponent = game.corporation_by_id('DHR')
+      stop('F23').place_token(opponent, opponent.next_token, free: true, check_tokenable: false)
+      game.clear_graph
+      linked_routes
+    end
+
     def card_rows
       game.status_array(corporation).map(&:first)
     end
@@ -278,6 +328,80 @@ describe Engine::Game::G1892CT::Game do
 
       expect(game.reached_destinations(corporation)).to eq(['G24'])
       expect(corporation.reserved_shares.size).to eq(2)
+    end
+
+    it 'links two valid trains that terminate from opposite sides at the same blocking token' do
+      routes = routes_meeting_at_blocked_city
+      blocked_city = stop('F23')
+
+      expect(blocked_city.blocks?(corporation)).to be(true)
+      expect(routes.map { |route| route.visited_stops.values_at(0, -1) }).to all(include(blocked_city))
+      expect(routes.last.visited_stops).not_to include(game.home_station(corporation))
+
+      run_routes(routes)
+
+      expect(game.reached_destinations(corporation)).to contain_exactly('G24', 'D25')
+      expect(corporation.reserved_shares).to be_empty
+    end
+
+    context 'with Alternative Destination Bonus' do
+      let(:optional_rules) { [:alternative_destination_bonus] }
+
+      it 'unlocks the last token at its printed cost when Suez is reached before Cairo' do
+        cash = corporation.cash
+
+        expect(corporation.tokens.map(&:price)).to eq([0, 40, 60])
+        expect(card_rows).to include('100 L station token reserved until the first destination')
+
+        run_routes(suez_route)
+
+        expect(game.reached_destinations(corporation)).to eq(['G24'])
+        expect(corporation.tokens.map(&:price)).to eq([0, 40, 60, 100])
+        expect(corporation.unplaced_tokens).to include(corporation.tokens.last)
+        expect(corporation.cash).to eq(cash)
+        expect(game.round.active_step).to be_a(Engine::Game::G1892CT::Step::Dividend)
+        expect(card_rows).not_to include('100 L station token reserved until the first destination')
+      end
+
+      { 67 => 200, 100 => 200, 151 => 302 }.each do |cmv, bonus|
+        it "pays #{bonus} L into the Treasury at #{cmv} L CMV on reaching the second destination" do
+          run_routes(suez_route)
+          withhold
+          pass_turn_until { at_route_step? }
+
+          corporation.share_price = game.stock_market.market.flatten.compact.find { |price| price.price == cmv }
+          treasury = corporation.cash
+          routes = linked_routes
+          route_revenue = game.routes_revenue(routes)
+          run_routes(routes)
+
+          expect(game.reached_destinations(corporation)).to eq(%w[G24 D25])
+          expect(corporation.cash - treasury).to eq(bonus)
+          expect(corporation.share_price.price).to eq(cmv)
+          expect(game.share_pool.shares_of(corporation)).to be_empty
+          expect(game.round.active_step.total_revenue).to eq(route_revenue)
+        end
+      end
+
+      it 'unlocks the token and pays the Treasury once when both destinations are reached in one run' do
+        treasury = corporation.cash
+        routes = routes_meeting_at_blocked_city
+        expect(stop('F23').blocks?(corporation)).to be(true)
+
+        run_routes(routes)
+
+        expect(game.reached_destinations(corporation)).to contain_exactly('G24', 'D25')
+        expect(corporation.tokens.map(&:price)).to eq([0, 40, 60, 100])
+        expect(corporation.cash - treasury).to eq(200)
+
+        withhold
+        pass_turn_until { at_route_step? }
+        treasury = corporation.cash
+        run_routes(linked_routes)
+
+        expect(corporation.tokens.map(&:price)).to eq([0, 40, 60, 100])
+        expect(corporation.cash).to eq(treasury)
+      end
     end
   end
 

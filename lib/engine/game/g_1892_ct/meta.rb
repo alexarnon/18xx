@@ -83,6 +83,14 @@ module Engine
                   'or 10% of the positive score before Silent Partner deductions, rounded down. '\
                   'Early is available in Yellow and Late in Brown.',
           },
+          {
+            sym: :alternative_destination_bonus,
+            default: false,
+            short_name: 'Alternative Destination Bonus',
+            desc: 'Reserve the last station token instead of shares. The first destination unlocks the token for '\
+                  'placement at its usual cost. The second pays the greater of 200 L or twice CMV into the Treasury. '\
+                  'The bonus is excluded from dividends.',
+          },
         ].freeze
 
         MUTEX_RULES = [%i[core_only core_optional_1 core_optional_2 core_random]].freeze
