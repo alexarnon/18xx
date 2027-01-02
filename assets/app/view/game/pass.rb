@@ -13,6 +13,9 @@ module View
       def render
         children = []
         if @actions.include?('pass')
+          step = @game.round.active_step
+          return h(View::Game.const_get(step.pass_controls_view)) if step.respond_to?(:pass_controls_view)
+
           children << h(PassButton)
           children << h(PassAutoButton) if @game.round.show_auto? && @game.active_players_id.include?(@user&.dig('id'))
         end

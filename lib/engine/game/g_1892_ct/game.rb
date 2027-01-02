@@ -285,6 +285,7 @@ module Engine
         NATIONALIZATION_REMOVES_TRAINS_RULE = :nationalization_removes_trains
         ALLOW_RESIGNATION_RULE = :allow_resignation
         FIX_PRIME_RATE_RULE = :fix_prime_rate
+        MULTI_BIDS_RULE = :multi_bids
         ALTERNATIVE_DESTINATION_BONUS_RULE = :alternative_destination_bonus
         BANK_ROUND_PRIME_PERIOD = 'Bank Round'
         OPERATING_ROUNDS_PRIME_PERIOD = 'Operating Round set'
@@ -1475,6 +1476,10 @@ module Engine
           @optional_rules.include?(self.class::FIX_PRIME_RATE_RULE)
         end
 
+        def multi_bids?
+          @optional_rules.include?(self.class::MULTI_BIDS_RULE)
+        end
+
         def alternative_destination_bonus?
           @optional_rules.include?(self.class::ALTERNATIVE_DESTINATION_BONUS_RULE)
         end
@@ -1504,7 +1509,7 @@ module Engine
 
         def auction_round(round_num = 1)
           G1892CT::Round::Auction.new(self, [
-            G1892CT::Step::AuctionBid,
+            multi_bids? ? G1892CT::Step::MultiBid : G1892CT::Step::AuctionBid,
             G1892CT::Step::PurchaseBuild,
             G1892CT::Step::InvestorSize,
             G1892CT::Step::AuctionPar,

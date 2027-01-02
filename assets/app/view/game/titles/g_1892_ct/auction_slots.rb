@@ -2,12 +2,14 @@
 
 require 'lib/settings'
 require 'view/game/actionable'
+require 'view/game/titles/g_1892_ct/multi_bid_draft'
 
 module View
   module Game
     module G1892CT
       class AuctionSlots < Snabberb::Component
         include Actionable
+        include MultiBidDraft
         include Lib::Settings
 
         needs :step, default: nil
@@ -69,22 +71,45 @@ module View
           bidder = @step&.current_entity
           return if !bidder || !@step.can_bid_item?(bidder, item)
 
+          multi = @step.bid_action == 'submit_bids'
+          draft = multi ? draft_bids : {}
+          pending = draft[item.target]
+          max = @step.max_bid(bidder, item.target) - draft.values.sum(&:price) + (pending&.price || 0)
+          return if max < @step.min_bid(item.target)
+
           input = h(:input, style: { width: '4rem', marginRight: '0.3rem' }, props: {
-                      value: @step.min_bid(item.target),
+                      required: true,
+                      value: pending&.price || @step.min_bid(item.target),
                       step: @step.min_increment,
                       min: @step.min_bid(item.target),
-                      max: @step.max_bid(bidder, item.target),
+                      max: max,
                       type: 'number',
                     })
-          bid = -> { create_bid(bidder, item, input) }
+          bid = lambda do
+            next if multi && !input.JS['elm'].JS.reportValidity
 
-          h(:div, { style: { marginTop: '0.3rem' } }, [input, h(:button, { on: { click: bid } }, 'Bid')])
+            action = create_bid(bidder, item, input)
+            multi ? stage_bid(action) : process_action(action)
+          end
+
+          label = if pending
+                    'Update Bid'
+                  elsif multi
+                    'Add Bid'
+                  else
+                    'Bid'
+                  end
+          h(:div, { style: { marginTop: '0.3rem' } }, [
+            (h(:div, "Pending bid: #{@game.format_currency(pending.price)}") if pending),
+            input,
+            h(:button, { on: { click: bid } }, label),
+          ].compact)
         end
 
         def create_bid(bidder, item, input)
           price = input.JS['elm'].JS['value'].to_i
           target = item.company? ? { company: item.target } : { corporation: item.target }
-          process_action(Engine::Action::Bid.new(bidder, price: price, **target))
+          Engine::Action::Bid.new(bidder, price: price, **target)
         end
 
         def item_label(item)

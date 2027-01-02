@@ -2,6 +2,7 @@
 
 require 'view/game/corporation'
 require 'view/game/titles/g_1892_ct/auction_slots'
+require 'view/game/titles/g_1892_ct/multi_bid_controls'
 require 'view/game/round/auction'
 require 'view/game/sell_shares'
 
@@ -9,6 +10,8 @@ module View
   module Game
     module G1892CT
       class AuctionRound < View::Game::Round::Auction
+        include MultiBidDraft
+
         needs :user, default: nil, store: true
 
         def render_turn_bid
@@ -24,6 +27,7 @@ module View
 
         def render_sell_corporations
           return [] unless @current_entity&.player?
+          return [] unless draft_bids.empty?
 
           props = { style: { display: 'inline-block', verticalAlign: 'top' } }
           @step.sellable_corporations(@current_entity).map do |corporation|

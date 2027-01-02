@@ -1193,6 +1193,41 @@ describe 'Assets' do
         html
       end
 
+      context 'with Multi Bids enabled' do
+        let(:optional_rules) { [:multi_bids] }
+
+        it 'shares the staged overbid between auction slots and the pass controls in Opal' do
+          pass_all
+          %w[PhSN ATCo CTCo].each { |id| place_company(id) }
+          pass_until_round(Engine::Game::G1892CT::Round::Auction)
+          script = <<~RUBY
+            require_tree 'engine/game/g_1892_ct'
+            require_tree 'view/game/titles/g_1892_ct'
+            game = Engine::Game::G1892CT::Game.new({ 1 => 'Player 1', 2 => 'Player 2', 3 => 'Player 3' },
+                                                   id: 1, optional_rules: [:multi_bids],
+                                                   actions: JSON.parse(#{game.raw_actions.to_json.inspect}))
+            controls = View::Game::G1892CT::MultiBidControls.new(nil, game: game)
+            slots = View::Game::G1892CT::AuctionSlots.new(controls, game: game, step: game.round.active_step)
+            slots.define_singleton_method(:update) {}
+            target = game.auction_items.find { |item| item.high_bidder != game.current_entity }.target
+            slots.stage_bid(Engine::Action::Bid.new(game.current_entity, company: target, price: 55))
+            controls.html
+          RUBY
+          html = subject.context(['1892CT']).eval(Opal.compile(script))
+          expect(html).to include('Submit Bids', 'Reset Bids', 'Total commitments:')
+          expect(html).not_to include('Pass (Bid)')
+        end
+
+        it 'renders the auction slots and Pass before a draft is started' do
+          pass_all
+          %w[PhSN ATCo CTCo].each { |id| place_company(id) }
+          pass_until_round(Engine::Game::G1892CT::Round::Auction)
+          html = render_game
+          expect(html).to include('Pass (Bid)', 'Add Bid', 'Total commitments:')
+          expect(html).not_to include('Submit Bids', 'Reset Bids')
+        end
+      end
+
       def bid_short_term_loan(slot, price)
         choose({ 'slot' => slot, 'price' => price })
       end

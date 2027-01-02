@@ -76,6 +76,12 @@ module Engine
                   'the next fixing',
           },
           {
+            sym: :multi_bids,
+            default: false,
+            short_name: 'Multi Bids',
+            desc: 'During the Auction Round, draft overbids on multiple lots and submit them together in one turn.',
+          },
+          {
             sym: :silent_partners,
             default: false,
             short_name: 'Silent Partners',
