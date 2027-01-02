@@ -221,6 +221,33 @@ module Engine
           },
         ].freeze
 
+        SILENT_PARTNER_COMPANIES = [
+          {
+            sym: 'SP-Early',
+            name: 'Silent Partner (Early)',
+            value: 10,
+            revenue: 0,
+            type: :yellow,
+            meta: { silent_partner_advance: 200, silent_partner_cutoff: :green },
+            abilities: [{ type: 'no_buy' }],
+            desc: 'When won at auction, the winner receives 200 L from the bank. Closes unsold when Green starts. '\
+                  'Cannot be sold to a corporation. At game end deduct the greater of 300 L or 10% of the '\
+                  'positive score before Silent Partner deductions, rounded down.',
+          },
+          {
+            sym: 'SP-Late',
+            name: 'Silent Partner (Late)',
+            value: 10,
+            revenue: 0,
+            type: :brown,
+            meta: { silent_partner_advance: 300, silent_partner_cutoff: :black },
+            abilities: [{ type: 'no_buy' }],
+            desc: 'When won at auction, the winner receives 300 L from the bank. Closes unsold when Black starts. '\
+                  'Cannot be sold to a corporation. At game end deduct the greater of 450 L or 10% of the '\
+                  'positive score before Silent Partner deductions, rounded down.',
+          },
+        ].freeze
+
         CORPORATIONS = [
           {
             float_percent: 20,

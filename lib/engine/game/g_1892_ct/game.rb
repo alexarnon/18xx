@@ -11,6 +11,7 @@ require_relative 'player_info'
 require_relative 'resignation'
 require_relative 'short_term_loans'
 require_relative 'short_term_loan_slot'
+require_relative 'silent_partners'
 require_relative '../base'
 require_relative '../../loan'
 require_relative '../stubs_are_restricted'
@@ -27,6 +28,7 @@ module Engine
         include ShortTermLoans
         include Elimination
         include Resignation
+        include SilentPartners
 
         attr_reader :reserved_train, :auction_items, :pending_presidents_shares, :pending_investor_corporation,
                     :loan_pool, :bio_last_dividend, :fixed_prime_rate, :fixed_prime_period
@@ -413,6 +415,7 @@ module Engine
           super
           reserve_train! if company == train_reserve_company && !@reserved_train
           build_fixed_purchase_tile!(company) if company.meta[:fixed_purchase_build]
+          fund_silent_partner!(player, company)
         end
 
         def after_sell_company(buyer, company, _price, _seller)
@@ -431,6 +434,7 @@ module Engine
         def after_phase_change(_name)
           return unless @phase
 
+          expire_unsold_silent_partners! if silent_partners?
           void_resignation_requests! if game_end_check_final_phase?
           declare_wwi! if wwi_phase?
           grey_phase_wwi! if wwi? && !wwi_phase?
@@ -799,7 +803,8 @@ module Engine
         end
 
         def game_companies
-          super + investor_companies
+          companies = super + investor_companies
+          silent_partners? ? companies + self.class::SILENT_PARTNER_COMPANIES : companies
         end
 
         def investor_companies
@@ -1274,7 +1279,10 @@ module Engine
         end
 
         def player_value(player)
-          super - player.loans.sum(&:amount)
+          score = super - player.loans.sum(&:amount)
+          return score if !@finished || !silent_partners?
+
+          score - silent_partner_deduction(player, score)
         end
 
         def can_dump_bundle?(seller, bundle)

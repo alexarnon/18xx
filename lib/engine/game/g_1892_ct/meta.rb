@@ -75,6 +75,14 @@ module Engine
                   'and of each Operating Round set; loans taken or removed in the meantime change it only from '\
                   'the next fixing',
           },
+          {
+            sym: :silent_partners,
+            default: false,
+            short_name: 'Silent Partners',
+            desc: 'Adds two auctionable privates that advance cash and deduct the greater of 150% of the advance '\
+                  'or 10% of the positive score before Silent Partner deductions, rounded down. '\
+                  'Early is available in Yellow and Late in Brown.',
+          },
         ].freeze
 
         MUTEX_RULES = [%i[core_only core_optional_1 core_optional_2 core_random]].freeze
